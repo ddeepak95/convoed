@@ -14,6 +14,16 @@ into the footer's **Magic Edit with AI** button unless reduced motion is enabled
 Clicking Magic Create or Magic Edit expands the dialog from that button.
 Existing editors open directly on the form.
 
+For new activity templates, Magic Create leaves optional multimodal actions off
+unless the author requests one or the activity requires it. For example, an
+interactive multiple-choice quiz can enable just the MCQ action. Magic Edit
+preserves selections during unrelated revisions. Manual creation keeps its
+starter settings.
+
+Generated tutor prompts call for brief greetings and replies, usually one to
+three short sentences focused on one idea or question. The tutor can expand
+when the learner asks or the activity requires more detail.
+
 Generate and revise in memory. Use the current editor contents on every turn. Preserve stable question IDs, manual changes, class defaults and unchanged settings. Ask for clarification when the request cannot be fulfilled. The teacher controls Save Draft, Preview and Publish. Save chat history privately with the activity on explicit saves. Resume on the draft edit page. Gallery images, camera captures and PDFs are future authoring inputs.
 
 Teachers can ask Magic Create to revise just the rubric or expected answer for a

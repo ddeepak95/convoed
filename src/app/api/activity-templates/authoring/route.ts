@@ -9,8 +9,10 @@ import { INTERACTIVE_MAX_ATTEMPTS } from "@/lib/ai/retry";
 import {
   applyTemplateEdits,
   decodeTemplateEdits,
+  newTemplateDraft,
   templateAuthoringForm,
   templateAuthoringResponse,
+  tutorStyleInstruction,
 } from "@/lib/templates/authoring";
 import { initialTrialExample, trialExampleSchema } from "@/lib/templates/trial";
 import { listImplementedActions } from "@/lib/multimodal/actions/registry";
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
       { error: "Check the template and preview fields." },
       { status: 400 },
     );
-  const { templateId, scope, classId, institutionId, form, history, prompt } =
+  const { templateId, scope, classId, institutionId, form: draft, history, prompt } =
     parsed.data;
   const { data: allowed, error } = await db.rpc("can_author_template", {
     p_template: templateId,
@@ -70,7 +72,8 @@ export async function POST(request: Request) {
       { error: "Template editing permission required." },
       { status: 403 },
     );
-  const creating = !templateId && (!history.length || !form.name.trim());
+  const creating = !templateId && (!history.length || !draft.name.trim());
+  const form = creating ? newTemplateDraft(draft) : draft;
   try {
     const learnerContext = await getClassLearnerPrompt(db, classId);
     const result = await runWithAiContext(
@@ -92,6 +95,11 @@ export async function POST(request: Request) {
                   ? "Create the requested template from the supplied draft. Supply a name, description and a complete matching previewExample with title, instructions, question, and a scored rubric."
                   : "Revise the supplied draft. Return only the requested fields and changes needed for consistency. Keep unrelated fields and the preview exactly as authored. For a preview-only edit return only previewExample changes.",
                 "Keep template prompts reusable across assignments. Use a requested example topic in the preview. Specialize the template itself to that topic only when explicitly requested.",
+                tutorStyleInstruction,
+                creating
+                  ? "Default availableActions to [] for new templates, including ordinary tutoring and speaking practice."
+                  : "Return null for availableActions to preserve current selections unless the request requires a change. When changing actions, return the complete updated list, including any unaffected selections. Use [] to disable all optional actions.",
+                "Enable an implemented multimodal action only if the author explicitly requests it or the activity cannot work without it. For example, an interactive multiple-choice card quiz needs mcq alone. Being potentially useful is insufficient. Only write actionGuidance for enabled actions.",
                 "For a new template or a broad change, adapt the tutor system prompt, both greetings, ending condition, evaluator persona and grading prompt, feedback focus areas, language support, and relevant implemented action guidance. Align the preview with the learning goal, student level, and feedback criteria. Retain the runtime variables for the question, rubric, learner answer, language and relevant optional assignment details. Use the supplied field-specific placeholders and balanced {{#if variable}}...{{/if}} blocks.",
                 "When defaults.interactionType is multimodal and defaults.multimodal.feedbackEnabled is false, leave the evaluator persona, evaluation prompt and feedback focus unchanged.",
                 form.definition.defaults.fileSubmission?.required

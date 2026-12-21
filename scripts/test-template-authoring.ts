@@ -5,7 +5,9 @@ import { registryToDefinition } from "../src/lib/activityTypes/templates";
 import {
   applyTemplateEdits,
   decodeTemplateEdits,
+  newTemplateDraft,
   templateAuthoringResponse,
+  tutorStyleInstruction,
 } from "../src/lib/templates/authoring";
 import { initialTrialExample } from "../src/lib/templates/trial";
 import { buildValidatableFields } from "../src/components/Platform/Templates/templatePromptFields";
@@ -16,6 +18,54 @@ import {
 
 const definition = registryToDefinition("learning");
 const form = { name: "Socratic discussion", description: "", definition };
+
+const unchanged = {
+  textFields: [],
+  availableActions: null,
+  previewRubric: null,
+  feedbackFocusAreas: null,
+};
+
+test("Magic Create starts without optional actions and leaves manual defaults intact", () => {
+  for (const kind of ["learning", "speaking_practice"] as const) {
+    const original = registryToDefinition(kind);
+    const draft = newTemplateDraft({ ...form, definition: original });
+    const result = applyTemplateEdits(draft, decodeTemplateEdits(unchanged));
+    assert.deepEqual(result.definition.defaults?.multimodal?.availableActions, []);
+    assert.deepEqual(result.definition.actionGuidance, {});
+    assert.deepEqual(original, registryToDefinition(kind));
+  }
+});
+
+test("only selected actions receive guidance and survive editing and saving", () => {
+  const changes = decodeTemplateEdits({
+    ...unchanged,
+    availableActions: ["mcq", "mcq"],
+    textFields: [
+      { field: "actionGuidance.mcq", value: "Ask one question." },
+      { field: "actionGuidance.display_content", value: "Show a diagram." },
+    ],
+  });
+  const quiz = applyTemplateEdits(newTemplateDraft(form), changes);
+  const revised = applyTemplateEdits(quiz, decodeTemplateEdits({
+    ...unchanged, textFields: [{ field: "name", value: "Quiz" }],
+  }));
+  const saved = fromEditorDefinition(toEditorDefinition(revised.definition), revised.definition);
+  assert.deepEqual(saved.defaults?.multimodal?.availableActions, ["mcq"]);
+  assert.deepEqual(revised.definition.actionGuidance, { mcq: "Ask one question." });
+  const disabled = applyTemplateEdits(revised, decodeTemplateEdits({
+    ...unchanged, availableActions: [],
+  }));
+  assert.deepEqual(disabled.definition.defaults?.multimodal?.availableActions, []);
+  assert.equal(templateAuthoringResponse.safeParse({
+    summary: "Changed", changes: { ...unchanged, availableActions: ["video"] },
+  }).success, false);
+});
+
+test("tutor instructions cover concise replies and both greetings", () => {
+  assert.match(tutorStyleInstruction, /one to three short sentences/);
+  assert.match(tutorStyleInstruction, /initial and subsequent greetings short/);
+});
 
 test("multimodal grading follows the template and preserves hidden fields during AI edits", () => {
   const editor = toEditorDefinition(definition);
@@ -74,6 +124,7 @@ test("hidden legacy guidance survives saves and only active dynamic instructions
     });
   }
   assert.throws(() => decodeTemplateEdits({
+    availableActions: null,
     textFields: [{ field: "generation.guidance", value: "Retired" }],
     previewRubric: null, feedbackFocusAreas: null,
   }));
@@ -124,6 +175,7 @@ test("invalid generated variables and unbalanced conditionals cannot be applied"
 
 test("generated field edits preserve unrelated draft content and reject duplicate or unsupported fields", () => {
   const changes = {
+    availableActions: null,
     textFields: [
       {
         field: "previewExample.instructions",

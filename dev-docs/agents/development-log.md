@@ -2,6 +2,10 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 — Magic Create template defaults
+
+- [Updated template generation](../plans/2026-12-21-magic-template-defaults.md) to leave optional actions off unless requested or essential and encourage shorter tutor replies and greetings. All ten template authoring tests passed. Live model output remains unverified.
+
 ## 2026-12-21 — Final learner transcripts
 
 - Hid draft learner text in recorded and hands-free multimodal conversations. Live transcription, failure notices and final messages remain available. Added a regression test for partial and final speech events.

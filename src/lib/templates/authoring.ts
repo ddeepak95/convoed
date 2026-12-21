@@ -16,12 +16,16 @@ export const templateAuthoringForm = z.object({
   definition: templateDefinitionSchema,
 });
 const fields = templateDefinitionSchema.shape;
+const availableActions = z.array(
+  z.enum(listImplementedActions().map((action) => action.kind)),
+);
 const text = z.string().max(16000);
 const edits = z
   .strictObject({
     name: z.string().trim().min(1).max(300),
     description: text,
     systemPrompt: text,
+    availableActions,
     conversationStart: fields.conversationStart.partial(),
     evaluationPrompt: text,
     evaluationSystemPersona: text,
@@ -58,6 +62,7 @@ const editableTextFields = [
   "previewExample.question",
 ];
 const generatedChanges = z.object({
+  availableActions: availableActions.nullable(),
   textFields: z.array(
     z.object({ field: z.enum(editableTextFields), value: text }),
   ),
@@ -87,6 +92,9 @@ export function decodeTemplateEdits(
   return edits.parse({
     ...scalar,
     ...otherGroups,
+    ...(generated.availableActions && {
+      availableActions: [...new Set(generated.availableActions)],
+    }),
     ...(actionGuidance && {
       actionGuidance: Object.entries(actionGuidance).map(
         ([action, guidance]) => ({ action, guidance }),
@@ -105,6 +113,25 @@ export function decodeTemplateEdits(
 }
 export type TemplateForm = z.infer<typeof templateAuthoringForm>;
 
+export const tutorStyleInstruction =
+  "When writing systemPrompt, instruct the tutor to keep replies brief and conversational, usually one to three short sentences. Focus on one idea or question per turn. Avoid repetition. Expand only when the learner asks or the activity requires it. Keep both initial and subsequent greetings short and direct.";
+
+// The manual editor starts from Learning, which preselects optional actions.
+export function newTemplateDraft(form: TemplateForm): TemplateForm {
+  const { defaults } = form.definition;
+  return {
+    ...form,
+    definition: {
+      ...form.definition,
+      actionGuidance: {},
+      defaults: {
+        ...defaults,
+        multimodal: { ...defaults?.multimodal, availableActions: [] },
+      },
+    },
+  };
+}
+
 export function applyTemplateEdits(
   form: TemplateForm,
   changes: z.infer<typeof edits>,
@@ -112,6 +139,7 @@ export function applyTemplateEdits(
   const {
     name,
     description,
+    availableActions,
     actionGuidance,
     conversationStart,
     labels,
@@ -128,9 +156,20 @@ export function applyTemplateEdits(
     throw new Error("The requested action is unavailable.");
   }
   const current = form.definition;
+  const enabled = new Set([
+    ...(availableActions ?? current.defaults?.multimodal?.availableActions ?? []),
+    ...(current.autoActions ?? []),
+  ]);
+  const guidance = actionGuidance?.filter((edit) => enabled.has(edit.action));
   const definition = templateDefinitionSchema.parse({
     ...current,
     ...prompts,
+    ...(availableActions && {
+      defaults: {
+        ...current.defaults,
+        multimodal: { ...current.defaults?.multimodal, availableActions },
+      },
+    }),
     ...(!templateFeedbackEnabled(current.defaults) && {
       evaluationPrompt: current.evaluationPrompt,
       evaluationSystemPersona: current.evaluationSystemPersona,
@@ -141,11 +180,11 @@ export function applyTemplateEdits(
     generation: current.defaults.fileSubmission?.required
       ? { ...current.generation, ...generation }
       : current.generation,
-    ...(actionGuidance && {
+    ...(guidance?.length && {
       actionGuidance: {
         ...current.actionGuidance,
         ...Object.fromEntries(
-          actionGuidance.map((edit) => [edit.action, edit.guidance]),
+          guidance.map((edit) => [edit.action, edit.guidance]),
         ),
       },
     }),
