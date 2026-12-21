@@ -35,7 +35,7 @@ import {
   setTemplateDefaultListed,
 } from "@/lib/templates/actions";
 import { TemplateCard, TemplateCardList } from "@/components/Teacher/Templates/TemplateCard";
-import { TemplateViewDialog } from "@/components/Teacher/Templates/TemplateViewDialog";
+import { TemplateViewDialog, useTemplateViewer } from "@/components/Teacher/Templates/TemplateViewDialog";
 
 import AddFromLibraryDialog from "@/components/Teacher/Classes/Settings/AddFromLibraryDialog";
 
@@ -77,7 +77,7 @@ export default function ManageInstitutionActivityTemplates({
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [viewTarget, setViewTarget] = useState<ActivityTemplateRow | null>(null);
+  const viewer = useTemplateViewer();
   const [pendingArchive, setPendingArchive] =
     useState<ActivityTemplateRow | null>(null);
 
@@ -153,7 +153,7 @@ export default function ManageInstitutionActivityTemplates({
                 templateId={t.id}
                 name={t.name}
                 description={t.description}
-                onOpen={() => setViewTarget(t)}
+                onOpen={button => viewer.openTemplate(t, button)}
                 badges={
                   <span className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                     {SCOPE_LABEL[t.owner_scope]}
@@ -186,13 +186,6 @@ export default function ManageInstitutionActivityTemplates({
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setViewTarget(t)}
-                >
-                  View
-                </Button>
                 {isInstitutionOwned && (
                   <>
                     <Button
@@ -219,9 +212,7 @@ export default function ManageInstitutionActivityTemplates({
       )}
 
       <TemplateViewDialog
-        template={viewTarget}
-        open={viewTarget !== null}
-        onOpenChange={(open) => !open && setViewTarget(null)}
+        {...viewer.dialogProps}
       />
 
       <AddFromLibraryDialog

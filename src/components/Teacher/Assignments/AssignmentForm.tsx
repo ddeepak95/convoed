@@ -367,9 +367,7 @@ export default function AssignmentForm({
   const savedTurns = history.data ?? [];
   const turns = [...savedTurns, ...newTurns.filter(t => !savedTurns.some(s => s.id === t.id))];
   const [title, setTitle] = useState(initialTitle);
-  const [questions, setQuestions] = useState<Question[]>(() =>
-    ensureQuestionIds(initialQuestions),
-  );
+
   const [preferredLanguage, setPreferredLanguage] = useState(initialLanguage);
   const [lockLanguage, setLockLanguage] = useState(initialLockLanguage);
   const [isPublic, setIsPublic] = useState(initialIsPublic);
@@ -600,6 +598,10 @@ export default function AssignmentForm({
           ?.required ?? !!initialFileSubmissionConfig?.required)
       : !!initialFileSubmissionConfig?.required,
   );
+  const [questions, setQuestions] = useState<Question[]>(() => {
+    const initial = ensureQuestionIds(initialQuestions);
+    return fileSubmissionEnabled ? initial : stripDynamicFlagsFromQuestions(initial);
+  });
   const [fileAllowMultiple, setFileAllowMultiple] = useState(
     initialFileSubmissionConfig?.allow_multiple ?? false,
   );
@@ -645,6 +647,12 @@ export default function AssignmentForm({
     null,
   );
   const [previewOpen, setPreviewOpen] = useState(false);
+
+  function changeFileSubmission(enabled: boolean) {
+    setFileSubmissionEnabled(enabled);
+    if (!enabled) setQuestions(stripDynamicFlagsFromQuestions);
+    else if (!fileAllowedTypes.length) setFileAllowedTypes([...DEFAULT_FILE_SUBMISSION_ALLOWED_TYPES]);
+  }
 
   const handleQuestionChange = (
     questionIndex: number,
@@ -830,10 +838,7 @@ export default function AssignmentForm({
     setEvaluationPrompt(def.evaluationPrompt);
     setFeedbackFocus(def.defaultFeedbackFocusAreas);
     setUseStarDisplay(def.defaults?.display?.useStarDisplay ?? false);
-    setFileSubmissionEnabled(def.defaults?.fileSubmission?.required ?? false);
-    if (def.defaults?.fileSubmission?.required && fileAllowedTypes.length === 0) {
-      setFileAllowedTypes([...DEFAULT_FILE_SUBMISSION_ALLOWED_TYPES]);
-    }
+    changeFileSubmission(def.defaults?.fileSubmission?.required ?? false);
   };
 
   // Create mode: the initial prompt/eval/label/display/file state above is
@@ -900,10 +905,7 @@ export default function AssignmentForm({
     setUseStarDisplay(def.defaults?.display?.useStarDisplay ?? false);
 
     // Apply the type's file-submission default (e.g. code review â†’ required).
-    setFileSubmissionEnabled(def.defaults?.fileSubmission?.required ?? false);
-    if (def.defaults?.fileSubmission?.required && fileAllowedTypes.length === 0) {
-      setFileAllowedTypes([...DEFAULT_FILE_SUBMISSION_ALLOWED_TYPES]);
-    }
+    changeFileSubmission(def.defaults?.fileSubmission?.required ?? false);
   };
 
   /** Route a picker-dialog selection to the template or built-in-kind path. */
@@ -1044,13 +1046,18 @@ export default function AssignmentForm({
   };
 
   function applyAuthoringChanges(changes: AuthoringChanges) {
-    const next = applyQuestionChanges(questions, changes.questions);
+    const revised = applyQuestionChanges(questions, changes.questions);
     const nextTemplateId = changes.templateId ?? activityTemplateId;
     const selected = availableTemplates.find(t => t.id === nextTemplateId);
     if (!selected && (mode !== "edit" || nextTemplateId !== activityTemplateId)) {
       throw new Error("Choose an available activity template and retry.");
     }
     const s = changes.settings ?? {};
+    const changingTemplate = selected && selected.id !== activityTemplateId;
+    const requireFiles = s.fileSubmissionEnabled ?? (changingTemplate
+      ? selected.definition.defaults.fileSubmission?.required ?? false
+      : fileSubmissionEnabled);
+    const next = requireFiles ? revised : stripDynamicFlagsFromQuestions(revised);
     const files = s.fileAllowedTypes && orderFileSubmissionExtensions(s.fileAllowedTypes);
     if (files && files.length !== s.fileAllowedTypes?.length) throw new Error("Unsupported submission file type.");
     const nextFileTypes = files ?? (fileAllowedTypes.length ? fileAllowedTypes : [...DEFAULT_FILE_SUBMISSION_ALLOWED_TYPES]);
@@ -1059,7 +1066,7 @@ export default function AssignmentForm({
       title: s.title ?? title, questions: next,
       sharedContextEnabled: nextContextEnabled,
       sharedContext: s.sharedContext ?? sharedContext,
-      fileSubmissionEnabled: s.fileSubmissionEnabled ?? fileSubmissionEnabled,
+      fileSubmissionEnabled: requireFiles,
       fileAllowedTypes: nextFileTypes,
     });
     if (invalid) throw new Error(invalid);
@@ -1070,10 +1077,10 @@ export default function AssignmentForm({
       throw new Error("The requested support language is unavailable.");
     if (s.responderFields?.some(f => f.type === "select" && !f.options?.length))
       throw new Error("Each multiple-choice responder field needs options.");
-    if (selected && selected.id !== activityTemplateId) handleTemplateChange(selected.id);
+    if (changingTemplate) handleTemplateChange(selected.id);
     if (s.assessmentMode != null) {
       setAssessmentMode(s.assessmentMode);
-      if (selected && selected.id !== activityTemplateId) {
+      if (changingTemplate) {
         const def = selected.definition;
         setBotPromptConfig(applyClassLang(withActivityTypeMultimodalDefaults({
           system_prompt: def.systemPrompt, conversation_start: def.conversationStart,
@@ -1120,7 +1127,7 @@ export default function AssignmentForm({
     if (s.feedbackRequiresApproval != null) setFeedbackRequiresApproval(s.feedbackRequiresApproval);
     if (s.batchGradeRelease != null) setBatchGradeRelease(s.batchGradeRelease);
     setSharedContextEnabled(nextContextEnabled);
-    if (s.fileSubmissionEnabled != null) setFileSubmissionEnabled(s.fileSubmissionEnabled);
+    setFileSubmissionEnabled(requireFiles);
     if (s.fileAllowMultiple != null) setFileAllowMultiple(s.fileAllowMultiple);
     setQuestions(next);
   }
@@ -1300,10 +1307,10 @@ export default function AssignmentForm({
                   <div className="rounded-md border border-dashed bg-muted/30 px-3 py-3 text-sm text-muted-foreground">
                     No activity types are enabled for this class.{" "}
                     <Link
-                      href={`/teacher/classes/${classId}/settings`}
+                      href={`/teacher/classes/${classId}/settings/activity-templates`}
                       className="font-medium text-foreground underline underline-offset-2"
                     >
-                      Enable some in Class settings â†’ Activity Types
+                      Manage Activity Templates
                     </Link>
                     .
                   </div>
@@ -1445,15 +1452,11 @@ export default function AssignmentForm({
                   disabled={effectiveDisabled}
                   readOnly={readOnly}
                   fileSubmissionEnabled={fileSubmissionEnabled}
-                  title={title}
-                  studentInstructions={studentInstructions}
-                  contextForAI={sharedContext}
                   showBotOverride={currentAssessmentMode === "voice"}
                   questionOverride={
                     botPromptConfig.question_overrides?.[question.id]
                   }
                   onQuestionOverrideChange={handleQuestionOverrideChange}
-                  classDbId={classDbId}
                   activityType={activityType}
                   templateDefinition={activityDefinition}
                   defaultSystemPrompt={botPromptConfig.system_prompt}
@@ -1512,17 +1515,7 @@ export default function AssignmentForm({
               responderFieldsConfig={responderFieldsConfig}
               setResponderFieldsConfig={setResponderFieldsConfig}
               fileSubmissionEnabled={fileSubmissionEnabled}
-              setFileSubmissionEnabled={(enabled) => {
-                setFileSubmissionEnabled(enabled);
-                if (!enabled) {
-                  setQuestions((prev) => stripDynamicFlagsFromQuestions(prev));
-                }
-                if (enabled && fileAllowedTypes.length === 0) {
-                  setFileAllowedTypes([
-                    ...DEFAULT_FILE_SUBMISSION_ALLOWED_TYPES,
-                  ]);
-                }
-              }}
+              setFileSubmissionEnabled={changeFileSubmission}
               fileAllowMultiple={fileAllowMultiple}
               setFileAllowMultiple={setFileAllowMultiple}
               fileAllowedTypes={fileAllowedTypes}

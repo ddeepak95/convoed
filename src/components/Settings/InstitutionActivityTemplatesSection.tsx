@@ -17,13 +17,6 @@ const SCOPE_LABEL: Record<TemplateOwnerScope, string> = {
   institution: "Institution",
 };
 
-/**
- * Institution settings counterpart to the class settings "Activity Types"
- * section (`Teacher/Classes/Settings/ActivityTypesSection`) — same
- * summary-card + "Manage" link-out pattern, showing this institution's
- * resolved availability set (default-listed system templates + all of this
- * institution's own authored templates) instead of a class's palette.
- */
 export default function InstitutionActivityTemplatesSection({
   institutionId,
   manageHref,

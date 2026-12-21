@@ -16,7 +16,7 @@ import GeneralSettingsSection from "@/components/Teacher/Classes/Settings/Genera
 import ManageTeachersSection from "@/components/Teacher/Classes/Settings/ManageTeachersSection";
 import ManageStudentsSection from "@/components/Teacher/Classes/Settings/ManageStudentsSection";
 import GroupSettingsSection from "@/components/Teacher/Classes/Settings/GroupSettingsSection";
-import ActivityTypesSection from "@/components/Teacher/Classes/Settings/ActivityTypesSection";
+import ActivityTemplatesButton from "@/components/Teacher/Classes/ActivityTemplatesButton";
 import ProfileFieldsSection from "@/components/Teacher/Classes/Settings/ProfileFieldsSection";
 import ProgressiveUnlockSection from "@/components/Teacher/Classes/Settings/ProgressiveUnlockSection";
 import ResetProgressSection from "@/components/Teacher/Classes/Settings/ResetProgressSection";
@@ -53,7 +53,6 @@ function parseSettingsSubTab(raw: string | null): SettingsSubTab {
 interface ClassSettingsClientProps {
   classData: Class;
   classId: string;
-  userId: string;
   viewerRole: ViewerRole;
   institutionPolicy?: AiInstitutionPolicy;
   classOverridePolicy?: AiClassOverridePolicy;
@@ -65,12 +64,7 @@ interface ClassSettingsClientProps {
    */
   backHref?: string;
   backLabel?: string;
-  /**
-   * Route prefix for "Manage Activity Templates" and its create/edit
-   * subpages. Defaults to the teacher route; the institution/super-admin
-   * drill-down routes pass their own so the link doesn't 404 for a viewer
-   * who isn't a class_teachers member.
-   */
+  /** Admin and platform class pages provide their own template management URL. */
   activityTemplatesBasePath?: string;
   /** This class's own wallets (0-2 rows) — drives both the AI tab's content and its visibility (decision 4). */
   aiWallets?: AiCreditWallet[];
@@ -84,7 +78,6 @@ interface ClassSettingsClientProps {
 export default function ClassSettingsClient({
   classData: initialClassData,
   classId,
-  userId,
   viewerRole,
   backHref,
   backLabel,
@@ -181,8 +174,15 @@ export default function ClassSettingsClient({
         </div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-bold">{initialClassData.name}</h1>
-          {viewerRole === "super_admin" && initialClassData.status !== "deleted" && (
-            <ViewClassContentButton classId={classId} />
+          {initialClassData.status !== "deleted" && (activityTemplatesBasePath || viewerRole === "super_admin") && (
+            <div className="flex flex-wrap gap-2">
+              {activityTemplatesBasePath && canConfigureSettings && (
+                <ActivityTemplatesButton href={activityTemplatesBasePath} />
+              )}
+              {viewerRole === "super_admin" && (
+                <ViewClassContentButton classId={classId} />
+              )}
+            </div>
           )}
         </div>
         <p className="text-muted-foreground mb-8">
@@ -259,13 +259,6 @@ export default function ClassSettingsClient({
                 <ProfileFieldsSection
                   classData={initialClassData}
                   isOwner={sectionMayEdit}
-                />
-
-                <ActivityTypesSection
-                  classData={initialClassData}
-                  classShortId={classId}
-                  userId={userId}
-                  manageHref={activityTemplatesBasePath}
                 />
 
                 <ProgressiveUnlockSection

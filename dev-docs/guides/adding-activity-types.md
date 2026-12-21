@@ -24,7 +24,7 @@ The **activity-type registry**
 | `AssignmentForm.tsx` | `label` (dropdown), `defaults` (preselection on change) |
 | `QuestionCard.tsx` (editor) | `labels` (Question → Scenario, Rubric → …) |
 | `Shared/QuestionView.tsx` (read-only preview) | `labels` — same relabeling in the assignment-detail / content-tab preview |
-| `api/generate-rubric-and-answer/route.ts` | `generation` copy for the rubric/expected-answer generator |
+| `api/activity-authoring/route.ts` | Teacher-facing Magic Create uses template prompts, labels and feedback criteria |
 | `multimodal-directives.ts` (server) | `buildMultimodalDirectives`, `buildLanguageSupportDirective` |
 
 Once you add a registry entry, the dropdown, labels, prompts, and directives all
@@ -86,11 +86,6 @@ speaking_practice: {
   defaults: {                                 // preselected when the teacher picks this type
     interactionType: "multimodal",            // applied only if the class allows it
     multimodal: { languageSupportEnabled: true, availableActions: [] },
-  },
-  generation: {                               // optional: copy for the rubric/answer generator
-    rubricCoverage: "the distinct aspects the learner must cover …",
-    expectedAnswerCoverage: "for each aspect, how the tutor should guide …",
-    guidance: "This is a SPEAKING-PRACTICE role-play scenario, not a written question. …",
   },
   buildMultimodalDirective: () => "SPEAKING PRACTICE: …",   // optional server directive
   buildLanguageSupportDirective: ({ languageLabel }) => "…", // optional override
@@ -158,14 +153,14 @@ Write ALL feedback in {{support_language}} instead of {{language}}.
 `SPEAKING_EVALUATION` is the reference. No `/api/evaluate` change — the pre-rendered
 prompt is sent as `custom_evaluation_prompt`.
 
-### 5. Optional: rubric/expected-answer generator copy
+### 5. Optional dynamic question instructions
 
-The `generation` block customizes the "Generate Rubric & Expected Answer"
-endpoint (`/api/generate-rubric-and-answer`) via `getActivityTypeGenerationCopy`:
-`rubricCoverage` (what the rubric items should collectively cover),
-`expectedAnswerCoverage` (what the expected-answer field captures), and
-`guidance` (an extra system-prompt paragraph). Nouns in the generated copy derive
-from the `labels` automatically. Omit the block to fall back to generic wording.
+Use `generation.dynamicGenerationGuidance` for instructions about generating
+questions from learner uploads. The template editor and viewer show this field
+when **Require file submission** is enabled. The assignment must require uploads
+and have dynamic question or rubric generation enabled on at least one question.
+[Magic Create](magic-create-with-ai.md) derives rubrics and expected answers
+from the template's existing prompts, feedback criteria and labels.
 
 ---
 
@@ -174,8 +169,7 @@ from the `labels` automatically. Omit the block to fall back to generic wording.
 The dropdown (`listActivityTypes()`), the Question Card + preview labels
 (`getActivityTypeLabels()`), the default prompt/eval builders
 (`buildDefaultSystemPrompt` / `buildDefaultEvaluationPrompt` /
-`buildDefaultConversationStart`), the rubric/answer generator
-(`getActivityTypeGenerationCopy()`), and the multimodal directive composition all
+`buildDefaultConversationStart`), and the multimodal directive composition all
 read the registry — no per-type wiring needed.
 
 ---

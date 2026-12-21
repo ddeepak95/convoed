@@ -73,41 +73,11 @@ import {
 } from "./validateTemplate";
 
 import { PROMPT_VARS, GREETING_VARS, EVAL_VARS, LANGUAGE_SUPPORT_VARS, buildValidatableFields } from "./templatePromptFields";
-const GENERATION_FIELDS: {
-  key: keyof TemplateDefinition["generation"];
-  label: string;
-  hint: string;
-}[] = [
-  {
-    key: "guidance",
-    label: "Generation guidance",
-    hint: "Instructions for generating rubric criteria and expected answers.",
-  },
-  {
-    key: "rubricCoverage",
-    label: "Rubric coverage",
-    hint: "What the generated rubric items should collectively cover.",
-  },
-  {
-    key: "expectedAnswerCoverage",
-    label: "Expected-answer coverage",
-    hint: "What the generated expected-answer field should capture.",
-  },
-];
+import {
+  dynamicQuestionField, PRIMARY_LABEL_FIELDS,
+  ADVANCED_LABEL_FIELDS, type AdvancedLabelKey,
+} from "./templateFields";
 
-const DYNAMIC_GENERATION_FIELDS: {
-  key: keyof TemplateDefinition["generation"];
-  label: string;
-  hint: string;
-}[] = [
-  {
-    key: "dynamicGenerationGuidance",
-    label: "Runtime question-generation guidance",
-    hint: "Extra rules for the runtime question-generation endpoint.",
-  },
-];
-
-/** Card-level heading — one per SettingsCard, larger than any subheading inside it. */
 function SectionHeading({
   icon: Icon,
   title,
@@ -155,35 +125,6 @@ function Subsection({
     </div>
   );
 }
-
-const PRIMARY_LABEL_FIELDS: {
-  key: "question" | "rubric" | "expectedAnswer";
-  label: string;
-}[] = [
-  { key: "question", label: "Prompt field label" },
-  { key: "rubric", label: "Rubric label" },
-  { key: "expectedAnswer", label: "Expected-answer label" },
-];
-
-type AdvancedLabelKey =
-  | "questionPlaceholder"
-  | "rubricItemPlaceholder"
-  | "rubricItemNoun"
-  | "expectedAnswerPlaceholder"
-  | "expectedAnswerHelp"
-  | "questionNoun";
-
-const ADVANCED_LABEL_FIELDS: { key: AdvancedLabelKey; label: string }[] = [
-  { key: "questionPlaceholder", label: "Prompt placeholder" },
-  { key: "rubricItemPlaceholder", label: "Rubric item placeholder" },
-  { key: "rubricItemNoun", label: "Rubric item noun" },
-  { key: "expectedAnswerPlaceholder", label: "Expected-answer placeholder" },
-  { key: "expectedAnswerHelp", label: "Expected-answer help text" },
-  {
-    key: "questionNoun",
-    label: 'Concept noun (validation copy) — e.g. "question", "scenario"',
-  },
-];
 
 /** Sensible defaults for the advanced label fields, derived from the 3 primary labels. */
 function deriveAdvancedLabels(
@@ -297,14 +238,6 @@ export function TemplateEditor({
     setDraft((d) => ({ ...d, ...next }));
   const patchDef = (next: Partial<TemplateDefinition>) =>
     setDraft((d) => ({ ...d, definition: { ...d.definition, ...next } }));
-  const patchGeneration = (
-    key: keyof TemplateDefinition["generation"],
-    value: string,
-  ) =>
-    patchDef({
-      generation: { ...draft.definition.generation, [key]: value },
-    });
-
   const def = draft.definition;
 
   const trialDefinition = readOnly && sourceDefinition ? sourceDefinition : fromEditorDefinition(def, sourceDefinition);
@@ -504,7 +437,6 @@ export function TemplateEditor({
                   variant="outline"
                   size="icon"
                   onClick={() => setShowInteractionSettingDialog(true)}
-                  disabled={readOnly}
                   aria-label="Multimodal Setting"
                   title="Multimodal Setting"
                 >
@@ -643,43 +575,54 @@ export function TemplateEditor({
           </Subsection>
 
           <Subsection title="Language support" divider={false}>
-            <label className="flex items-center justify-between gap-4">
-              <span className="flex items-center gap-1.5 text-sm">
-                Language support enabled by default
-                <InfoTooltip text="Lets the learner pick a second, 'support' language to get help in alongside the primary language, if the class allows it." />
-              </span>
-              <Switch
-                checked={def.defaults.multimodal.languageSupportEnabled}
-                disabled={readOnly}
-                className={readOnlyControl}
-                onCheckedChange={(on) =>
-                  patchDef({
-                    defaults: {
-                      ...def.defaults,
-                      multimodal: {
-                        ...def.defaults.multimodal,
-                        languageSupportEnabled: on,
+            <div className="rounded-md border bg-muted/30 p-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <Label htmlFor="template-language-support" className="text-sm">
+                    Enable language support by default
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Learners can choose a second language for help during the conversation if the class allows it.
+                  </p>
+                </div>
+                <Switch
+                  id="template-language-support"
+                  checked={def.defaults.multimodal.languageSupportEnabled}
+                  disabled={readOnly}
+                  className={readOnlyControl}
+                  onCheckedChange={(on) =>
+                    patchDef({
+                      defaults: {
+                        ...def.defaults,
+                        multimodal: {
+                          ...def.defaults.multimodal,
+                          languageSupportEnabled: on,
+                        },
                       },
-                    },
-                  })
-                }
-              />
-            </label>
-            <PromptField
-              label="Language support directive"
-              hint="Replaces the default 'language support available' rule when a support language is configured. Governs mid-conversation help only — the opening (greetings above) and grading language (evaluation prompt) handle the support language separately; keep all three consistent. No need to say 'in its native script' — that's applied to every reply automatically. Leave blank to use the default (e.g. Speaking Practice overrides it to stay in character and continue in the support language instead of translating)."
-              value={def.languageSupportDirective}
-              onChange={(v) => patchDef({ languageSupportDirective: v })}
-              rows={4}
-              vars={LANGUAGE_SUPPORT_VARS}
-              placeholder="Leave blank for the default below."
-              readOnly={readOnly}
-            />
+                    })
+                  }
+                />
+              </div>
+              {def.defaults.multimodal.languageSupportEnabled && (
+                <div className="mt-3 border-t pt-3">
+                  <PromptField
+                    label="Language support directive"
+                    hint="Describe how the tutor should help in the support language during the conversation. Greetings and evaluation prompts control language use separately. The tutor automatically uses the language?s native script."
+                    value={def.languageSupportDirective}
+                    onChange={(v) => patchDef({ languageSupportDirective: v })}
+                    rows={4}
+                    vars={LANGUAGE_SUPPORT_VARS}
+                    placeholder="Leave blank to use the system default."
+                    readOnly={readOnly}
+                  />
+                </div>
+              )}
+            </div>
           </Subsection>
 
           <Subsection
             title="Conversation start greetings"
-            tooltip="What the AI opens with, before the student has answered anything. The system prompt already sets the conversation language, so don't prefix 'speak in {{language}}' here. If a support language is set, any special opening behavior (e.g. deliver the setup in the support language) is defined here — keep it consistent with the Language support directive below."
+            tooltip="What the AI opens with, before the student has answered anything. The system prompt already sets the conversation language, so don't prefix 'speak in {{language}}' here. If a support language is set, any special opening behavior (e.g. deliver the setup in the support language) is defined here — keep it consistent with the Language support directive above."
           >
             <PromptField
               label="First-question greeting"
@@ -777,50 +720,19 @@ export function TemplateEditor({
           </Subsection>
         </SettingsCard>
 
-        <SettingsCard className="space-y-6">
-          <SectionHeading
-            icon={Sparkles}
-            title="Auto-generation"
-            tooltip="Copy used by teacher-facing and runtime auto-generation tools — not read during the live conversation."
-          />
-
-          <Subsection
-            title="Rubric & expected-answer autofill"
-            tooltip="Copy used only by the one-time 'Generate Rubric & Expected Answer' button in the teacher's question editor — not read at conversation runtime."
-            divider={false}
-          >
-            {GENERATION_FIELDS.map(({ key, label, hint }) => (
-              <PromptField
-                key={key}
-                label={label}
-                hint={hint}
-                value={def.generation[key]}
-                onChange={(v) => patchGeneration(key, v)}
-                rows={3}
-                mono={false}
-                readOnly={readOnly}
-              />
-            ))}
-          </Subsection>
-
-          <Subsection
-            title="Runtime question generation"
-            tooltip="Copy used by the endpoint that generates each question live from the student's submission, instead of a teacher-fixed question."
-          >
-            {DYNAMIC_GENERATION_FIELDS.map(({ key, label, hint }) => (
-              <PromptField
-                key={key}
-                label={label}
-                hint={hint}
-                value={def.generation[key]}
-                onChange={(v) => patchGeneration(key, v)}
-                rows={3}
-                mono={false}
-                readOnly={readOnly}
-              />
-            ))}
-          </Subsection>
-        </SettingsCard>
+        {def.defaults.fileSubmission.required && (
+          <SettingsCard className="space-y-4">
+            <SectionHeading icon={Sparkles} title="Dynamic question generation" />
+            <PromptField
+              label={dynamicQuestionField.label}
+              hint={dynamicQuestionField.hint}
+              value={def.generation.dynamicGenerationGuidance}
+              onChange={dynamicGenerationGuidance => patchDef({ generation: { dynamicGenerationGuidance } })}
+              rows={3}
+              readOnly={readOnly}
+            />
+          </SettingsCard>
+        )}
 
         {/* UI configurations */}
         <div className="pt-2">
@@ -959,7 +871,7 @@ export function TemplateEditor({
             })
           }
           audioInputAvailable
-          disabled={readOnly}
+          readOnly={readOnly}
         />
 
         {/* Sticky footer */}

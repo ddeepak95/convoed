@@ -259,7 +259,7 @@ export async function POST(request: NextRequest) {
     const { data: assignment, error: assignmentError } = await supabase
       .from("effective_assignments")
       .select(
-        "title, student_instructions, shared_context, shared_context_enabled, questions, dynamic_generation_prompt, activity_type, activity_definition_snapshot",
+        "title, student_instructions, shared_context, shared_context_enabled, questions, file_submission_config, dynamic_generation_prompt, activity_type, activity_definition_snapshot",
       )
       .eq("assignment_id", assignmentId)
       .single();
@@ -269,6 +269,10 @@ export async function POST(request: NextRequest) {
         { error: "Assignment not found" },
         { status: 404 },
       );
+    }
+
+    if (assignment.file_submission_config?.required !== true) {
+      return NextResponse.json({ error: "Dynamic questions require file submission." }, { status: 400 });
     }
 
     const templates = (assignment.questions ?? []) as Question[];

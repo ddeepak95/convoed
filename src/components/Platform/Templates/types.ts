@@ -78,9 +78,6 @@ export interface TemplateDefinition {
 
   // Generation copy
   generation: {
-    rubricCoverage: string;
-    expectedAnswerCoverage: string;
-    guidance: string;
     dynamicGenerationGuidance: string;
   };
 }

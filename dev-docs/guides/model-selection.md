@@ -21,7 +21,7 @@ Defined in `src/lib/ai/catalog/appFunctions.ts`. Each key identifies one AI-back
 "text.chat_tutoring"     — sub-function of "text"
 "text.evaluation"
 "text.dynamic_questions"
-"text.rubric_generation"
+"text.activity_authoring"
 "text.mcq_generation"
 "text.transliteration"
 "speech_to_text"

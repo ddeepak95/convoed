@@ -77,9 +77,6 @@ export function toEditorDefinition(real: RealDefinition): EditorDefinition {
     },
     bulbAction: real.bulbAction ?? "none",
     generation: {
-      rubricCoverage: real.generation?.rubricCoverage ?? "",
-      expectedAnswerCoverage: real.generation?.expectedAnswerCoverage ?? "",
-      guidance: real.generation?.guidance ?? "",
       dynamicGenerationGuidance: real.generation?.dynamicGenerationGuidance ?? "",
     },
   };
@@ -122,7 +119,7 @@ export function fromEditorDefinition(
         },
       },
     },
-    generation: { ...editor.generation },
+    generation: { ...original?.generation, ...editor.generation },
     actionGuidance: { ...editor.actionGuidance },
     languageSupportDirective: editor.languageSupportDirective,
     endConditionInstruction: editor.endConditionInstruction,

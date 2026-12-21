@@ -1,38 +1,58 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useRef, useState, type RefObject } from "react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { ActivityTemplateRow } from "@/lib/queries/activityTemplates";
-
 import { TemplateReadOnly } from "./TemplateReadOnly";
 
-/**
- * Read-only quick-look at a template inside a dialog (the in-list "View"
- * action). Full authoring lives on its own route; this is just a look. Reuses
- * the same `TemplateReadOnly` renderer as the preview page.
- */
-export function TemplateViewDialog({
-  template,
-  classDbId,
-  open,
-  onOpenChange,
-}: {
+export function useTemplateViewer() {
+  const [template, setTemplate] = useState<ActivityTemplateRow | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return {
+    openTemplate(row: ActivityTemplateRow, button: HTMLButtonElement) {
+      trigger.current = button;
+      setTemplate(row);
+    },
+    dialogProps: { template, trigger, onClose: () => setTemplate(null) },
+  };
+}
+
+export function TemplateViewDialog({ template, trigger, classDbId, onClose }: {
   template: ActivityTemplateRow | null;
+  trigger: RefObject<HTMLButtonElement | null>;
   classDbId?: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-        <DialogHeader className="sr-only">
-          <DialogTitle>{template?.name ?? "Template"}</DialogTitle>
-        </DialogHeader>
-        {template && <TemplateReadOnly classDbId={classDbId} template={template} />}
+    <Dialog open={!!template} onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent
+        className="max-h-[90vh] max-w-4xl overflow-y-auto"
+        aria-describedby={undefined}
+        onOpenAutoFocus={event => {
+          if (!heading.current) return;
+          event.preventDefault();
+          heading.current.focus({ preventScroll: true });
+        }}
+        onCloseAutoFocus={event => {
+          if (!trigger.current?.isConnected) return;
+          event.preventDefault();
+          trigger.current.focus({ preventScroll: true });
+        }}
+      >
+        {template && (
+          <TemplateReadOnly
+            classDbId={classDbId}
+            template={template}
+            title={
+              <DialogTitle asChild>
+                <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold focus:outline-none">
+                  {template.name}
+                </h1>
+              </DialogTitle>
+            }
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

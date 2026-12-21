@@ -30,7 +30,7 @@ const edits = z
       z.object({ action: actionKindSchema, guidance: text }),
     ),
     labels: fields.labels.partial(),
-    generation: fields.generation,
+    generation: fields.generation.pick({ dynamicGenerationGuidance: true }),
     defaultFeedbackFocusAreas: fields.defaultFeedbackFocusAreas,
     previewExample: trialExampleSchema.omit({ language: true }).partial(),
   })
@@ -50,7 +50,7 @@ const editableTextFields = [
     (key) => "conversationStart." + key,
   ),
   ...Object.keys(fields.labels.shape).map((key) => "labels." + key),
-  ...Object.keys(fields.generation.shape).map((key) => "generation." + key),
+  "generation.dynamicGenerationGuidance",
   ...listImplementedActions().map((action) => "actionGuidance." + action.kind),
   "previewExample.title",
   "previewExample.instructions",
@@ -132,7 +132,9 @@ export function applyTemplateEdits(
     ...prompts,
     conversationStart: { ...current.conversationStart, ...conversationStart },
     labels: { ...current.labels, ...labels },
-    generation: { ...current.generation, ...generation },
+    generation: current.defaults.fileSubmission?.required
+      ? { ...current.generation, ...generation }
+      : current.generation,
     ...(actionGuidance && {
       actionGuidance: {
         ...current.actionGuidance,

@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { TemplateTrial } from "@/components/Platform/Templates/TemplateTrial";
 import { useTemplateById } from "@/hooks/swr/useActivityTemplates";
 import { initialTrialExample } from "@/lib/templates/trial";
+import { cn } from "@/lib/utils";
 import type { ActivityTemplateRow } from "@/lib/queries/activityTemplates";
 
 const PreviewContext = createContext<
@@ -112,7 +113,7 @@ export function TemplateCard({
   name: string;
   description?: string | null;
   badges?: ReactNode;
-  onOpen?: () => void;
+  onOpen?: (button: HTMLButtonElement) => void;
   selected?: boolean;
   children?: ReactNode;
 }) {
@@ -122,7 +123,11 @@ export function TemplateCard({
     <Card
       role="article"
       aria-labelledby={headingId}
-      className={`relative flex w-full min-w-0 flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between ${selected ? "border-primary bg-primary/5" : ""}`}
+      className={cn(
+        "relative flex w-full min-w-0 flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+        onOpen && "cursor-pointer transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md",
+        selected && "border-primary bg-primary/5",
+      )}
     >
       <div className="min-w-0 space-y-1 sm:min-w-48 sm:flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -130,8 +135,8 @@ export function TemplateCard({
             {onOpen ? (
               <button
                 type="button"
-                className="text-left hover:underline after:absolute after:inset-0"
-                onClick={onOpen}
+                className="cursor-pointer text-left after:absolute after:inset-0"
+                onClick={event => onOpen(event.currentTarget)}
               >
                 {name}
               </button>

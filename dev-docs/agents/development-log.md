@@ -2,6 +2,42 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 — Conditional template guidance
+
+- Grouped the language support directive with its status and hid saved directives and action guidance while disabled. An empty enabled directive shows the system default notice.
+- `npm run check:commit` passed, including all eleven template tests. Visual review remains with the developer.
+
+## 2026-12-21 — Language support in the template editor
+
+- Matched the multimodal action cards. The editor shows and validates the directive only while language support is enabled, preserving its text when hidden.
+- Fixed a syntax error caught by lint. Commit checks passed with 23 tests. Visual review remains with the developer.
+
+## 2026-12-21 — Activity authoring and dynamic questions
+
+- Retired the standalone rubric generator. Magic Create uses existing template prompts and feedback criteria. Dynamic question generation requires file submission. See the [plan](../plans/2026-12-21-magic-create-consolidation.md).
+- Refreshed Next.js route types after removing the endpoint. Commit checks passed with AI metering validation, 21 authoring and display tests and one provider test. Live AI and browser flows remain unverified.
+
+## 2026-12-21 — Template viewer layout
+
+- Grouped multimodal details under interaction type, separated settings with distinct backgrounds and added compact rows and scrollable monospace prompts. See the [viewer plan](../plans/2026-12-21-read-only-display-components.md).
+- `npm run check:commit` passed, including ten template tests. Browser checks for contrast, wrapping and keyboard scrolling remain with the developer.
+
+## 2026-12-21 — Read-only template viewer
+
+- Added [shared display components](ui-conventions.md#read-only-views) for template dialogs and detail pages. Viewers show inline multimodal defaults and focus the dialog title on open. See the [plan](../plans/2026-12-21-read-only-display-components.md).
+- `npm run check:commit` passed after correcting the test fixture and ES2017 regex compatibility. All nine template tests passed. Visual and keyboard checks remain with the developer.
+
+## 2026-12-21 — Multimodal settings in template views
+
+- Enabled the settings gear in read-only multimodal templates so viewers can inspect conversation, input and speech defaults without changing them.
+- `npm run check:commit` passed. Dialog interaction remains for developer review.
+
+## 2026-12-21 — Class activity templates
+
+- Moved template management to class headers for teachers and admins so co-teachers can reach it without Settings. See the [plan](../plans/2026-12-21-class-activity-templates.md).
+- Removed duplicate View buttons and added a pointer and hover highlight to clickable template cards.
+- `npm run check:commit` passed, including four template authoring tests. Visual and navigation checks remain with the developer.
+
 ## 2026-12-21 ? Portable owner review
 
 - Removed hardcoded account and repository names so forks use their own owner and default branch. See the [plan](../plans/2026-12-21-owner-merge.md).
