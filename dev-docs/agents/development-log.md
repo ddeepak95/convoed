@@ -2,6 +2,11 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 — Owner auto-merge
+
+- Added an [owner review workflow](deployment.md#owner-auto-merge) so verified owner changes can use native auto-merge while retaining PR review rules.
+- Check the [plan](../plans/2026-12-21-owner-merge.md) and [PR 110](https://github.com/ddeepak95/convoed/pull/110) for verification. GitHub decides whether a bot review satisfies protection.
+
 ## 2026-12-21 — Select tests by change
 
 - **Changed** — Added [commit and merge checks](testing.md) with dry runs and explicit suite selection. See the [plan](../plans/2026-12-21-selective-testing.md).

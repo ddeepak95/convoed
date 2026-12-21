@@ -1,0 +1,38 @@
+name: Review verified owner changes
+on:
+  pull_request:
+    branches: [main]
+    types: [auto_merge_enabled]
+
+permissions: {}
+
+jobs:
+  approve:
+    if: >-
+      github.repository == 'ddeepak95/convoed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'ddeepak95' &&
+      github.event.sender.login == 'ddeepak95' &&
+      github.triggering_actor == 'ddeepak95' &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      statuses: read
+    steps:
+      - name: Verify the owner's local result and approve that revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          result=$(gh api "$repo/commits/$HEAD_SHA/statuses?per_page=100" \
+            --jq "[.[] | select(.context == \"local/check-merge/$PR\")][0] | [.creator.login, .state] | join(\"/\")")
+          test "$result" = "ddeepak95/success"
+          current=$(gh api "$repo/pulls/$PR" --jq 'select(.state == "open" and .base.ref == "main" and .auto_merge.enabled_by.login == "ddeepak95") | .head.sha')
+          test "$current" = "$HEAD_SHA"
+          gh api --method POST "$repo/pulls/$PR/reviews" \
+            -f event=APPROVE -f commit_id="$HEAD_SHA" \
+            -f body="Owner requested auto-merge after local checks passed for $HEAD_SHA."
