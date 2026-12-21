@@ -25,6 +25,7 @@
 | Local setup, migrations and SQL functions | [Database](dev-docs/agents/database.md) |
 | AI configuration, metering and logging | [AI integration](dev-docs/agents/ai-integration.md) |
 | Language codes and labels | [Locales](dev-docs/agents/locales.md) |
+| Planning, recording or editing video tutorials | [ConvoEd video tutorials](dev-docs/guides/video-production.md) |
 | Checks and verification | [Testing](dev-docs/agents/testing.md) |
 | Pull requests and production changes | [Deployment](dev-docs/agents/deployment.md) |
 | Recent decisions, regressions and unfinished work | [Development log](dev-docs/agents/development-log.md) |

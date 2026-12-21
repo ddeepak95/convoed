@@ -2,6 +2,51 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-22 - ConvoEd Docs
+
+- Aligned header and sidebar destinations and active sections. TypeScript and the production build passed. Verified matching links and one active header item across all eight generated docs routes.
+
+- Simplified the homepage and seven guides into [quick references](../plans/2026-12-22-convoed-docs.md). TypeScript, production build, sidebar order, six thumbnail mappings and internal links passed. Visual review remains pending.
+
+- Condensed the [six tutorials](../plans/2026-12-22-convoed-docs.md) around the recorded workflows and app labels, leaving demo names in the videos. Added actual YouTube thumbnails. TypeScript, build, internal links, thumbnail availability, fallback and player mappings passed. Browser playback remains unchecked.
+
+- Updated the homepage to explain teacher-designed conversations and guide each audience to its tutorials. TypeScript passed and the local server served the new copy.
+
+- Expanded the overview with activity types and teacher guide descriptions. Added click-to-play ConvoEd previews to keep channel icons off the initial page. TypeScript, build and six preview and player URL checks passed. Browser playback remains unchecked.
+
+- Prepared [six guides](../plans/2026-12-22-convoed-docs.md) in the docs submodule with platform branding and a shared video player. Matched all six uploads by YouTube title and verified each built page embeds its intended video. TypeScript, production build, generated page order and player fixtures passed. Playback and visual review remain pending.
+
+## 2026-12-22 - Class invitations, student activities and ConvoEd overview
+
+- Added Deepak narration and captions to both edited [tutorials](../plans/2026-12-22-convoed-video-series.md), synced the recorded student exchange and restored callouts after retiming. Checked sampled frames and both timelines. Continuous audio playback remains unchecked.
+- Combined the overview title and narration on the first screen. Animated the homepage speech bubbles, learning goal and follow-up exchange. Kept the separate silent card hidden for reversibility. Checked speech onset, rendered frames and active clip timing.
+
+- Prepared [three editable Clueso drafts and scripts](../plans/2026-12-22-convoed-video-series.md). Verified local enrollment and recorded workflows. Added Deepak narration, classroom audio and captions to Introducing ConvoEd only. Revised its opening to explain the teaching assistant with culturally neutral graphics. Checked source speech timings, rendered frames and unchanged later clips. Continuous audio playback remains unchecked.
+
+## 2026-12-22 - Video narration guidance
+
+- Updated the [video guide](../guides/video-production.md) and [Science 101 plan](../plans/2026-12-21-create-activity-manage-submissions-video.md) to let visible actions carry routine steps. Kept the original introduction and seven requested lines, and expanded the explanation of class context. Expanded multilingual guidance with the Hindi example on screen. Added a transition from the expected answer to Settings. Retimed four highlights and reframed Publish to clear the captions. Realigned the recorded reading highlights, waveform and playback buttons. Verified unchanged audio, rendered frames and the 5:16 timeline. Continuous playback with sound remains unchecked.
+
+## 2026-12-22 - Video title typography
+
+- Updated the [video production guide](../guides/video-production.md) to use Rubik Medium for opening and closing titles. Verified the Science 101 opening title, original logo-only outro and unchanged Inter caption font.
+
+## 2026-12-22 - Shorter feedback walkthrough
+
+- Cut the [Science 101 feedback section](../plans/2026-12-21-create-activity-manage-submissions-video.md) from 33 to 15 seconds and omitted saving a draft. Verified the revised Deepak narration, score release and preserved closing on the 5:57 timeline.
+
+## 2026-12-21 - Creating Activities and Managing Submissions
+
+- Recorded the [Science 101 walkthrough](../plans/2026-12-21-create-activity-manage-submissions-video.md) from AI creation through individual score release. Verified Hindi guidance, replay of both voices and the saved feedback edit. Replaced the two student lines with ElevenLabs Pari M in the video. Verified captions, the original assistant audio source and the unchanged 6:15 timeline.
+
+## 2026-12-21 - Video tutorial guide
+
+- Linked the [video tutorial guide](../guides/video-production.md) from the agent guide index. It covers audio approvals and the saved Deepak voice verified on all four narrated sections of the Activity Templates tutorial.
+
+## 2026-12-21 - Activity Templates tutorial
+
+- Refined the [Mission Control tutorial](../plans/2026-12-21-activity-templates-video.md) with four continuous walkthrough sections around the recorded student conversation. Checked the Deepak narration timing, guidance highlights, referral, stopping rule and picker in sample frames. The editable project remains unexported.
+
 ## 2026-12-21 - Read-only activity details
 
 - Replaced disabled forms in [Content and Config](../plans/2026-12-21-read-only-activity.md) with selectable values, expandable multimodal settings and points in question headers. Rendering tests cover conditional settings, public activities and legacy data. Visual review remains with the developer.
