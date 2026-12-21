@@ -41,9 +41,21 @@ In AI settings choose a **Live** speech recognition model for activities that tr
 
 Run `npm run dev` and use localhost. The development route opens a single-use WebSocket listener on a random loopback port. Production uses the [Vercel WebSocket upgrade API](https://vercel.com/docs/functions/websockets) at `/api/multimodal/transcribe/stream`. No separate relay deployment or new credentials are required. The relay closes after 285 seconds to leave time for cleanup within the 300-second function limit.
 
-Allow microphone access. The draft updates as the provider returns speech segments. Send commits the final text. Cancel discards the draft. If a connection fails, Retry replays the recording from memory at normal speed and can incur another charge. Changing the configured model requires a new recording. See [language support](language-support.md#speech-recognition).
+Allow microphone access. Live transcription runs in the background while you speak. The final transcript appears after Send or at the end of a hands-free turn. If a connection fails, Retry replays the recording from memory at normal speed and can incur another charge. Changing the configured model requires a new recording. See [language support](language-support.md#speech-recognition).
+
+The browser also opens `/api/multimodal/turn` during recording to prepare the tutor. Native Gemini Live receives audio while the microphone is active. Send ends the input and allows a reply. Providers can charge for audio already processed. File-only models receive the recording on Send.
+
+For automatic spoken greetings the app prepares the tutor once the attempt and voice settings are available. An unused connection expires after 45 seconds. Start Activity opens supported synthesis connections alongside the conversation reset. The greeting is generated after the reset request settles. Hands-free sessions retain their separate startup path.
+
+In development the browser console reports Start and Send to scheduled playback separately. The greeting also reports the reset interval and an estimate of time from Start to first speech. This estimate uses the first sample above the silence threshold and the browser audio clock. It cannot measure the physical speaker output.
+
+The Send timing measures time to scheduled playback in milliseconds, including the Web Audio scheduling delay. The rolling median and p95 cover up to 100 spoken replies per input, tutor and output model combination on the current page. Audio device latency is excluded.
 
 Ink Preview uses the Ink-2 estimate of three Cartesia credits per second for cost calculations and credit debits. The preview model can change without notice.
+
+### Spoken feedback
+
+The saved assessment arrives first. Live narration plays as audio arrives, without comparing a speech transcript to the written feedback. The spoken wording can differ. Pause or resume during playback, then use the full recording to seek or replay. If native audio is unavailable, the configured feedback voice can stream the written narrative. If playback breaks midway, Retry requests audio without grading again.
 
 ## Optional recording storage
 
@@ -176,6 +188,8 @@ activity attempts.
 ## Running hands-free multimodal conversations
 
 Start the Next.js app. Select a Live model in AI settings and enable **Realtime conversation** in the activity's interaction settings. The app authorizes the attempt and issues a short-lived, single-use Gemini credential with a server-defined session configuration. The browser connects directly to Google's constrained Live WebSocket and sends completed transcript turns, tool requests and usage summaries to the app over HTTPS. The configured Google provider key remains on the server. Browser network policies must allow WebSocket connections to `generativelanguage.googleapis.com`.
+
+When the screen wakes, the app checks the current connection. It attempts to reconnect using Gemini session resumption or the saved conversation when possible. If the browser stopped the microphone, select **Reconnect** to start it again. The same tab can retry unfinished usage reporting and release its previous connection immediately. A different active tab still owns its connection until it closes or the server lease expires. Pending cleanup uses tab session storage for identifiers and usage counts only.
 
 ## Reviewing AI requests and responses locally
 

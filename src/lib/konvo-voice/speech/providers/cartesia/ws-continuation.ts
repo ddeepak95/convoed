@@ -197,6 +197,11 @@ export class CartesiaTtsContinuationSession {
       wake();
     };
 
+    const onClose = () => {
+      if (!contextDone) onWsError(new Error("Speech connection closed before synthesis completed."));
+    };
+    ws.on("close", onClose);
+    if (ws.readyState !== WebSocket.OPEN) onClose();
     ws.on("message", onMessage);
     ws.on("error", onWsError);
 
@@ -218,6 +223,7 @@ export class CartesiaTtsContinuationSession {
         throw pendingError;
       }
     } finally {
+      ws.off("close", onClose);
       ws.off("message", onMessage);
       ws.off("error", onWsError);
     }

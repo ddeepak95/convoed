@@ -71,10 +71,6 @@ export function RealtimeConversation(props: Props) {
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatDisplayMessage[]>([]);
-  const [studentPreview, setStudentPreview] = useState<Extract<
-    LiveEvent,
-    { type: "student_preview" }
-  > | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [playing, setPlaying] = useState<string | null>(null);
   const transcript = useRef<ChatDisplayMessage[]>([]);
@@ -106,8 +102,19 @@ export function RealtimeConversation(props: Props) {
       audio.current?.close();
       replay.current?.pause();
     };
+    const wake = async () => {
+      const current = audio.current;
+      if (!current || document.visibilityState !== "visible" || finishing.current) return;
+      try {
+        await current.wake();
+      } catch {
+        if (current === audio.current) controls.current?.end();
+      }
+    };
+    document.addEventListener("visibilitychange", wake);
     window.addEventListener("pagehide", leave);
     return () => {
+      document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("pagehide", leave);
       alive.current = false;
       leave();
@@ -182,10 +189,7 @@ export function RealtimeConversation(props: Props) {
             finishing.current = true;
             setStatus("ending");
             capture?.releaseMic();
-          } else if (event.type === "student_preview") {
-            setStudentPreview(event);
           } else if (event.type === "message") {
-            if (event.role === "student") setStudentPreview(null);
             const message = {
               id: event.id,
               role: event.role,
@@ -301,7 +305,6 @@ export function RealtimeConversation(props: Props) {
         );
     } finally {
       controller.abort();
-      if (alive.current) setStudentPreview(null);
       capture?.close();
       audio.current = null;
       controls.current = null;
@@ -413,20 +416,7 @@ export function RealtimeConversation(props: Props) {
             replay: replay.current,
           }}
           content={null}
-          messages={
-            studentPreview
-              ? upsertMessage(
-                  messages,
-                  {
-                    id: studentPreview.id,
-                    role: "student",
-                    content: studentPreview.content,
-                    streaming: true,
-                  },
-                  studentPreview.beforeId,
-                )
-              : messages
-          }
+          messages={messages}
           nativeTutorAudio
           expandedMessageIds={expanded}
           onToggleExpanded={(id) =>
@@ -464,7 +454,7 @@ export function RealtimeConversation(props: Props) {
             disabled={props.disabled}
           >
             <Play className="h-4 w-4" />
-            {messages.length ? "Reconnect" : "Start Activity"}
+            {messages.length || error ? "Reconnect" : "Start Activity"}
           </Button>
         </div>
       ) : (

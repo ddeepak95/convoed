@@ -1,3 +1,4 @@
+import { realtimeRecovery, type OutstandingUsage } from "./realtimeRecovery";
 import { directCardId } from "./directCardId";
 import { actionInputSchema, type ActionInput } from "./actions/schema";
 import type { ActionKind, ActionPayload } from "./actions/types";
@@ -8,7 +9,6 @@ export type LiveEvent =
   | { type: "history"; messages: ChatDisplayMessage[] }
   | { type: "ready" | "interrupt" | "completed" | "reconnecting" }
   | { type: "audio"; id: string; data: string }
-  | { type: "student_preview"; id: string; beforeId: string; content: string }
   | {
       type: "message";
       id: string;
@@ -46,13 +46,14 @@ interface ProviderEvent {
   };
   serverContent?: {
     inputTranscription?: { text?: string; finished?: boolean };
-    interimInputTranscription?: { text?: string };
     outputTranscription?: { text?: string };
     modelTurn?: { parts?: { inlineData?: { data: string } }[] };
     interrupted?: boolean;
     turnComplete?: boolean;
   };
 }
+
+class LeaseExpiredError extends Error {}
 
 interface Result {
   token?: string;
@@ -82,7 +83,8 @@ export function directConversation(
   signal: AbortSignal,
   emit: (event: LiveEvent) => void,
 ) {
-  async function request(command: Record<string, unknown>): Promise<Result> {
+  const recovery = realtimeRecovery(params.attemptId);
+  async function request(command: Record<string, unknown>, prior?: OutstandingUsage): Promise<Result> {
     const response = await fetch("/api/multimodal/realtime", {
       method: "POST",
       keepalive: command.type === "usage",
@@ -91,21 +93,27 @@ export function directConversation(
         ...params,
         fileSubmissionsContent:
           command.type === "open" ? params.fileSubmissionsContent : undefined,
-        lease,
+        sessionId: prior?.sessionId ?? params.sessionId,
+        lease: prior?.lease ?? lease,
         command,
       }),
       signal:
         command.type === "open"
           ? AbortSignal.any([signal, AbortSignal.timeout(30000)])
-          : AbortSignal.timeout(90000),
+          : AbortSignal.timeout(command.type === "usage" || command.type === "heartbeat" ? 6000 : 90000),
     });
     const result = await response.json();
-    if (!response.ok)
+    if (!response.ok) {
+      if (command.type === "open" && response.status < 500) lease = undefined;
+      if (command.type === "heartbeat" && response.status === 409) throw new LeaseExpiredError(result.error);
       throw new Error(result.error || "Realtime request failed.");
+    }
     return result;
   }
   let history: ChatDisplayMessage[] = [];
   let lease: string | undefined;
+  let restart: (() => void) | undefined;
+  let waitingForWake = false;
   const totals = { input: 0, output: 0, thinking: 0, audioIn: 0, audioOut: 0 };
   let provider: WebSocket | null = null;
   let ready = false;
@@ -147,7 +155,22 @@ export function directConversation(
     learner = "";
     typed = false;
   }
+  function countUsage() {
+    if (latestUsage) {
+      totals.input += latestUsage.promptTokenCount ?? 0;
+      totals.output += latestUsage.responseTokenCount ?? 0;
+      totals.thinking += latestUsage.thoughtsTokenCount ?? 0;
+      totals.audioIn +=
+        latestUsage.promptTokensDetails?.find((t) => t.modality === "AUDIO")
+          ?.tokenCount ?? 0;
+      totals.audioOut +=
+        latestUsage.responseTokensDetails?.find((t) => t.modality === "AUDIO")
+          ?.tokenCount ?? 0;
+    }
+    latestUsage = undefined;
+  }
   async function finishTurn(interrupted: boolean) {
+    countUsage();
     await saveStudent();
     if (reply.trim()) {
       await request({
@@ -165,18 +188,6 @@ export function directConversation(
         interrupted,
       });
     }
-    if (latestUsage) {
-      totals.input += latestUsage.promptTokenCount ?? 0;
-      totals.output += latestUsage.responseTokenCount ?? 0;
-      totals.thinking += latestUsage.thoughtsTokenCount ?? 0;
-      totals.audioIn +=
-        latestUsage.promptTokensDetails?.find((t) => t.modality === "AUDIO")
-          ?.tokenCount ?? 0;
-      totals.audioOut +=
-        latestUsage.responseTokensDetails?.find((t) => t.modality === "AUDIO")
-          ?.tokenCount ?? 0;
-    }
-    latestUsage = undefined;
     tutorId = crypto.randomUUID();
     reply = "";
   }
@@ -235,27 +246,7 @@ export function directConversation(
       emit({ type: "interrupt" });
       await finishTurn(true);
     }
-    if (content?.inputTranscription?.text) {
-      learner += content.inputTranscription.text;
-      emit({
-        type: "message",
-        id: studentId,
-        role: "student",
-        content: learner,
-        beforeId: tutorId,
-      });
-    }
-    if (
-      content?.interimInputTranscription?.text &&
-      !content.inputTranscription?.finished
-    ) {
-      emit({
-        type: "student_preview",
-        id: studentId,
-        beforeId: tutorId,
-        content: learner + content.interimInputTranscription.text,
-      });
-    }
+    if (content?.inputTranscription?.text) learner += content.inputTranscription.text;
     if (content?.inputTranscription?.finished) await saveStudent();
     if (content?.outputTranscription?.text) {
       reply += content.outputTranscription.text;
@@ -354,9 +345,16 @@ export function directConversation(
     if (event.goAway && resume) provider?.close();
   }
 
+  function preserveUsage() {
+    if (lease) recovery.remember({ sessionId: params.sessionId, lease, totals: {...totals} });
+  }
   async function settleUsage() {
-    if (lease) await request({ type: "usage", ...totals });
+    if (!lease) return;
+    preserveUsage();
+    const previous = lease;
     lease = undefined;
+    await request({ type: "usage", ...totals }, {lease: previous, sessionId: params.sessionId, totals});
+    recovery.clear(previous);
     Object.assign(totals, {
       input: 0,
       output: 0,
@@ -366,8 +364,15 @@ export function directConversation(
     });
   }
   async function connect() {
-    const credential = await request({ type: "open", resume });
-    lease = credential.lease;
+    const prior = recovery.read();
+    if (prior) {
+      await request({ ...prior.totals, type: "usage" }, prior);
+      recovery.clear(prior.lease);
+      if (closing) return;
+    }
+    lease = crypto.randomUUID();
+    const credential = await request({ type: "open", resume, claim: lease });
+    lease = credential.lease ?? lease;
     if (closing) return;
     if (!credential.token || !credential.model)
       throw new Error("Missing Live session credential.");
@@ -385,7 +390,9 @@ export function directConversation(
     const timeout = setTimeout(() => {
       if (!ready) ws.close();
     }, 15000);
-    ws.onopen = () => send({ setup: { model: credential.model } });
+    ws.onopen = () => {
+      if (provider === ws && !closing) send({ setup: { model: credential.model } });
+    };
     ws.onmessage = ({ data }) =>
       queue(async () => {
         const event = JSON.parse(
@@ -394,22 +401,34 @@ export function directConversation(
         if (event.setupComplete) clearTimeout(timeout);
         await onProvider(event);
       });
-    ws.onclose = () => {
+    const disconnected = () => {
       clearTimeout(timeout);
+      if (provider !== ws) return;
+      const wasReady = ready;
+      provider = null;
+      restart = undefined;
       ready = false;
+      ws.onmessage = null;
+      ws.onclose = null;
+      if (ws.readyState < WebSocket.CLOSING) ws.close();
       if (!closing)
         queue(async () => {
           if (closing) return;
-          if (!resume || reconnects++ >= 3)
+          if (!wasReady || reconnects++ >= 3)
             throw new Error(
               "Gemini disconnected. Reconnect to continue this attempt.",
             );
           emit({ type: "reconnecting" });
           await Promise.allSettled(pendingCards);
+          if (!resume) await finishTurn(true);
           await settleUsage();
-          if (!closing) await connect();
+          if (closing) return;
+          if (document.visibilityState === "hidden") waitingForWake = true;
+          else await connect();
         });
     };
+    restart = disconnected;
+    ws.onclose = disconnected;
   }
   const controls: DirectControls = {
     audio(frame) {
@@ -464,10 +483,31 @@ export function directConversation(
     },
   };
   async function run() {
-    const heartbeat = setInterval(() => {
-      if (ready && !closing)
-        void request({ type: "heartbeat" }).catch((error) => finish(error));
-    }, 45000);
+    let heartbeatPending = false;
+    function checkConnection() {
+      if (!ready || closing || heartbeatPending || !lease) return;
+      const activeLease = lease;
+      heartbeatPending = true;
+      void request({ type: "heartbeat" }).catch(error => {
+        if (!ready || lease !== activeLease || closing) return;
+        if (error instanceof LeaseExpiredError) restart?.();
+        else finish(error);
+      }).finally(() => { heartbeatPending = false; });
+    }
+    const heartbeat = setInterval(checkConnection, 45000);
+    const wake = () => {
+      if (document.visibilityState !== "visible" || closing) return;
+      if (lease) recovery.clear(lease);
+      if (waitingForWake) {
+        waitingForWake = false;
+        queue(connect);
+      } else if (ready && provider?.readyState !== WebSocket.OPEN) {
+        restart?.();
+      } else checkConnection();
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pagehide", preserveUsage);
+    document.addEventListener("freeze", preserveUsage);
     signal.addEventListener("abort", controls.end, { once: true });
     try {
       if (signal.aborted) return;
@@ -475,13 +515,16 @@ export function directConversation(
       await done;
     } finally {
       clearInterval(heartbeat);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("pagehide", preserveUsage);
+      document.removeEventListener("freeze", preserveUsage);
       closing = true;
       provider?.close();
       signal.removeEventListener("abort", controls.end);
       await chain;
       await Promise.allSettled(pendingCards);
       try {
-        await finishTurn(true);
+        if (lease) await finishTurn(true);
       } finally {
         await settleUsage();
       }

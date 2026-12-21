@@ -2,6 +2,30 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 — Final learner transcripts
+
+- Hid draft learner text in recorded and hands-free multimodal conversations. Live transcription, failure notices and final messages remain available. Added a regression test for partial and final speech events.
+
+## 2026-12-21 — Hands-free reconnect after sleep
+
+- [Recovered interrupted Live connections](../plans/2026-12-21-realtime-reconnect.md) by retrying outstanding usage and releasing only the original lease. Mocked wake, network failure and stale lease tests passed. Device lock and unlock remain untested.
+
+## 2026-12-21 — First greeting latency
+
+- [Prepared spoken greetings](../plans/2026-12-21-voice-latency.md#first-greeting) before Start and overlapped speech connection setup with conversation reset. Added separate greeting timings. Socket ordering, cancellation and timing tests passed. Real-provider timings remain unmeasured.
+
+## 2026-12-21 — Streaming feedback
+
+- [Streamed spoken feedback](../plans/2026-12-21-voice-latency.md#spoken-feedback) after saving the assessment. Removed transcript matching and retained rubric checks. Mocked audio and grading tests passed. Browser playback and real providers remain unverified.
+
+## 2026-12-21 — Recording controls
+
+- Removed the Cancel recording button to simplify the learner controls. Send, retry and automatic cleanup are unchanged. Checked the component with ESLint.
+
+## 2026-12-21 — Voice turn latency
+
+- [Prepared tutor turns](../plans/2026-12-21-voice-latency.md) during recording, streamed native Gemini input and moved recording conversion off the live Send path. Added local timing percentiles. Mocked streaming, cancellation, retry and synthesis checks passed. Real provider timings and browser flows remain unverified.
+
 ## 2026-12-21 — Live speech recognition
 
 - Added [live transcription](../plans/2026-12-21-cartesia-ink-2.md) across five providers including Cartesia Ink Preview. Removed duplicate bilingual calls. Passed 48 targeted tests including nine mocked model streams, checked local relay rejection and passed 38 local SQL checks. Live provider accounts and visual flows remain untested. Ink Preview uses the Ink-2 rate as an estimate.

@@ -1,10 +1,11 @@
+import { captureVoice, voiceSocketUrl } from "@/lib/multimodal/voiceSocket";
 import { audioBufferSliceToWavBlob } from "./audioBufferToWav";
 import { liveSampleRate, type LiveTranscript } from "./liveTypes";
 import type { StreamStart } from "./liveRelay";
 
 const path = "/api/multimodal/transcribe/stream";
 
-export function liveRecording(start: StreamStart, draft: (text: string) => void) {
+export function liveRecording(start: StreamStart, draft?: (text: string) => void) {
   const rate = liveSampleRate(start.modelId);
   const queue: ArrayBuffer[] = [];
   let socket: WebSocket | undefined;
@@ -49,13 +50,7 @@ export function liveRecording(start: StreamStart, draft: (text: string) => void)
   }
   async function connect() {
     timer = setTimeout(cancel, 30000);
-    const url = new URL(path, location.href);
-    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    if (process.env.NODE_ENV === "development") {
-      const response = await fetch(path, { method: "POST", signal: AbortSignal.timeout(15000) });
-      if (!response.ok) return cancel();
-      url.href = (await response.json()).url;
-    }
+    const url = await voiceSocketUrl(path);
     if (closed) return;
     socket = new WebSocket(url);
     socket.onopen = () => socket?.send(JSON.stringify(start));
@@ -70,7 +65,7 @@ export function liveRecording(start: StreamStart, draft: (text: string) => void)
           for (const frame of queue.splice(0)) push(frame);
           if (finishing) socket?.send("finish");
         } else if (message.type === "draft") {
-          draft(message.text);
+          draft?.(message.text);
         } else if (message.type === "final" && finishing) {
           close();
           resolve(message);
@@ -83,14 +78,7 @@ export function liveRecording(start: StreamStart, draft: (text: string) => void)
     start, cancel, result,
     async attach(source: MediaStreamAudioSourceNode) {
       try {
-        await source.context.audioWorklet.addModule("/audio/stt-capture.js");
-        if (closed) return;
-        capture = new AudioWorkletNode(source.context, "stt-capture", {
-          numberOfOutputs: 0, processorOptions: { rate },
-        });
-        capture.onprocessorerror = cancel;
-        capture.port.onmessage = ({ data }) => data === "end" ? finish() : push(data);
-        source.connect(capture);
+        capture = await captureVoice(source, rate, () => closed, cancel, finish, push);
       } catch { cancel(); }
     },
     stop() {

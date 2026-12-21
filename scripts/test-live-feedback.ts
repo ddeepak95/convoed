@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { once } from "node:events";
 import WebSocket, { WebSocketServer } from "ws";
-import { matchingNarration, validateLiveAssessment } from "../src/lib/ai/liveEvaluation";
+import { validateLiveAssessment } from "../src/lib/ai/liveEvaluation";
 import { runGeminiLiveTurn } from "../src/lib/ai/gateway/geminiLiveTransport";
 
 const rubric = [{ item: "Language", points: 3 }];
@@ -12,13 +12,12 @@ const assessment = {
   feedback_output: { version: 1, blocks: [{ kind: "section", title: "Progress", content: "Good start." }] },
 };
 
-test("validate scores and reject mismatched spoken feedback", () => {
+test("validate rubric scores independently of spoken feedback", () => {
   assert.throws(() => validateLiveAssessment({ ...assessment, rubric_scores: [] }, rubric));
   assert.throws(() => validateLiveAssessment(assessment, [{ item: "Language", points: 1 }]));
   const grade = validateLiveAssessment(assessment, rubric);
   assert.equal(grade.totalScore, 2);
-  assert.ok(matchingNarration(grade.overallFeedback, "Progress: Good start!"));
-  assert.ok(!matchingNarration(grade.overallFeedback, "Progress: Good start! Two points."));
+  assert.equal(grade.overallFeedback, "Progress\nGood start.");
 });
 
 test("Live accepts the assessment before speaking only the narrative", async t => {
@@ -33,6 +32,7 @@ test("Live accepts the assessment before speaking only the narrative", async t =
     socket.on("message", raw => {
       const frame = JSON.parse(raw.toString());
       if (frame.setup) {
+        assert.equal(frame.setup.outputAudioTranscription, undefined);
         assert.deepEqual(frame.setup.tools[0].functionDeclarations.map((d: { name: string }) => d.name), ["submit_evaluation"]);
         send({ setupComplete: {} });
       }
@@ -44,7 +44,6 @@ test("Live accepts the assessment before speaking only the narrative", async t =
         const { readVerbatim } = frame.toolResponse.functionResponses[0].response;
         assert.equal(readVerbatim, "Progress\nGood start.");
         send({ serverContent: {
-          outputTranscription: { text: readVerbatim },
           modelTurn: { parts: [{ inlineData: { data: "AAAAAA==" } }] },
           turnComplete: true,
         } });
@@ -64,5 +63,5 @@ test("Live accepts the assessment before speaking only the narrative", async t =
     onAudio() { order.push("audio"); },
   }, () => new WebSocket("ws://127.0.0.1:" + address.port));
   assert.deepEqual(order, ["history", "grade", "audio"]);
-  assert.equal(result.output, "Progress\nGood start.");
+  assert.equal(result.output, "");
 });

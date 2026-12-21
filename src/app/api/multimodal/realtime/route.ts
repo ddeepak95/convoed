@@ -34,6 +34,8 @@ const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("heartbeat") }),
   z.object({
     type: z.literal("open"),
+    // Known to the originating tab even if it sleeps before receiving the response.
+    claim: z.uuid().optional(),
     resume: z.string().max(8192).optional(),
   }),
   z.object({
@@ -185,7 +187,7 @@ export async function POST(request: NextRequest) {
     const command = args.data.command;
     const admin = createServiceRoleClient();
     const lease =
-      command.type === "open" ? crypto.randomUUID() : args.data.lease;
+      command.type === "open" ? command.claim ?? crypto.randomUUID() : args.data.lease;
     if (!lease)
       return NextResponse.json(
         { error: "Missing realtime session." },
@@ -199,15 +201,17 @@ export async function POST(request: NextRequest) {
         .eq("lease_id", lease);
     let invocationId: string | null = null;
     if (command.type !== "open") {
-      const { data, error } = await admin
-        .from("realtime_browser_leases")
-        .update({ expires_at: new Date(Date.now() + 120000).toISOString() })
-        .eq("attempt_id", attemptId)
-        .eq("lease_id", lease)
-        .gt("expires_at", new Date().toISOString())
-        .select("invocation_id")
-        .maybeSingle();
+      // A final usage report can settle an expired lease only while its exact
+      // id is still current. A failed close must not renew it for two minutes.
+      const leases = admin.from("realtime_browser_leases");
+      const match = command.type === "usage"
+        ? leases.select("invocation_id").eq("attempt_id", attemptId).eq("lease_id", lease)
+        : leases.update({ expires_at: new Date(Date.now() + 120000).toISOString() })
+          .eq("attempt_id", attemptId).eq("lease_id", lease)
+          .gt("expires_at", new Date().toISOString()).select("invocation_id");
+      const { data, error } = await match.maybeSingle();
       if (error) throw error;
+      if (!data && command.type === "usage") return NextResponse.json({ ok: true });
       if (!data)
         return NextResponse.json(
           { error: "This Live session expired. Reconnect to continue." },
@@ -328,6 +332,7 @@ export async function POST(request: NextRequest) {
               { error: "Configure a Live model for this activity." },
               { status: 409 },
             );
+          request.signal.throwIfAborted();
           const claim = await admin.rpc("claim_realtime_browser_lease", {
             p_attempt: attemptId,
             p_lease: lease,
@@ -337,11 +342,12 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
               {
                 error:
-                  "Another Live conversation is open for this attempt. Close it or wait two minutes before reconnecting.",
+                  "Another Live conversation is open for this attempt. Close it before reconnecting here.",
               },
               { status: 409 },
             );
           try {
+            request.signal.throwIfAborted();
             const { token, model, invocationId } = await live.authorizeBrowser(
               {
                 system,

@@ -118,15 +118,24 @@ export async function POST(request: NextRequest) {
             controller.enqueue(encoder.encode(sseEvent(data)));
           };
 
+          let session: Awaited<ReturnType<typeof ttsClient.openSynthesisSession>> | undefined;
+          const close = () => { void session?.close().catch(() => {}); };
           try {
             const safeIndex = typeof index === "number" && index >= 0 ? index : 0;
             const trimmed = (text ?? "").trim();
-            const useGeminiWav = ttsEntry.providerId === "google";
+            const feedback = body.purpose === "feedback";
+            const useGeminiWav = !feedback && ttsEntry.providerId === "google";
+            if (feedback && trimmed && ["cartesia", "sarvam"].includes(ttsEntry.providerId)) {
+              session = await ttsClient.openSynthesisSession({ voice, language, signal: request.signal });
+              request.signal.throwIfAborted();
+              request.signal.addEventListener("abort", close, {once: true});
+            }
+            const format = session?.streamFormat ?? ttsClient.streamFormat;
             enqueue({
               type: "speech_start",
               index: safeIndex,
-              mimeType: useGeminiWav ? "audio/wav" : ttsClient.streamFormat.mimeType,
-              sampleRate: ttsClient.streamFormat.sampleRate,
+              mimeType: useGeminiWav ? "audio/wav" : format.mimeType,
+              sampleRate: format.sampleRate,
             });
 
             const synthInput = {
@@ -140,8 +149,10 @@ export async function POST(request: NextRequest) {
 
             if (!trimmed && continueGeneration === false) {
               // Final continuation close signal with no additional transcript content.
-            } else if (!useGeminiWav && ttsClient.synthesizeStream) {
-              for await (const chunk of ttsClient.synthesizeStream(synthInput)) {
+            } else if (!useGeminiWav && (session || ttsClient.synthesizeStream)) {
+              session?.pushText(trimmed, {continueGeneration: false});
+              const chunks = session ? session.consumeAudio() : ttsClient.synthesizeStream!(synthInput);
+              for await (const chunk of chunks) {
                 enqueue({
                   type: "speech_chunk",
                   index: safeIndex,
@@ -165,7 +176,9 @@ export async function POST(request: NextRequest) {
               message: error instanceof Error ? error.message : "TTS synthesis failed",
             });
           } finally {
-            controller.close();
+            request.signal.removeEventListener("abort", close);
+            await session?.close().catch(() => {});
+            if (controller.desiredSize !== null) controller.close();
           }
         },
       });

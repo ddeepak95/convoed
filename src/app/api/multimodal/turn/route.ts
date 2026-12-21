@@ -1,3 +1,6 @@
+import { authorizeVoiceAttempt } from "@/lib/multimodal/authorizeVoiceAttempt";
+import { voiceSocketResponse } from "@/lib/multimodal/voiceSocketServer";
+import { attachTurn, type PreparedInput } from "@/lib/multimodal/turnSocketServer";
 import { speechTiming } from "@/lib/multimodal/speechTiming";
 import { bufferTurnSpeech } from "@/lib/multimodal/bufferTurnSpeech";
 import { aiAccessDisabledResponse } from "@/lib/ai/metering/access";
@@ -142,7 +145,22 @@ interface MultimodalTurnRequestBody {
   latestUserTranscriptInvocationId?: string | null;
 }
 
-export async function POST(request: NextRequest) {
+export const maxDuration = 300;
+export function GET(request: NextRequest) {
+  return voiceSocketResponse(request, 1024 * 1024, async () => {
+    const db = await createServerSupabaseClient();
+    return socket => attachTurn(socket, (body, input) =>
+      serveTurn({ json: async () => body, signal: input.signal }, { ...input, db }));
+  });
+}
+
+export function POST(request: NextRequest) {
+  return request.headers.has("x-voice-socket") ? GET(request) : serveTurn(request);
+}
+
+async function serveTurn(request: Pick<Request, "json" | "signal">,
+  prepared?: PreparedInput & { db: Awaited<ReturnType<typeof createServerSupabaseClient>> }) {
+  let cleanup: (() => void) | undefined;
   try {
     const timing = speechTiming();
     const body = (await request.json()) as MultimodalTurnRequestBody;
@@ -177,9 +195,15 @@ export async function POST(request: NextRequest) {
     const localeLabel = (code: string) =>
       getLocaleRegistryMap().get(code)?.label ?? code;
 
-    const latestUserAudio = body.latestUserAudio;
+    if (prepared && (!attemptId || !sessionId || !submissionId || body.latestUserAudio ||
+        (prepared.greeting ? messages.length !== 0 || !!prepared.audio :
+          !latestMessageId || messages.at(-1)?.role !== "student" || messages.at(-1)?.hidden))) {
+      return NextResponse.json({error: "Invalid voice turn"}, {status: 400});
+    }
+    const latestUserAudio = prepared?.audio
+      ? {base64: "", mimeType: "audio/pcm;rate=16000"} : body.latestUserAudio;
     const directAudioAttached =
-      Boolean(latestUserAudio?.base64 && latestUserAudio?.mimeType);
+      !!prepared?.audio || Boolean(latestUserAudio?.base64 && latestUserAudio?.mimeType);
 
     const transcriptResolution: TranscriptResolutionMode | undefined =
       directAudioAttached ? { kind: "direct_audio" } : undefined;
@@ -201,7 +225,7 @@ export async function POST(request: NextRequest) {
     if ((assignmentId.startsWith("tp-") || submissionId?.startsWith("tp-")) && assignmentId !== submissionId) {
       return NextResponse.json({ error: "Preview session mismatch" }, { status: 400 });
     }
-    const supabase = await createServerSupabaseClient();
+    const supabase = prepared?.db ?? await createServerSupabaseClient();
     const classDbId = await getClassDbIdForAssignment(supabase, assignmentId);
     if (classDbId === undefined) {
       return NextResponse.json(
@@ -210,14 +234,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const [{ data: { user } }, learnerPrompt] = await Promise.all([
-      supabase.auth.getUser(),
+    const [identity, learnerPrompt] = await Promise.all([
+      prepared && submissionId && attemptId && sessionId
+        ? authorizeVoiceAttempt(supabase, submissionId, attemptId, sessionId).catch(() => null)
+        : supabase.auth.getUser().then(({data}) => ({user: data.user})),
       getClassLearnerPrompt(supabase, classDbId),
     ]);
-    const userId = user?.id ?? null;
+    if (!identity) return NextResponse.json({error: "Attempt unavailable"}, {status: 403});
+    const userId = identity.user?.id ?? null;
 
     let nativeAudio = false;
-    if (attemptId) {
+    if ("attempt" in identity) {
+      if (identity.assignmentId !== assignmentId || identity.session.question_id !== questionId ||
+          identity.session.attempt_number !== attemptNumber || identity.question.question_order !== questionOrder ||
+          identity.attempt.conversation_mode === "gemini-4-live-hands-free") {
+        return NextResponse.json({error: "Attempt mismatch"}, {status: 409});
+      }
+      nativeAudio = identity.attempt.conversation_mode === "gemini-4-live";
+    } else if (attemptId) {
       const { data, error } = await supabase.from("submission_attempts")
         .select("conversation_mode,submission_questions!submission_attempts_submission_question_id_fkey!inner(submission_id,question_id,submissions!inner(assignment_id))")
         .eq("id", attemptId).is("completed_at", null).eq("stale", false)
@@ -231,6 +265,8 @@ export async function POST(request: NextRequest) {
       }
       nativeAudio = data.conversation_mode === "gemini-4-live";
     }
+    if (prepared?.audio && !nativeAudio) return NextResponse.json({error: "Live input unavailable"}, {status: 409});
+    if (request.signal.aborted) return new Response(null, {status: 499});
     if (nativeAudio && latestUserAudio && (latestUserAudio.mimeType !== "audio/pcm;rate=16000" ||
         latestUserAudio.base64.length > 4 * 1024 * 1024)) {
       return NextResponse.json({ error: "Invalid or oversized Live recording." }, { status: 400 });
@@ -276,7 +312,7 @@ export async function POST(request: NextRequest) {
       // skips the gateway's per-call quota check (still debits normally).
       admittedAtSessionStart: true,
     };
-    if (sessionId && submissionId && attemptNumber != null) {
+    if (!prepared && sessionId && submissionId && attemptNumber != null) {
       await ensureAttemptSession(supabase, {
         id: sessionId,
         submissionId,
@@ -328,6 +364,48 @@ export async function POST(request: NextRequest) {
     let documentContext = "";
     const { data: documentAssignment } = await createServiceRoleClient().from("assignments")
       .select("activity_template_id,preview_source_id").eq("assignment_id", assignmentId).maybeSingle();
+    const useStreamingWs = !suppressAutoTts &&
+      (ttsEntry?.apiModelId === "eleven_v4_turbo" || ttsEntry?.providerId === "cartesia" || ttsEntry?.providerId === "sarvam");
+    const abortSignal = request.signal;
+    // The browser signals Start before resetting the previous conversation.
+    // Keep the provider idle until that signal, even on a prepared greeting.
+    const opening = useStreamingWs && ttsClient && (prepared?.greeting || ttsEntry?.providerId !== "elevenlabs")
+      ? (prepared?.sending ?? Promise.resolve()).then(async () => {
+          abortSignal.throwIfAborted();
+          timing?.mark("synthesisStart");
+          const session = await ttsClient.openSynthesisSession({ voice, language, signal: abortSignal, timing });
+          if (!prepared?.greeting || ttsEntry?.providerId !== "elevenlabs") return session;
+          // ElevenLabs connects lazily on the first read. Preserve that read
+          // for the audio pump, which starts when the first text is available.
+          const audio = session.consumeAudio();
+          const first = audio.next();
+          void first.catch(() => {});
+          return { ...session, async *consumeAudio() {
+            const chunk = await first;
+            if (!chunk.done) yield chunk.value;
+            yield* audio;
+          } };
+        }) : null;
+    void opening?.catch(() => {});
+    let released = false;
+    function closeOpening() {
+      if (released) return;
+      released = true;
+      abortSignal.removeEventListener("abort", closeOpening);
+      void opening?.then(session => session.close()).catch(() => {});
+    }
+    cleanup = closeOpening;
+    if (opening) abortSignal.addEventListener("abort", closeOpening, {once: true});
+    if (prepared && !prepared.audio) {
+      const final = await prepared.submitted;
+      if (abortSignal.aborted) return new Response(null, {status: 499});
+      timing?.mark("submitted");
+      if (!prepared.greeting) {
+        messages[messages.length - 1].content = final.text;
+        body.latestUserTranscriptInvocationId = final.invocationId;
+        body.latestUserTranscriptAiMetadata = final.aiMetadata as ChatMessageAiMetadata | undefined;
+      }
+    }
     if ((assignmentId.startsWith("tp-") ? documentAssignment?.preview_source_id : documentAssignment?.activity_template_id) === DOCUMENT_GUIDED_TEMPLATE_ID) {
       if (directAudioAttached) {
         return NextResponse.json({ error: "Document-guided activities require transcribed audio so the latest question can be matched to the document." }, { status: 409 });
@@ -411,11 +489,7 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    const useStreamingWs =
-      !suppressAutoTts &&
-      (ttsEntry?.apiModelId === "eleven_v4_turbo" || ttsEntry?.providerId === "cartesia" || ttsEntry?.providerId === "sarvam");
     const { mimeType, sampleRate } = ttsClient?.streamFormat ?? { mimeType: "audio/pcm", sampleRate: 24000 };
-    const abortSignal = request.signal;
     const encoder = new TextEncoder();
 
     const readable = new ReadableStream({
@@ -424,11 +498,12 @@ export async function POST(request: NextRequest) {
           if (!abortSignal.aborted) controller.enqueue(encoder.encode(sseEvent(data)));
         };
 
-        // Single-transcript mode: insert the student message first, then tell
+        // Single-transcript mode: save the student message in parallel, then tell
         // the client it's safe to upload the utterance audio (which links to
         // this row by FK). Must happen before any other event so the client's
         // audio upload never races ahead of this insert.
-        if (latestStudentContent) {
+        const studentSaved = (async () => {
+          if (!latestStudentContent || abortSignal.aborted) return;
           try {
             await insertChatMessage(supabase, {
               id: latestMessageId,
@@ -452,7 +527,7 @@ export async function POST(request: NextRequest) {
             console.error("[multimodal/turn] Failed to log student chat message:", error);
           }
           enqueue({ type: "user_transcript", text: latestStudentContent });
-        }
+        })();
 
         let fullReply = "";
         let endConversationTriggered = false;
@@ -471,14 +546,14 @@ export async function POST(request: NextRequest) {
         let winningInvocationId: string | null = null;
         let winningStartedAtMs: number | undefined;
         let lastStreamResult: ReturnType<NonNullable<typeof handle>["streamTurn"]> | null = null;
-        let ttsSession: MeteredTtsSession | null = null;
+        const synthesis: { current: MeteredTtsSession | null } = { current: null };
         let speechStartSent = false;
         let audioPump: Promise<void> | null = null;
-        let aborted = false;
+        let aborted = abortSignal.aborted;
 
         const onAbort = () => {
           aborted = true;
-          void ttsSession?.close().catch(() => {});
+          if (!opening) void synthesis.current?.close().catch(() => {});
         };
         abortSignal.addEventListener("abort", onAbort);
 
@@ -487,9 +562,10 @@ export async function POST(request: NextRequest) {
           speechStartSent = true;
           timing?.mark("firstAudioEnqueued");
           if (timing) console.info("[speech timing] server ms", timing.snapshot());
-          const wsFormat = ttsSession?.streamFormat;
+          const wsFormat = synthesis.current?.streamFormat;
           enqueue({
             type: "speech_start",
+            tutorModel: meta.modelId,
             timing: timing?.snapshot(),
             index: 0,
             mimeType: useStreamingWs ? wsFormat?.mimeType ?? mimeType : mimeType,
@@ -522,7 +598,7 @@ export async function POST(request: NextRequest) {
           if (!ttsClient || fallbackSpeechFailed) return;
           if (ttsClient.synthesizeStream) {
             for await (const chunk of ttsClient.synthesizeStream(synthInput)) {
-              if (aborted) return;
+              if (aborted || controller.desiredSize === null) return;
               enqueueSpeechChunk(chunk);
             }
           } else {
@@ -535,9 +611,11 @@ export async function POST(request: NextRequest) {
 
         const fallbackSpeech = bufferTurnSpeech(ttsEntry?.providerId ?? "google", flushFallbackTts);
 
+        let speechQueue = Promise.resolve();
         const finalizeFallbackTts = async () => {
           if (suppressAutoTts) return;
           try {
+            await speechQueue;
             await fallbackSpeech.finish();
           } catch (error) {
             if (!aborted) {
@@ -564,20 +642,21 @@ export async function POST(request: NextRequest) {
           enqueue({ type: "text-delta", content: delta });
           // Non-automatic speech modes stream text but no live audio.
           if (suppressAutoTts) return;
-          if (useStreamingWs && !ttsSession && ttsClient && ttsEntry?.providerId === "elevenlabs") {
-            ttsSession = await ttsClient.openSynthesisSession({ voice, language, signal: abortSignal, timing });
-            audioPump = startAudioPump(ttsSession.consumeAudio());
+          if (useStreamingWs && !synthesis.current && ttsClient) {
+            timing?.mark("synthesisStart");
+            synthesis.current = await (opening ?? ttsClient.openSynthesisSession({ voice, language, signal: abortSignal, timing }));
+            audioPump = startAudioPump(synthesis.current.consumeAudio());
           }
-          if (useStreamingWs && ttsSession) {
-            ttsSession.pushText(delta, { continueGeneration: true });
+          if (useStreamingWs && synthesis.current) {
+            synthesis.current.pushText(delta, { continueGeneration: true });
           } else {
-            try {
-              await fallbackSpeech.append(delta);
-            } catch (error) {
-              if (ttsEntry?.providerId !== "elevenlabs") throw error;
+            // Read model deltas while synthesizing earlier phrases, in order.
+            speechQueue = speechQueue.then(async () => {
+              if (!aborted && !fallbackSpeechFailed) await fallbackSpeech.append(delta);
+            }).catch(error => {
               fallbackSpeechFailed = true;
               if (!aborted) enqueue({ type: "speech_error", code: classifyAiError(error).code });
-            }
+            });
           }
         };
 
@@ -602,11 +681,6 @@ export async function POST(request: NextRequest) {
           })();
 
         try {
-          if (useStreamingWs && ttsClient && ttsEntry?.providerId !== "elevenlabs") {
-            ttsSession = await ttsClient.openSynthesisSession({ voice, language });
-            audioPump = startAudioPump(ttsSession.consumeAudio());
-          }
-
           const streamCallBase = {
             nativeAudio,
             systemPrompt: systemPrompt + learnerPrompt + documentContext,
@@ -629,11 +703,14 @@ export async function POST(request: NextRequest) {
           // controls the retry via the failed-turn bubble. See plan §4.
           const INTERACTIVE_RETRY_DELAY_CAP_MS = 4000;
           if (live) {
+            await studentSaved;
             const result = await live.run({
               call: resolveMultimodalTurnCall(streamCallBase),
               actions: enabledActions,
               silent: noSpeech, signal: abortSignal,
+              liveInput: prepared?.audio,
               onTranscriptPreview(text) {
+                if (prepared?.audio && prepared.preview(text)) return;
                 enqueue({ type: "user_transcript_preview", id: latestMessageId, text });
               },
               async onTranscript(text, invocationId) {
@@ -705,6 +782,9 @@ export async function POST(request: NextRequest) {
             timing?.mark("llmStart");
             const result = handle.streamTurn(streamCallBase);
             lastStreamResult = result;
+            // Start generation in parallel with storage. The row acknowledgement
+            // still precedes every reply delta and the client audio upload.
+            await studentSaved;
             let deliveredToClient = false;
 
             try {
@@ -1058,16 +1138,16 @@ export async function POST(request: NextRequest) {
             // (e.g. a no-speech turn), sending a finalization signal to the TTS
             // session with no prior transcript causes an error.
             if (fullReply.trim()) {
-              if (useStreamingWs && ttsSession) {
-                ttsSession.pushText("", { continueGeneration: false });
+              if (useStreamingWs && synthesis.current) {
+                synthesis.current.pushText("", { continueGeneration: false });
                 await audioPump;
               } else {
                 await finalizeFallbackTts();
               }
             } else {
               // No speech — close the session cleanly without sending content.
-              if (useStreamingWs && ttsSession) {
-                await ttsSession.close();
+              if (useStreamingWs && synthesis.current) {
+                await synthesis.current.close();
               }
               // Fallback TTS has nothing to flush; finalizeFallbackTts guards itself.
             }
@@ -1084,7 +1164,7 @@ export async function POST(request: NextRequest) {
             const startedAt = winningStartedAtMs;
             const streamResult = lastStreamResult;
 
-            after(async () => {
+            const logCompletion = async () => {
               try {
                 await setChatMessageInvocationId(chatMessageId, invId);
                 await linkInvocationToChatMessage(invId, chatMessageId);
@@ -1124,9 +1204,13 @@ export async function POST(request: NextRequest) {
                   logErr,
                 );
               }
-            });
+            };
+            if (prepared) await logCompletion();
+            else after(logCompletion);
           }
         } catch (error) {
+          await studentSaved;
+          if (abortSignal.aborted) return;
           const classified = classifyAiError(error);
           logAppEvent({
             level: "error",
@@ -1153,12 +1237,14 @@ export async function POST(request: NextRequest) {
           enqueue({ type: "done" });
         } finally {
           abortSignal.removeEventListener("abort", onAbort);
-          void ttsSession?.close().catch(() => {});
+          if (opening) closeOpening();
+          else void synthesis.current?.close().catch(() => {});
           if (controller.desiredSize !== null) controller.close();
         }
       },
     });
 
+    cleanup = undefined;
     return new Response(readable, { headers: sseHeaders() });
     });
   } catch (error) {
@@ -1172,5 +1258,7 @@ export async function POST(request: NextRequest) {
       },
       { status: 500 },
     );
+  } finally {
+    cleanup?.();
   }
 }

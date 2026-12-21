@@ -38,10 +38,6 @@ function pickMimeType(): string {
   return "";
 }
 
-function waitForRecorderFlush(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 150));
-}
-
 export type UseAudioRecorderOptions = {
   /** Auto-stop recording after this duration. */
   maxRecordingMs?: number;
@@ -257,8 +253,6 @@ export function useAudioRecorder(
     return new Promise((resolve) => {
       const recorder = mediaRecorderRef.current;
       const sessionId = activeSessionRef.current;
-      // Captured at the moment recording actually stops, not after the flush
-      // wait below, so the reported duration matches the real recording length.
       const startedAtMs = recordingStartedAtMsRef.current;
       const durationMs = startedAtMs != null ? Date.now() - startedAtMs : null;
       recordingStartedAtMsRef.current = null;
@@ -271,26 +265,18 @@ export function useAudioRecorder(
       }
 
       recorder.onstop = () => {
-        void (async () => {
-          await waitForRecorderFlush();
-          const blob = getAccumulatedBlob();
-          if (blob) setAudioBlob(blob);
-          setIsRecording(false);
-          stopTracks();
-          closeAudioGraph();
-          mediaRecorderRef.current = null;
-          if (activeSessionRef.current === sessionId) {
-            activeSessionRef.current = 0;
-          }
-          resolve({ blob, durationMs });
-        })();
+        // MediaRecorder dispatches the final dataavailable before stop.
+        const blob = getAccumulatedBlob();
+        if (blob) setAudioBlob(blob);
+        setIsRecording(false);
+        stopTracks();
+        closeAudioGraph();
+        mediaRecorderRef.current = null;
+        if (activeSessionRef.current === sessionId) {
+          activeSessionRef.current = 0;
+        }
+        resolve({ blob, durationMs });
       };
-
-      try {
-        recorder.requestData();
-      } catch {
-        // optional
-      }
       clearMaxDurationTimer();
       recorder.stop();
     });

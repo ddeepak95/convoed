@@ -1,5 +1,7 @@
 "use client";
 
+import { feedbackPlayback } from "@/lib/multimodal/feedbackPlayback";
+import type { FeedbackPcm } from "@/lib/multimodal/feedbackPcm";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +14,7 @@ export interface FeedbackPlayback {
   saved: boolean;
   autoplay: boolean;
   nativeAudio?: Promise<Blob | null>;
+  nativePcm?: FeedbackPcm;
 }
 
 export function FeedbackAudioPlayer({ config, text, playback }: {
@@ -21,8 +24,9 @@ export function FeedbackAudioPlayer({ config, text, playback }: {
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [request, setRequest] = useState(playback.autoplay ? 1 : 0);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unavailable">("idle");
-  const { attemptId, submissionId, saved, nativeAudio } = playback;
+  const toggle = useRef<() => void>(() => {});
+  const [status, setStatus] = useState<"paused" | "playing" | "idle" | "loading" | "ready" | "error" | "unavailable">("idle");
+  const { attemptId, submissionId, saved, nativeAudio, nativePcm } = playback;
   const model = config?.ttsModelId;
   const language = config?.language;
   const assignmentId = config?.assignmentId;
@@ -32,24 +36,32 @@ export function FeedbackAudioPlayer({ config, text, playback }: {
     if (!player || !request) return;
     const controller = new AbortController();
     const { signal } = controller;
+    const stream = feedbackPlayback(setStatus);
+    toggle.current = stream.toggle;
+    let unsubscribe: (() => void) | undefined;
     let url: string | undefined;
     async function load(element: HTMLAudioElement) {
       await Promise.resolve();
       if (signal.aborted) return;
       setStatus("loading");
+      if (request === 1) unsubscribe = nativePcm?.subscribe(stream.append);
       let clip = await nativeAudio;
+      if (!clip && stream.started) throw new Error("Feedback interrupted");
       signal.throwIfAborted();
       if (!clip && model && language && assignmentId) {
-        clip = await feedbackTrack({ ttsModelId: model, language, assignmentId }, text, signal);
+        clip = await feedbackTrack({ ttsModelId: model, language, assignmentId }, text, signal, stream.append);
       }
       if (!clip) {
         setStatus("unavailable");
         return;
       }
       signal.throwIfAborted();
+      const played = await stream.finish();
+      signal.throwIfAborted();
       url = URL.createObjectURL(clip);
       element.src = url;
       setStatus("ready");
+      if (played) return;
       try {
         await element.play();
       } catch (error) {
@@ -57,15 +69,20 @@ export function FeedbackAudioPlayer({ config, text, playback }: {
         if (!(error instanceof DOMException && error.name === "NotAllowedError")) throw error;
       }
     }
-    void load(player).catch(() => { if (!signal.aborted) setStatus("error"); });
+    void load(player).catch(() => {
+      stream.close();
+      if (!signal.aborted) setStatus("error");
+    });
     return () => {
       controller.abort();
+      unsubscribe?.();
+      stream.close();
       player.pause();
       player.removeAttribute("src");
       player.load();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [request, nativeAudio, model, language, assignmentId, text]);
+  }, [request, nativeAudio, nativePcm, model, language, assignmentId, text]);
 
   // Saved tracks are already seekable. Let the browser load them on Play.
   if (saved && !request) {
@@ -93,7 +110,11 @@ export function FeedbackAudioPlayer({ config, text, playback }: {
         hidden={status !== "ready"}
         onError={() => { if (audio.current?.hasAttribute("src")) setStatus("error"); }}
       />
-      {status !== "ready" && (
+      {status === "playing" || status === "paused" ? (
+        <Button type="button" size="sm" variant="outline" onClick={() => toggle.current()}>
+          {status === "playing" ? "Pause feedback" : "Play feedback"}
+        </Button>
+      ) : status !== "ready" && (
         <div className="flex flex-wrap items-center justify-center gap-2 text-center">
           <Button type="button" size="sm" variant="outline" disabled={status === "loading"}
             onClick={() => setRequest(n => n + 1)}>

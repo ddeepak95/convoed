@@ -64,3 +64,14 @@ test("a rate-limited Gemini reply does not retry each phrase", async () => {
   await assert.rejects(speech.finish(), { statusCode: 429 });
   assert.equal(requests, 1);
 });
+
+test("fallback speech starts at a phrase boundary and keeps decimals together", async () => {
+  const requests: string[] = [];
+  const speech = bufferTurnSpeech("example", async text => { requests.push(text); });
+  for (const delta of ["The value 2.", "5 appears in the first part of the question,"]) await speech.append(delta);
+  assert.deepEqual(requests, ["The value 2.5 appears in the first part of the question,"]);
+  await speech.append(" can you find it？");
+  assert.equal(requests.length, 2);
+  await speech.finish();
+  assert.equal(requests.length, 2);
+});

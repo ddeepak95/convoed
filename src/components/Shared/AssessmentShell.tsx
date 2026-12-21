@@ -173,6 +173,7 @@ export function AssessmentShell({
     id: string;
     narrative: string;
     nativeAudio?: Promise<Blob | null>;
+    nativePcm?: import("@/lib/multimodal/feedbackPcm").FeedbackPcm;
   }>();
   const [languageDisabled, setLanguageDisabled] = React.useState(false);
   const [navigationDisabled, setNavigationDisabled] = React.useState(false);
@@ -410,6 +411,7 @@ export function AssessmentShell({
           id: newAttempt.id,
           narrative: feedbackNarrative(newAttempt.feedback_doc, newAttempt.feedback),
           nativeAudio: result.nativeAudio,
+          nativePcm: result.nativePcm,
         } : undefined);
 
         // Optimistically append the new attempt; default selection = last (this one).
@@ -615,6 +617,7 @@ export function AssessmentShell({
                 saved: !justFinished && !!latestAttempt.has_feedback_audio,
                 autoplay: justFinished,
                 nativeAudio: justFinished ? fresh.nativeAudio : undefined,
+                nativePcm: justFinished ? fresh.nativePcm : undefined,
               } : undefined}
               feedbackVoice={isMultimodal && feedbackEnabled ? feedbackVoice(
                 assignmentId,

@@ -126,6 +126,13 @@ export class RealtimeAudio {
     this.timeline = new SpeechTimeline();
     this.nextPlay = 0;
   }
+  wake() {
+    if (this.closed) return;
+    if (this.mic?.getAudioTracks().some(track => track.readyState === "ended")) {
+      throw new Error("Microphone disconnected.");
+    }
+    if (this.graph.state !== "running") return this.graph.resume();
+  }
   setMuted(muted: boolean) {
     this.muted = muted;
     this.mic?.getAudioTracks().forEach((track) => {

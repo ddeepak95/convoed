@@ -104,7 +104,7 @@ Activity types can override the support directive via one optional hook on `Acti
 
 ## Speech recognition
 
-Each recording gets one transcription pass. Live models send drafts while the learner speaks. Send finalizes the transcript and submits it to the tutor. Batch models process a completed recording once. Temporary drafts stay out of grading and conversation history.
+Each recording gets one transcription pass. Live models transcribe while the learner speaks. Only the final transcript appears in chat. Send finalizes the transcript and submits it to the tutor. Batch models process a completed recording once. Temporary drafts stay out of grading and conversation history.
 
 [Cartesia Ink Preview](https://docs.cartesia.ai/use-the-api/stt/languages) receives the primary and supported secondary language as hints on one connection. Ink-2 detects languages automatically. Models with only one language hint use the primary language. The tutor still receives the support-language directive.
 

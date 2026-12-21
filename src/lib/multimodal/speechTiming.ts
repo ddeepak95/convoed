@@ -11,6 +11,19 @@ export function speechTiming() {
   };
 }
 
+const byModel = new Map<string, number[]>();
+
+/** Last 100 spoken turns per configuration, local to the development page. */
+export function playbackPercentiles(models: string, elapsedMs: number) {
+  const samples = byModel.get(models) ?? [];
+  samples.push(Math.round(elapsedMs));
+  if (samples.length > 100) samples.shift();
+  byModel.set(models, samples);
+  const sorted = [...samples].sort((a, b) => a - b);
+  const percentile = (p: number) => sorted[Math.ceil(p * sorted.length) - 1];
+  return { models, count: samples.length, p50: percentile(.5), p95: percentile(.95) };
+}
+
 export type SpeechTiming = ReturnType<typeof speechTiming>;
 
 
@@ -20,11 +33,13 @@ export function speechIntervals(browser: Record<string, number>, server: Record<
   function phase(name: string, clock: Record<string, number>, from: string, to: string) {
     if (clock[from] != null && clock[to] != null) rows[name] = clock[to] - clock[from];
   }
+  phase("Start to attempt ready", { start: 0, ...browser }, "start", "attemptReady");
+  phase("Conversation reset", browser, "resetStart", "resetEnd");
   phase("Transcription round trip", browser, "sttRequest", "sttResponse");
-  phase("Server setup", { start: 0, ...server }, "start", "llmStart");
+  phase("Server setup after submission", { start: server.submitted ?? 0, ...server }, "start", "llmStart");
   phase("LLM to first speech", server, "llmStart", "firstSpeech");
   phase("Transcript persistence and dispatch", server, "firstSpeech", "firstTextEnqueued");
-  phase("TTS metering", server, "firstTextEnqueued", "meteringReady");
+  phase("TTS metering", server, "synthesisStart", "meteringReady");
   phase("Capacity check and queue", server, "meteringReady", "capacityGranted");
   phase("WebSocket connection", server, "capacityGranted", "socketOpen");
   phase("First text sent to first audio", server, "firstTextSent", "firstAudioReceived");

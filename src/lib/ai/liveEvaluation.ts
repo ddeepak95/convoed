@@ -3,7 +3,7 @@ import { resolveMeteredLive, type AiCallContext } from "./gateway";
 import { evaluationInstructions, scoreEvaluation, type EvaluateSubmissionParams, type EvaluationOutput } from "./evaluateSubmission";
 import { closingMessages } from "@/lib/multimodal/completion";
 import { feedbackDocSchema } from "@/types/feedbackDoc";
-import { pcmToWavArrayBuffer } from "@/lib/konvo-voice/speech/audioBufferToWav";
+import { feedbackPcm } from "@/lib/multimodal/feedbackPcm";
 
 const assessment = z.object({
   rubric_scores: z.array(z.object({
@@ -12,11 +12,6 @@ const assessment = z.object({
   overall_feedback: z.string(),
   feedback_output: feedbackDocSchema.omit({ locale: true }),
 });
-
-export function matchingNarration(expected: string, transcript: string) {
-  const normalize = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[\s\p{P}]/gu, "");
-  return !!normalize(expected) && normalize(expected) === normalize(transcript);
-}
 
 export function validateLiveAssessment(args: unknown, rubric: EvaluateSubmissionParams["rubric"]) {
   const result = assessment.parse(args);
@@ -45,8 +40,8 @@ export async function startLiveEvaluation(
   const grade = new Promise<EvaluationOutput>((resolve, fail) => { accept = resolve; reject = fail; });
   let invocationId: string | null = null;
   let accepted: EvaluationOutput | undefined;
-  const chunks: Buffer[] = [];
-  const audio = live.run({
+  const audio = feedbackPcm();
+  void live.run({
     call: {
       system: systemMessage +
         "\nUse submit_evaluation exactly once before any speech. Copy every rubric item exactly, in order. " +
@@ -66,17 +61,16 @@ export async function startLiveEvaluation(
     silent: false,
     signal: AbortSignal.timeout(90000),
     onInvocation(id) { invocationId = id; },
-    onAudio(chunk) { if (accepted) chunks.push(chunk); },
+    onAudio(chunk) { if (accepted) audio.push(chunk); },
     onText() {},
     async onTranscript() {},
-  }).then(result => {
+  }).then(() => {
     if (!accepted) throw new Error("Live did not submit a grade");
-    if (!chunks.length || !matchingNarration(accepted.overallFeedback, result.output)) return null;
-    return new Uint8Array(pcmToWavArrayBuffer(Buffer.concat(chunks), 24000));
+    audio.finish(true);
   }).catch(error => {
     if (!accepted) reject(error);
     else console.warn("Live feedback narration unavailable");
-    return null;
+    audio.finish(false);
   });
   const result = await grade;
   return { result, audio, meta: live.meta, invocationId };

@@ -16,7 +16,10 @@ export function bufferTurnSpeech(
       pending += delta;
       if (providerId === "google") return;
       const text = pending.trim();
-      if (text.length >= 120 || /[.!?]["')\]]?$/.test(text)) await flush(true);
+      const sentence = /[!?。！？।؟]["')\]]?$/.test(text) ||
+        (/\.\s+$/.test(pending) && !/\b(?:Mr|Mrs|Dr|Ms|Prof|[A-Z])\.$/i.test(text));
+      const phrase = text.length >= 42 && /[,;:，،]$/.test(text);
+      if (sentence || phrase || (text.length >= 90 && /\s$/.test(pending))) await flush(true);
     },
     finish: () => flush(false),
   };

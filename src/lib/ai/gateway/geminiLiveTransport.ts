@@ -80,6 +80,7 @@ export async function runGeminiLiveTurn(
     };
     silent: boolean;
     signal: AbortSignal;
+    liveInput?: (push: (pcm: Buffer) => void, end: () => void) => void;
     onTranscript?: (text: string) => Promise<void>;
     onTranscriptPreview?: (text: string) => void;
     onText: (text: string) => void;
@@ -99,7 +100,8 @@ export async function runGeminiLiveTurn(
     parametersJsonSchema: input.evaluation.schema,
   }] : liveToolDeclarations(input.actions);
   let narration: string | undefined;
-  const signal = AbortSignal.any([input.signal, AbortSignal.timeout(90000)]);
+  let submitted = !input.liveInput;
+  const signal = AbortSignal.any([input.signal, AbortSignal.timeout(input.liveInput ? 200000 : 90000)]);
   signal.throwIfAborted();
   let transcript = "";
   let action: ActionInput | null = null;
@@ -121,7 +123,7 @@ export async function runGeminiLiveTurn(
     for (const emit of pendingOutput.splice(0)) emit();
   }
   async function finishTranscript() {
-    if (transcriptSaved) return;
+    if (!submitted || transcriptSaved) return;
     const text = transcript.trim();
     if (!text) return;
     transcript = text;
@@ -171,7 +173,7 @@ export async function runGeminiLiveTurn(
             ],
           },
           inputAudioTranscription: {},
-          outputAudioTranscription: {},
+          ...(!input.evaluation ? {outputAudioTranscription: {}} : {}),
           contextWindowCompression: { slidingWindow: {} },
           realtimeInputConfig: {
             automaticActivityDetection: { disabled: true },
@@ -204,7 +206,15 @@ export async function runGeminiLiveTurn(
                 },
               });
             send({ realtimeInput: { activityStart: {} } });
-            if (typeof latest === "string")
+            if (input.liveInput) {
+              input.liveInput(
+                pcm => send({ realtimeInput: { audio: { mimeType: "audio/pcm;rate=16000", data: pcm.toString("base64") } } }),
+                () => {
+                  submitted = true;
+                  send({ realtimeInput: { activityEnd: {} } });
+                },
+              );
+            } else if (typeof latest === "string")
               send({ realtimeInput: { text: latest } });
             else {
               const pcm = Buffer.from(latest[0].data, "base64");
@@ -221,7 +231,7 @@ export async function runGeminiLiveTurn(
                 });
               }
             }
-            send({ realtimeInput: { activityEnd: {} } });
+            if (!input.liveInput) send({ realtimeInput: { activityEnd: {} } });
           }
           if (event.usageMetadata) usage = event.usageMetadata;
           const content = event.serverContent;
@@ -229,6 +239,11 @@ export async function runGeminiLiveTurn(
           if (!transcriptSaved &&
               (content?.inputTranscription?.text || content?.interimInputTranscription?.text)) {
             input.onTranscriptPreview?.(transcript + (content.interimInputTranscription?.text ?? ""));
+          }
+          if (!submitted) {
+            if (content?.turnComplete || event.toolCall || content?.modelTurn)
+              throw new Error("Premature Gemini Live response.");
+            return;
           }
           if (content?.inputTranscription?.finished) await finishTranscript();
           else if (!transcriptReady && transcript.trim()) releaseOutput();
@@ -307,6 +322,7 @@ export async function runGeminiLiveTurn(
     throw error;
   });
   if (
+    !(input.evaluation && receivedAudio) &&
     !output.trim() &&
     !action &&
     (typeof latest === "string" || transcript.trim())

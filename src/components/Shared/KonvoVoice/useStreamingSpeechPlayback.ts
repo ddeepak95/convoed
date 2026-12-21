@@ -7,7 +7,8 @@ import { OPENAI_TTS_SAMPLE_RATE } from "@/lib/konvo-voice/speech/config";
 const DEFAULT_SAMPLE_RATE = OPENAI_TTS_SAMPLE_RATE;
 
 export interface SpeechPlaybackHandlers {
-  onPlaybackStart?: () => void;
+  onPlaybackStart?: (delayMs: number) => void;
+  onFirstVoice?: (delayMs: number) => void;
   onSegmentStart?: (index: number) => void;
   onSegmentEnd?: (index: number) => void;
   onAllEnd?: () => void;
@@ -121,11 +122,11 @@ export function useStreamingSpeechPlayback() {
     activeSourcesRef.current = [];
   }, []);
 
-  const firePlaybackStart = useCallback(() => {
+  const firePlaybackStart = useCallback((delayMs: number) => {
     if (playbackStartFiredRef.current) return;
     if (abortRef.current?.signal.aborted) return;
     playbackStartFiredRef.current = true;
-    handlersRef.current.onPlaybackStart?.();
+    handlersRef.current.onPlaybackStart?.(delayMs);
   }, []);
 
   const reset = useCallback(() => {
@@ -184,11 +185,30 @@ export function useStreamingSpeechPlayback() {
         nextScheduleTimeRef.current,
       );
       source.start(startAt);
+      const onVoice = handlersRef.current.onFirstVoice;
+      if (onVoice) {
+        const offset = samples.findIndex(sample => Math.abs(sample) >= 0.001);
+        if (offset >= 0) {
+          handlersRef.current = { ...handlersRef.current, onFirstVoice: undefined };
+          const voiceAt = startAt + offset / buffer.sampleRate;
+          const report = () => {
+            if (signal.aborted || ctx.state !== "running") return;
+            ctx.removeEventListener("statechange", report);
+            const stamp = ctx.getOutputTimestamp?.();
+            const delay = stamp?.performanceTime && stamp.contextTime != null
+              ? stamp.performanceTime - performance.now() + (voiceAt - stamp.contextTime) * 1000
+              : (voiceAt - ctx.currentTime + (ctx.outputLatency || 0)) * 1000;
+            onVoice(Math.max(0, delay));
+          };
+          if (ctx.state === "running") report();
+          else ctx.addEventListener("statechange", report, { signal });
+        }
+      }
       timeline.current.append(startAt, buffer.duration);
       nextScheduleTimeRef.current = startAt + buffer.duration;
 
       if (!playbackStartFiredRef.current) {
-        firePlaybackStart();
+        firePlaybackStart(Math.max(0, startAt - ctx.currentTime) * 1000);
         handlersRef.current.onSegmentStart?.(index);
       }
     },

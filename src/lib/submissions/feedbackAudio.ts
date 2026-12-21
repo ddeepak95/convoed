@@ -1,4 +1,5 @@
 import "server-only";
+import type { FeedbackPcm } from "@/lib/multimodal/feedbackPcm";
 import { createHash, randomUUID } from "node:crypto";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -25,33 +26,36 @@ async function saveAudio(db: SupabaseClient, attemptId: string, text: string, by
   }
 }
 
-// The first line is the committed attempt. The remaining bytes are an optional
-// validated WAV. Persist even if the original client navigates away.
+// Send the committed attempt before PCM. Store a complete WAV independently.
 export function liveFeedbackResponse(
   db: SupabaseClient, attemptId: string, text: string, result: object,
-  audio: Promise<Uint8Array | null>,
+  audio: FeedbackPcm,
 ) {
   after(async () => {
-    const bytes = await audio;
+    const bytes = await audio.complete;
     if (!bytes) return;
     try {
-      await saveAudio(db, attemptId, text, bytes);
+      await saveAudio(db, attemptId, text, new Uint8Array(bytes));
     } catch {
       console.warn("Unable to persist native feedback audio", attemptId);
     }
   });
+  let unsubscribe: (() => void) | undefined;
   let cancelled = false;
   const body = new ReadableStream({
     async start(controller) {
       controller.enqueue(new TextEncoder().encode(JSON.stringify(result) + "\n"));
-      const bytes = await audio;
-      if (bytes && !cancelled) controller.enqueue(bytes);
-      if (!cancelled) controller.close();
+      unsubscribe = audio.subscribe(bytes => controller.enqueue(bytes));
+      const complete = await audio.complete;
+      if (cancelled) return;
+      // End with one status byte so a failed narration never errors the grade response.
+      controller.enqueue(Uint8Array.of(complete ? 1 : 0));
+      controller.close();
     },
-    cancel() { cancelled = true; },
+    cancel() { cancelled = true; unsubscribe?.(); },
   });
   return new Response(body, { headers: {
-    "Content-Type": "application/x-feedback-audio",
+    "Content-Type": "application/x-feedback-audio; format=pcm16",
     "Cache-Control": "private, no-store, no-transform",
   } });
 }

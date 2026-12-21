@@ -1,3 +1,4 @@
+import type { PcmListener } from "@/lib/multimodal/feedbackPcm";
 import { pcmToWavArrayBuffer } from "./audioBufferToWav";
 
 export interface TtsConfig {
@@ -11,6 +12,7 @@ export async function requestSpeechAudio(
   text: string,
   signal?: AbortSignal,
   purpose?: "feedback",
+  onPcm?: PcmListener,
 ): Promise<Blob> {
   const res = await fetch("/api/multimodal/tts", {
     method: "POST",
@@ -59,6 +61,7 @@ export async function requestSpeechAudio(
         const bytes = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
         chunks.push(bytes);
+        if (/pcm|l16/i.test(mimeType)) onPcm?.(bytes, sampleRate);
       }
       if (event.type === "error") throw new Error("Speech generation failed.");
       if (event.type === "speech_end") speechEnded = true;
