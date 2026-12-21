@@ -60,7 +60,7 @@ const eslintConfig = defineConfig([
       ],
     },
   },
-  // AI gateway import boundary — dev-docs/ai-usage-metering-plan.md §7.2.
+  // AI gateway import boundary — dev-docs/plans/ai-usage-metering-plan.md §7.2.
   // Only src/lib/ai/gateway/** may import the `ai` package's execution
   // functions (generateText, streamObject, etc.) or the speech provider
   // client modules — both hold or exercise provider credentials, and the
@@ -81,13 +81,13 @@ const eslintConfig = defineConfig([
               allowImportNames: ["jsonSchema"],
               allowTypeImports: true,
               message:
-                "The `ai` package may only be imported inside src/lib/ai/gateway/** (dev-docs/ai-usage-metering-plan.md §7.2). Obtain a metered handle via resolveMeteredModel instead.",
+                "The `ai` package may only be imported inside src/lib/ai/gateway/** (dev-docs/plans/ai-usage-metering-plan.md §7.2). Obtain a metered handle via resolveMeteredModel instead.",
             },
             {
               // These write ai_invocations rows directly and expect the
               // caller to supply institutionId/walletId itself — the exact
               // shape that let the turn route silently omit them for
-              // text.chat_tutoring (dev-docs/ai-usage-metering-phase3-plan.md's
+              // text.chat_tutoring (dev-docs/plans/ai-usage-metering-phase3-plan.md's
               // wallet-debit gap). A resolveMeteredModel()/resolveMeteredSpeech()
               // handle's own startInvocation/completeInvocation/
               // scheduleFailInvocation bind those fields for you and are the
@@ -113,7 +113,7 @@ const eslintConfig = defineConfig([
               ],
               allowTypeImports: true,
               message:
-                "Speech provider client/key modules may only be imported inside src/lib/ai/gateway/** (dev-docs/ai-usage-metering-plan.md §7.2). Obtain a metered handle via resolveMeteredSpeech instead.",
+                "Speech provider client/key modules may only be imported inside src/lib/ai/gateway/** (dev-docs/plans/ai-usage-metering-plan.md §7.2). Obtain a metered handle via resolveMeteredSpeech instead.",
             },
           ],
         },

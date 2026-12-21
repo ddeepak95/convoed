@@ -17,7 +17,7 @@ interface AiManagementPanelsProps {
 
 /**
  * Nested sub-tab shell for ClassAiManagementTab (see
- * dev-docs/ai-usage-metering-phase4-plan.md decision 2/3) — Configuration is
+ * dev-docs/plans/ai-usage-metering-phase4-plan.md decision 2/3) — Configuration is
  * AiSettingsPageContent (provider activation + model bindings) plus the
  * platform-credits access/spend card; Usage is new. Wallets & limits used to
  * be a separate sub-tab but was folded into Configuration since the credits

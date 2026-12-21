@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * The RPC aggregates in Postgres and returns only counts, so egress stays tiny
  * regardless of how many submissions/messages underlie the numbers. Fetched
  * lazily via a server action, never on page landing.
- * See dev-docs/institution-analytics-and-logs-plan.md.
+ * See dev-docs/plans/institution-analytics-and-logs-plan.md.
  */
 
 /** Two-window count: all-time total and the rolling "recent" window (last 7 days). */

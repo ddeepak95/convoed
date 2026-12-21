@@ -1,6 +1,6 @@
 /**
  * Shared library for the class backup / delete / restore scripts.
- * See dev-docs/class-backup-and-deletion-plan.md.
+ * See dev-docs/plans/class-backup-and-deletion-plan.md.
  *
  * Everything class-scoped is described by TABLE_SPECS: one entry per table with
  * its primary key (for de-dup + upsert) and the clause(s) that select this

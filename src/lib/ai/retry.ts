@@ -15,7 +15,7 @@ export const DEFAULT_MAX_ATTEMPTS = 4;
  * Silent server retries for student-facing interactive flows (multimodal turn,
  * action generation, evaluation). Kept small so a rate limit can't hold a
  * student staring at "thinking" for a minute — beyond this the user controls
- * the retry via a visible Retry button. See dev-docs/ai-retry-and-failure-
+ * the retry via a visible Retry button. See dev-docs/plans/ai-retry-and-failure-
  * recovery-plan.md §4.
  */
 export const INTERACTIVE_MAX_ATTEMPTS = 2;

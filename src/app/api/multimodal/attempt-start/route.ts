@@ -31,10 +31,10 @@ interface AttemptStartRequestBody {
  * The single place a multimodal attempt (and its first attempt_sessions row)
  * is created. Client-blocking: the conversation does not start until this
  * resolves, since every downstream write (chat_messages, ai_invocations, ...)
- * FKs to the attempt_id this returns. See dev-docs/attempt-identity-plan.md
+ * FKs to the attempt_id this returns. See dev-docs/plans/attempt-identity-plan.md
  * Phase C.
  *
- * Also the single per-session quota admission point (dev-docs/ai-usage-
+ * Also the single per-session quota admission point (dev-docs/plans/ai-usage-
  * metering-phase3-plan.md D6) â€” assertSessionCanStart resolves every AI
  * surface the session will use and refuses to start it (no attempt/session
  * row written) if any is block-enforced and exhausted.

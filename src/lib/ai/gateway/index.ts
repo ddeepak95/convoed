@@ -1,5 +1,5 @@
 /**
- * The AI gateway — dev-docs/ai-usage-metering-plan.md §7.
+ * The AI gateway — dev-docs/plans/ai-usage-metering-plan.md §7.
  *
  * `src/lib/ai/gateway/` is the only place that holds provider credentials,
  * constructs provider clients, executes calls, and meters them. Everything

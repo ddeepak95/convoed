@@ -6,7 +6,7 @@ import { createServiceRoleClient } from "@/lib/supabase-server";
 import { AI_ACCESS_DISABLED_ERROR_CODE } from "./constants";
 
 /**
- * dev-docs/ai-usage-metering-phase4-plan.md decision 1 — mirrors
+ * dev-docs/plans/ai-usage-metering-phase4-plan.md decision 1 — mirrors
  * QuotaExceededError's shape (src/lib/ai/metering/quota.ts), but this is a
  * distinct denial reason: an admin explicitly switched AI access off,
  * independent of any wallet balance.

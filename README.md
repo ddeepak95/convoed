@@ -22,7 +22,7 @@ Paste the key at the hidden prompt. Alternatively set `GOOGLE_GENERATIVE_AI_API_
 2. [Open Why Do We Forget?](http://localhost:3000/student/classes/seedc001/activity/demoa001) in **Introduction to AI-Assisted Learning**. Click **Start Activity**.
 3. Allow microphone access, speak and send your answer, or type it. Select **Finish & Evaluate** for feedback. Use **Finish & Mark Complete** to complete the activity.
 
-Audio goes to Google for processing. Local setup saves transcripts and grades in Supabase. Recording uploads are automatic when Firebase storage is configured, unless explicitly disabled. [Configure recording storage](DEVELOPMENT_SETUP.md#optional-recording-storage).
+Audio goes to Google for processing. Local setup saves transcripts and grades in Supabase. Recording uploads are automatic when Firebase storage is configured, unless explicitly disabled. [Configure recording storage](dev-docs/guides/development-setup.md#optional-recording-storage).
 
 Use separate browser profiles or sign out between roles. All three local accounts start with the same password above.
 
@@ -38,4 +38,8 @@ Keep the local stack private. It contains known passwords and can use your paid 
 
 Run `npx supabase start` and `npm run dev`. Stop the app with Ctrl+C and stop the database with `npx supabase stop`. Rerun `npm run setup:local` after pulling migrations. **`npm run reset:local` deletes all local database data** and rebuilds the demo.
 
-See [development setup](DEVELOPMENT_SETUP.md) for optional services, key changes and troubleshooting, and [Supabase setup](LOCAL_SUPABASE.md) for independent local clones and hosted projects.
+See [development setup](dev-docs/guides/development-setup.md) for optional services, key changes and troubleshooting, and [Supabase setup](dev-docs/guides/supabase-setup.md) for independent local clones and hosted projects.
+
+## Automated checks
+
+Run `npm run check:commit` for changed files and related tests. Preview the selection with `npm run check:commit -- --dry-run`. Before merging into `main`, follow the [testing guide](dev-docs/agents/testing.md) to run `npm run check:merge` with local Supabase and the local app running.

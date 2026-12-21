@@ -4,7 +4,7 @@ import { resolveInstitutionId } from "@/lib/logging/appLog";
 import { getQuotaStatus, type WalletStatus } from "@/lib/ai/metering/quota";
 
 /**
- * dev-docs/ai-usage-metering-phase3-plan.md §9 (D12) — a read-only quota
+ * dev-docs/plans/ai-usage-metering-phase3-plan.md §9 (D12) — a read-only quota
  * snapshot for a future in-product banner. Not wired into a specific page
  * yet. Auth'd to the class's teacher/admin, its institution's admin, or a
  * platform super admin; the actual wallet read runs through the service-role

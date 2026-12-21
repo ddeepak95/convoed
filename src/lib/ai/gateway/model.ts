@@ -30,7 +30,7 @@ import { generateChatInternal, type ChatGenerationOptions, type ChatGenerationRe
  * (D2/D5) and binds itself below. Keeping these out of the caller-facing
  * type is the point: a hand-rolled `scheduleAiInvocationStart` call could
  * silently omit `institutionId`/`walletId` (as the turn route once did —
- * dev-docs/ai-usage-metering-phase3-plan.md's wallet-debit gap), but a
+ * dev-docs/plans/ai-usage-metering-phase3-plan.md's wallet-debit gap), but a
  * caller here has no field to omit them from.
  */
 type HandleStartInvocationInput = Omit<
@@ -60,7 +60,7 @@ export interface AiCallContext {
   /**
    * Set by the turn / utterance / transcribe routes on session-internal
    * calls — the session's admission was already checked once at
-   * attempt-start (dev-docs/ai-usage-metering-phase3-plan.md D6), so the
+   * attempt-start (dev-docs/plans/ai-usage-metering-phase3-plan.md D6), so the
    * gateway skips its own per-call quota check for these.
    */
   admittedAtSessionStart?: boolean;
@@ -233,7 +233,7 @@ class MeteredTextModelImpl implements MeteredTextModel {
  * no raw LanguageModelV3 or API key left in circulation for a call site to
  * misuse or forget to log (§7.1).
  *
- * Quota enforcement (dev-docs/ai-usage-metering-phase3-plan.md D2, D6):
+ * Quota enforcement (dev-docs/plans/ai-usage-metering-phase3-plan.md D2, D6):
  * institutionId/walletId are resolved here, once, right after keySource is
  * known and before the handle is constructed. A per-call balance check
  * (assertWithinQuota) runs unless the caller marks the call as already

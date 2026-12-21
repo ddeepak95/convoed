@@ -1,7 +1,7 @@
 /**
  * Backup everything related to one class — every DB row across every
  * class-scoped table plus every GCS object — into a self-contained archive.
- * See dev-docs/class-backup-and-deletion-plan.md §5.
+ * See dev-docs/plans/class-backup-and-deletion-plan.md §5.
  *
  *   npx tsx scripts/backup-class.ts --class <uuid|textId> [--env prod|local]
  *                                   [--out <dir>] [--no-files] [--confirm]
@@ -238,7 +238,7 @@ npx tsx scripts/restore-class.ts --backup "${outDir.split("\\").join("/")}" --en
 \`\`\`
 
 Same-project rollback re-links auth.users / institutions automatically (they are
-never part of the archive). See dev-docs/class-backup-and-deletion-plan.md §8.
+never part of the archive). See dev-docs/plans/class-backup-and-deletion-plan.md §8.
 `;
   await writeFile(join(outDir, "RESTORE.md"), restoreMd, "utf8");
 

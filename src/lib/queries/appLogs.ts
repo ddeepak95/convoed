@@ -31,7 +31,7 @@ export interface AppLogFilters {
  * Read app_logs through the caller's RLS-scoped client — the "Admins read app
  * logs" policy already filters to the rows the viewer may see (super admin: all;
  * institution admin: their institution). Filters are additional narrowing on
- * top of that. See dev-docs/ai-retry-and-failure-recovery-plan.md §8.
+ * top of that. See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §8.
  */
 export async function listAppLogs(
   supabase: SupabaseClient,

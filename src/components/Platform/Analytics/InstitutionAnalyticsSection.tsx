@@ -21,7 +21,7 @@ import ClassAnalyticsTable from "./ClassAnalyticsTable";
  * page landing — the heavy aggregation (turns over chat_messages) runs only when
  * the admin clicks "Load analytics", and the result is cached in state so
  * re-opening the tab doesn't re-fetch. "Recent" figures cover the last 7 days.
- * See dev-docs/institution-analytics-and-logs-plan.md.
+ * See dev-docs/plans/institution-analytics-and-logs-plan.md.
  */
 export default function InstitutionAnalyticsSection({
   institutionId,

@@ -14,7 +14,7 @@ interface AttemptSessionRequestBody {
  * skew (which fire-and-forgets here instead of awaiting /attempt-start).
  * Kept only for this release — delete in the follow-up cleanup pass once no
  * old client bundle can still be in flight. See
- * dev-docs/attempt-identity-plan.md Phase C.
+ * dev-docs/plans/attempt-identity-plan.md Phase C.
  */
 export async function POST(request: NextRequest) {
   try {

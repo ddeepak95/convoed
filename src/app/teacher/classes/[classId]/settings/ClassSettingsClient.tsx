@@ -126,7 +126,7 @@ export default function ClassSettingsClient({
   /** Legacy prop name on settings sections: permitted to change settings here. */
   const sectionMayEdit = canConfigureSettings;
 
-  // Decision 4 (dev-docs/ai-usage-metering-phase4-plan.md): the AI
+  // Decision 4 (dev-docs/plans/ai-usage-metering-phase4-plan.md): the AI
   // management tab shows iff the viewer can manage AI overrides, or the
   // class already has its own wallet to see even without override rights.
   // "Can manage" is resolved against the institution's default_allow_child_override_*

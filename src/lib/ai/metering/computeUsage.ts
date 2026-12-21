@@ -2,7 +2,7 @@ import { currentRateVersion, getCreditsPerUsd, resolveRate, type RateMetric } fr
 import type { UsageType } from "@/lib/ai/metering/usageTypes";
 
 /**
- * Per-modality / cached / reasoning token-class breakdown — dev-docs/ai-usage-metering-plan.md
+ * Per-modality / cached / reasoning token-class breakdown — dev-docs/plans/ai-usage-metering-plan.md
  * §4.1, §5.2. One normalized jsonb bag (`ai_invocations.token_details`); shape
  * enforced here at the application layer, not the DB schema. Callers (structured.ts,
  * the turn route) are responsible for normalizing provider-specific
@@ -229,7 +229,7 @@ function contributionsForUsage(usageType: UsageType, raw: RawUsageMetrics): Metr
  * fallback was sent) — never a legitimate "nothing to bill" case, since the
  * call itself only exists because that modality was used. Silently returning
  * `missingRate: false` here let a real STT pricing gap go undetected with no
- * `app_logs` signal at all — see dev-docs/ai-usage-metering-phase2-plan.md's
+ * `app_logs` signal at all — see dev-docs/plans/ai-usage-metering-phase2-plan.md's
  * "speech_to_text not reaching ai_usage_counters" investigation.
  */
 const NON_TOKEN_METRIC_USAGE_TYPES = new Set<UsageType>([

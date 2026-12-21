@@ -92,7 +92,7 @@ function runActionHandler(args: DispatchActionArgs): Promise<void> {
  * kind inherits retries automatically; it is safe because action persistence
  * upserts on id, so a re-run is idempotent. Terminal failures and each silent
  * retry are logged to app_logs. On terminal failure the error is re-thrown so
- * the caller can emit action_error. See dev-docs/ai-retry-and-failure-recovery-plan.md §6.
+ * the caller can emit action_error. See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §6.
  */
 export async function dispatchAction(args: DispatchActionArgs): Promise<void> {
   const kind = args.action.kind;

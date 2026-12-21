@@ -2,7 +2,7 @@ import type { AiSpendMode } from "@/components/Settings/AiConfig/AiAccessAndLimi
 import type { AiCreditWallet, WalletEnforcement } from "@/lib/queries/aiCreditWallets";
 
 /**
- * D5 (dev-docs/ai-usage-metering-phase3-plan.md): no wallet row at all is
+ * D5 (dev-docs/plans/ai-usage-metering-phase3-plan.md): no wallet row at all is
  * treated as unrestricted, same as `enforcement='off'`. A block-enforced
  * wallet at balance <= 0 still displays as "Limited" (not a separate
  * "Disabled" state) — the real kill switch is the access toggle

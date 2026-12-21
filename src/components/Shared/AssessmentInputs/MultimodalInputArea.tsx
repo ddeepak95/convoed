@@ -316,7 +316,7 @@ export function MultimodalInputArea({
   // panel can show "Reconnecting…" instead of silent dead air.
   const [isReconnecting, setIsReconnecting] = React.useState(false);
   // Count of manual retries triggered from a failed-turn bubble (for the
-  // "Retry (n)" label). See dev-docs/ai-retry-and-failure-recovery-plan.md §5.
+  // "Retry (n)" label). See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §5.
   const [turnRetryCount, setTurnRetryCount] = React.useState(0);
   const [micRequestPending, setMicRequestPending] = React.useState(false);
   const sessionChunkIndexRef = React.useRef(0);
@@ -328,7 +328,7 @@ export function MultimodalInputArea({
   // Client-minted attempt-session id: a page refresh is a fresh mount, so this
   // naturally produces a new id with zero persistence logic — the desired
   // "refresh = new session" behavior. Foundation-only data capture (see
-  // dev-docs/question-stable-ids-plan.md § attempt_session_id); no
+  // dev-docs/plans/question-stable-ids-plan.md § attempt_session_id); no
   // abandonment-detection logic or resume UI reads this yet.
   const sessionIdRef = React.useRef<string | null>(null);
   if (sessionIdRef.current === null) {
@@ -365,7 +365,7 @@ export function MultimodalInputArea({
 
   // Direct audio input: send the learner's raw utterance straight to the chat
   // model, bypassing the /transcribe round trip. See
-  // dev-docs/multimodal-interaction-config-plan.md.
+  // dev-docs/plans/multimodal-interaction-config-plan.md.
   const [attempt, setAttempt] = React.useState<MultimodalAttempt | null>(null);
   // Live delivers output and input transcripts independently. Keep the student's
   // turn intact until its transcript is saved, including during tutor playback.
@@ -474,7 +474,7 @@ export function MultimodalInputArea({
   // ai_invocations, ...) FKs to this attempt_id. Kicked off eagerly on mount
   // (not waiting for the Start click) so it's usually already resolved by the
   // time the learner clicks Start; handleStart still awaits it to guarantee
-  // ordering. See dev-docs/attempt-identity-plan.md Phase E.
+  // ordering. See dev-docs/plans/attempt-identity-plan.md Phase E.
   const attemptStartPromiseRef = React.useRef<Promise<MultimodalAttempt | null> | null>(null);
   // True once starting the attempt has failed — disables "Start Activity"
   // (there's no retry path: attemptStartPromiseRef never re-invokes startAttempt
@@ -2062,7 +2062,7 @@ export function MultimodalInputArea({
   // from the current messages (picking up any resolved transcripts and the
   // committed partial reply), drops the direct-audio payload when the transcript
   // already resolved, and appends a hidden continue-note for partial deliveries.
-  // See dev-docs/ai-retry-and-failure-recovery-plan.md §5.
+  // See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §5.
   const retryFailedTurn = React.useCallback(async () => {
     const failed = failedTurnRef.current;
     if (!failed || isAssistantTurnActive) return;
@@ -2117,7 +2117,7 @@ export function MultimodalInputArea({
 
   // Retry a failed action card's generation via the dedicated endpoint — no turn
   // re-run. Card goes loading → ready (payload) on success, back to error on
-  // failure. See dev-docs/ai-retry-and-failure-recovery-plan.md §6.
+  // failure. See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §6.
   const retryFailedAction = React.useCallback(
     async (messageId: string) => {
       const target = messagesRef.current.find((m) => m.id === messageId);

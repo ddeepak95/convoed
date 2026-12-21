@@ -3,8 +3,8 @@ import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
- * Request-scoped AI context — dev-docs/ai-usage-metering-plan.md §7.4,
- * dev-docs/ai-usage-metering-phase2-plan.md §4/D4.
+ * Request-scoped AI context — dev-docs/plans/ai-usage-metering-plan.md §7.4,
+ * dev-docs/plans/ai-usage-metering-phase2-plan.md §4/D4.
  *
  * Every one of the 8 gateway call sites wraps its handler body in
  * runWithAiContext() right after resolving classId/userId. This is the

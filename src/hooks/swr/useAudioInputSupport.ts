@@ -32,7 +32,7 @@ async function fetchInteractionSupport(
 /**
  * Multimodal interaction capabilities for a class â€” direct-audio support, STT
  * support, and the combined audio-input availability. Gates the teacher config
- * toggles. See dev-docs/multimodal-interaction-config-plan.md Â§3g/Â§6.
+ * toggles. See dev-docs/plans/multimodal-interaction-config-plan.md Â§3g/Â§6.
  */
 export function useAudioInputSupport(classDbId: string | null | undefined) {
   return useSWR<InteractionSupportResponse>(

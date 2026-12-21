@@ -7,7 +7,7 @@
  * learning activity, an assessment, a speaking-practice scenario, …). It drives
  * the default AI prompts, the evaluation prompt, the Question Card UI labels, and
  * the config preselected when a teacher picks it. New types are added in one
- * place — see dev-docs/adding-activity-types.md.
+ * place — see dev-docs/guides/adding-activity-types.md.
  */
 
 import type { ActionKind } from "@/lib/multimodal/actions/types";

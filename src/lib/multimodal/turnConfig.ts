@@ -36,7 +36,7 @@ export interface MultimodalActionsConfig {
 /**
  * How the learner and tutor exchange audio for this activity — separate from
  * MultimodalActionsConfig, which governs mid-conversation capabilities (MCQ,
- * language support). See dev-docs/multimodal-interaction-config-plan.md.
+ * language support). See dev-docs/plans/multimodal-interaction-config-plan.md.
  */
 export interface MultimodalInteractionConfig {
   realtimeConversation?: boolean;
@@ -70,7 +70,7 @@ export interface MultimodalInteractionConfig {
  *   all); the model must transcribe what it heard itself.
  * Shared by chat-stream-object.ts (schema) and multimodal-directives.ts
  * (system-prompt wording) — kept here so neither imports from the other.
- * See dev-docs/multimodal-interaction-config-plan.md §3c.
+ * See dev-docs/plans/multimodal-interaction-config-plan.md §3c.
  */
 export type TranscriptResolutionMode =
   | { kind: "dual_stt"; primaryLabel: string; supportLabel: string }

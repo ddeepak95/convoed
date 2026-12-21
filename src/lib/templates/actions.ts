@@ -9,7 +9,7 @@ import { verifySession, requireSuperAdmin, requireInstitutionAdminOrSuper } from
 import { templateDefinitionSchema } from "@/lib/activityTypes/templates";
 
 /**
- * Activity-template mutations — Phase 2 of dev-docs/activity-templates-plan.md.
+ * Activity-template mutations — Phase 2 of dev-docs/plans/activity-templates-plan.md.
  *
  * The gated write side of the personal + class + system + institution
  * libraries. Ownership is set by create/clone-in-context (§7.2); edit rights

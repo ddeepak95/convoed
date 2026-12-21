@@ -16,7 +16,7 @@ import type { ActivityTemplateRow } from "@/lib/queries/activityTemplates";
 import { rowToMockTemplate } from "./adapters";
 
 /**
- * Read-only view of a template (§7.5, §9 of dev-docs/activity-templates-plan.md).
+ * Read-only view of a template (§7.5, §9 of dev-docs/plans/activity-templates-plan.md).
  *
  * Renders the exact same layout and information flow as the editor
  * (`Platform/Templates/TemplateEditor`) via its `readOnly` mode, so a shared/

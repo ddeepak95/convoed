@@ -19,7 +19,7 @@ import {
 } from "@/lib/queries/aiUsage";
 
 /**
- * Wallet funding/policy writes (dev-docs/ai-usage-metering-phase3-plan.md
+ * Wallet funding/policy writes (dev-docs/plans/ai-usage-metering-phase3-plan.md
  * D9) — always through the acting user's own Supabase client
  * (requireInstitutionAdminOrSuper), never service-role, so auth.uid()-based
  * RLS/trigger checks and audit `changed_by` attribution work. Non-redirecting
