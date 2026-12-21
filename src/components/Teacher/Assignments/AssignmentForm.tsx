@@ -1239,6 +1239,9 @@ export default function AssignmentForm({
   const magicCreate = classDbId && mode !== "view" && (
     <MagicCreate classId={classDbId} mode={mode} getForm={() => ({ ...buildSubmitData(mode === "create" || initialIsDraft), authoringTurns: undefined, sharedContext, questions: questionsForAuthoring(questions, mode), audioCapabilities: audioInputSupportQuery.data, supportedLocales })}
       pending={authoringPending} setPending={setAuthoringPending} turns={turns} disabled={loading || !templatesLoaded || (!!authoringAssignmentId && !history.data)}
+      unavailableMessage={mode !== "create" ? undefined : showNoActivityTypes
+        ? "Enable an activity template for this class before creating with AI."
+        : !templatesLoaded && availableTemplatesQuery.error ? "Could not load activity templates. Try again later." : undefined}
       apply={applyAuthoringChanges} append={turn => setNewTurns(prev => [...prev, turn])} />
   );
 

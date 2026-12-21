@@ -53,6 +53,7 @@ import { cn } from "@/lib/utils";
 import { formatConversation, type ConversationTurn } from "@/lib/multimodal/completion";
 
 interface ChatMessage {
+  speechError?: string;
   id: string;
   role: "student" | "assistant";
   content: string;
@@ -836,7 +837,7 @@ export function MultimodalInputArea({
   );
 
   const commitAssistantTurnToMessages = React.useCallback(
-    (options?: { force?: boolean; turnId?: number }) => {
+    (options?: { force?: boolean; turnId?: number; speechError?: string }) => {
       if (
         options?.turnId !== undefined &&
         options.turnId !== assistantTurnSeqRef.current
@@ -856,7 +857,7 @@ export function MultimodalInputArea({
         if (liveId && prev.some((m) => m.id === liveId)) {
           const next = prev.map((m) =>
             m.id === liveId
-              ? { ...m, content: content || "...", streaming: false }
+              ? { ...m, content: content || "...", streaming: false, speechError: options?.speechError }
               : m,
           );
           messagesRef.current = next;
@@ -868,6 +869,7 @@ export function MultimodalInputArea({
           id: liveId ?? crypto.randomUUID(),
           role: "assistant",
           content: content || "...",
+          speechError: options?.speechError,
         };
         const next = [...prev, assistantMessage];
         messagesRef.current = next;
@@ -942,7 +944,7 @@ export function MultimodalInputArea({
       const pcmChunks: Uint8Array[] = [];
       let speechSegmentPrepared = false;
       let speechComplete = false;
-      let speechFailed = false;
+      let speechError: string | undefined;
       let assistantText = "";
       let didEndConversation = false;
 
@@ -988,7 +990,7 @@ export function MultimodalInputArea({
       // double-persist.
       let botAudioPersisted = false;
       const persistBotAudioIfAny = () => {
-        if (botAudioPersisted || speechFailed || (!speechComplete && !interrupted)) return;
+        if (botAudioPersisted || speechError || (!speechComplete && !interrupted)) return;
         const totalBytes = pcmChunks.reduce((sum, chunk) => sum + chunk.length, 0);
         if (totalBytes === 0) return;
         botAudioPersisted = true;
@@ -1254,10 +1256,7 @@ export function MultimodalInputArea({
               "No speech detected. Try speaking louder and closer to the mic.",
             );
           } else if (event.type === "speech_error") {
-            speechFailed = true;
-            showWarningToast(event.code === "RATE_LIMITED"
-              ? "The speech provider reached its rate limit. The written reply is available."
-              : "Tutor audio could not be generated for this reply.");
+            speechError = ttsStarted ? "Audio ended before the reply was complete." : "Audio generation didn’t return any audio.";
           } else if (event.type === "speech_end") {
             speechComplete = true;
           } else if (event.type === "speech_start") {
@@ -1317,8 +1316,8 @@ export function MultimodalInputArea({
           interrupted = true;
         }
         if (speechSegmentPrepared && !turnInterrupted()) {
-          if (!speechComplete && !speechFailed) {
-            showWarningToast("Tutor audio ended before the reply was complete.");
+          if (!speechComplete && !speechError) {
+            speechError = "Audio ended before the reply was complete.";
           }
           await playback.endSegment(0);
         }
@@ -1328,7 +1327,10 @@ export function MultimodalInputArea({
         }
 
         if (!turnInterrupted()) {
-          commitAssistantTurnToMessages({ turnId });
+          if (speechMode === "automatic" && assistantText.trim() && !ttsStarted) {
+            speechError = "Audio generation didn’t return any audio.";
+          }
+          commitAssistantTurnToMessages({ turnId, speechError });
         }
 
         if (!turnInterrupted()) {

@@ -2,6 +2,16 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 — Silent tutor speech
+
+- Empty speech requests now fail metering. Affected replies show text and a speech-only retry where available. See the [plan](../plans/2026-12-21-preview-speech-recovery.md).
+- Local simulated voice and rendering tests passed. Live speech connectivity timed out. Playback review remains pending.
+
+## 2026-12-21 — Magic Create entry
+
+- New activities and templates offer manual creation only on the first automatic opening. OK shrinks the completion dialog into Magic Edit. Clicking the footer button reverses the motion. See the [plan](../plans/2026-12-21-magic-create-entry.md).
+- Targeted commit checks passed, including authoring and dialog tests. Visual and keyboard review remain with the developer.
+
 ## 2026-12-21 — Conditional template guidance
 
 - Grouped the language support directive with its status and hid saved directives and action guidance while disabled. An empty enabled directive shows the system default notice.

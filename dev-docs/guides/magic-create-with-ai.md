@@ -4,6 +4,16 @@ Teachers describe an activity on Create Activity and refine the generated form t
 
 ## Authoring flow
 
+New activities and activity templates open Magic Create automatically. Enter a
+description and choose **Create with AI**, or choose **Create manually** to go
+straight to the form. Only the initial automatic opening offers **Create manually**.
+Closing the dialog during generation discards the reply.
+Clarifying questions stay in the conversation. After the first successful
+generation, **Completed** stays open until dismissed. **OK** animates the dialog
+into the footer's **Magic Edit with AI** button unless reduced motion is enabled.
+Clicking Magic Create or Magic Edit expands the dialog from that button.
+Existing editors open directly on the form.
+
 Generate and revise in memory. Use the current editor contents on every turn. Preserve stable question IDs, manual changes, class defaults and unchanged settings. Ask for clarification when the request cannot be fulfilled. The teacher controls Save Draft, Preview and Publish. Save chat history privately with the activity on explicit saves. Resume on the draft edit page. Gallery images, camera captures and PDFs are future authoring inputs.
 
 Teachers can ask Magic Create to revise just the rubric or expected answer for a

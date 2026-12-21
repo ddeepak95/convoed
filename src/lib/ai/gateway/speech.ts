@@ -228,6 +228,7 @@ class MeteredTtsClientImpl implements MeteredTtsClient {
         apiModelId: this.apiModelId,
         providerApiKey: this.apiKey ?? undefined,
       });
+      if (!result.audio.byteLength) throw new Error("Speech provider returned no audio");
 
       if (invocationId) {
         const audioOutputMs = computeAudioOutputMs(
@@ -279,9 +280,11 @@ class MeteredTtsClientImpl implements MeteredTtsClient {
         apiModelId: this.apiModelId,
         providerApiKey: this.apiKey ?? undefined,
       })) {
+        if (!chunk.byteLength) continue;
         bytes += chunk.byteLength;
         yield chunk;
       }
+      if (!bytes) throw new Error("Speech provider returned no audio");
       if (invocationId) {
         const audioOutputMs = computeAudioOutputMs(bytes, this.streamFormat.sampleRate, this.streamFormat.mimeType);
         await completeAiInvocation(
@@ -324,8 +327,12 @@ class MeteredTtsClientImpl implements MeteredTtsClient {
     async function* measureAudio(source: AsyncIterable<Uint8Array>) {
       try {
         for await (const chunk of source) {
+          if (!chunk.byteLength) continue;
           bytesConsumed += chunk.byteLength;
           yield chunk;
+        }
+        if (!bytesConsumed && charactersPushed > 0) {
+          throw new Error("Speech provider returned no audio");
         }
       } catch (err) {
         if (!finalized && invocationId) {
@@ -340,6 +347,11 @@ class MeteredTtsClientImpl implements MeteredTtsClient {
       if (finalized) return;
       finalized = true;
       if (!invocationId) return;
+      // Closing a preview can abort the socket before measureAudio catches it.
+      if (!bytesConsumed) {
+        await failAiInvocation(invocationId, new Error("Speech session closed before audio arrived"), startedAtMs);
+        return;
+      }
       const audioOutputMs = computeAudioOutputMs(
         bytesConsumed,
         sessionStreamFormat.sampleRate,

@@ -28,6 +28,7 @@ type ContentDisplay = {
 };
 
 export interface ChatDisplayMessage {
+  speechError?: string;
   imageMappings?: ChatbotImageMapping[];
   deferImages?: boolean;
   showOriginalImages?: boolean;
@@ -438,7 +439,8 @@ function MessageBubble({
     m.sources?.filter((source) => /^https?:\/\//i.test(source.url)) ?? [];
   const isStudent = m.role === "student";
   const isStreaming = m.role === "assistant" && Boolean(m.streaming);
-  const textOutput = alwaysShowTranscript || (isStudent ? Boolean(m.typed) : speechMode !== "automatic");
+  const speechError = !isStudent && !isStreaming && speechMode === "automatic" ? m.speechError : undefined;
+  const textOutput = !!speechError || alwaysShowTranscript || (isStudent ? Boolean(m.typed) : speechMode !== "automatic");
   // on_demand: assistant replies get a tap-to-hear button that synthesizes from
   // the message text (the live turn produced no audio).
   const showOnDemandPlay =
@@ -545,6 +547,15 @@ function MessageBubble({
               ) : (
                 <div className="whitespace-pre-wrap">{m.content}</div>
               )}
+              {speechError && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2 text-xs text-muted-foreground">
+                  {ttsConfig && !readOnly && !audioAvailable ? (
+                    <OnDemandSpeechButton config={ttsConfig} content={m.content} retryMessage={speechError} />
+                  ) : (
+                    <span role="status">{speechError}</span>
+                  )}
+                </div>
+              )}
               {m.deliveryStatus && m.deliveryStatus !== "complete" && (
                 <p className="mt-2 text-xs text-muted-foreground" role="status">
                   {m.deliveryStatus === "failed"
@@ -640,12 +651,14 @@ function ReplayWave() {
   );
 }
 
-// Mounted only for on-demand speech. Text-only chats never initialize speech hooks.
+// Mounted for on-demand playback and speech-only retries.
 function OnDemandSpeechButton({
   config,
   content,
   onAudioChange,
+  retryMessage,
 }: {
+  retryMessage?: string;
   onAudioChange?: (audio: HTMLAudioElement | null) => void;
   config?: TtsConfig;
   content: string;
@@ -655,20 +668,33 @@ function OnDemandSpeechButton({
     onAudioChange?.(tts.audio);
     return () => onAudioChange?.(null);
   }, [tts.audio, onAudioChange]);
+  const label = tts.loading ? "Generating audio…" : tts.isPlaying ? "Stop audio"
+    : retryMessage && !tts.played ? "Retry audio" : "Play audio";
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className="h-auto px-1 text-foreground/60 hover:text-foreground"
-      aria-label={tts.isPlaying ? "Pause audio" : "Play audio"}
-      onClick={() => void tts.play(content)}
-    >
-      {tts.isPlaying ? (
-        <Pause className="h-3.5 w-3.5" />
-      ) : (
-        <Play className="h-3.5 w-3.5" />
+    <>
+      {tts.error ? (
+        <span role="alert" className="text-xs text-destructive">Audio unavailable. Try again later.</span>
+      ) : retryMessage && !tts.played && !tts.loading && (
+        <span role="status">{retryMessage}</span>
       )}
-    </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-auto px-1 text-foreground/60 hover:text-foreground"
+        aria-label={label}
+        disabled={tts.loading}
+        onClick={() => void tts.play(content)}
+      >
+        {tts.loading ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : tts.isPlaying ? (
+          <Pause className="h-3.5 w-3.5" />
+        ) : (
+          <Play className="h-3.5 w-3.5" />
+        )}
+        {retryMessage && label}
+      </Button>
+    </>
   );
 }
