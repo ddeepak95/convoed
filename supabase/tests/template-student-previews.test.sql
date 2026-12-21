@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(10);
+select plan(13);
 select set_config('test.owner', gen_random_uuid()::text, true);
 select set_config('test.other', gen_random_uuid()::text, true);
 insert into auth.users(id) values (current_setting('test.owner')::uuid), (current_setting('test.other')::uuid);
@@ -12,6 +12,18 @@ select set_config('test.preview', (start_template_student_preview(
   '{"defaults":{"interactionType":"multimodal"},"systemPrompt":"Draft prompt"}',
   '{"title":"Sample","language":"en"}', '{"total_points":1}', 'learning', '{}'
 )).assignment_id, true);
+select is((select conversation_feedback_enabled from assignments where assignment_id=current_setting('test.preview')),
+  true, 'Legacy templates still grade conversations');
+select is((start_template_student_preview(
+  current_setting('test.owner')::uuid, null, null,
+  '{"defaults":{"interactionType":"multimodal","multimodal":{"feedbackEnabled":false}}}',
+  '{"title":"Practice","language":"en"}', '{"total_points":1}', 'learning', '{}'
+)).conversation_feedback_enabled, false, 'Practice previews skip grading');
+select is((start_template_student_preview(
+  current_setting('test.owner')::uuid, null, null,
+  '{"defaults":{"interactionType":"voice","multimodal":{"feedbackEnabled":false}}}',
+  '{"title":"Voice","language":"en"}', '{"total_points":1}', 'learning', '{}'
+)).conversation_feedback_enabled, true, 'Voice ignores the multimodal default');
 reset role;
 select is((select bot_prompt_config->>'system_prompt' from assignments where assignment_id=current_setting('test.preview')),
   'Draft prompt', 'The runtime receives the current draft');

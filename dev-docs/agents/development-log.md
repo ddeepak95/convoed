@@ -2,6 +2,18 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 ? Template feedback defaults
+
+- Added [optional grading for multimodal templates](../plans/2026-12-21-template-feedback.md) with activity overrides and matching previews. Passed 21 targeted tests and 243 local SQL checks. Apply `20261221094240_template_feedback_default.sql` at release.
+
+## 2026-12-21 — Manual pull request review
+
+- Disabled the owner approval workflow and removed its definition and setup instructions. Verified that GitHub still requires a PR for `main` with zero required approvals. Checked documentation links.
+
+## 2026-12-21 — Pull request handoff
+
+- Agents now stop after sharing the open PR and check results. The developer handles review, merge and release. Checked the [handoff instructions](deployment.md) and documentation links.
+
 ## 2026-12-21 — Silent tutor speech
 
 - Empty speech requests now fail metering. Affected replies show text and a speech-only retry where available. See the [plan](../plans/2026-12-21-preview-speech-recovery.md).
@@ -55,7 +67,7 @@ Add one short entry per meaningful change in the same pull request, newest first
 
 ## 2026-12-21 — Owner auto-merge
 
-- Added an [owner review workflow](deployment.md#owner-auto-merge) so verified owner changes can use native auto-merge while retaining PR review rules.
+- Added an owner review workflow so verified owner changes could use native auto-merge while retaining PR review rules.
 - Check the [plan](../plans/2026-12-21-owner-merge.md) and PR #110 for verification. GitHub decides whether a bot review satisfies protection.
 
 ## 2026-12-21 — Select tests by change

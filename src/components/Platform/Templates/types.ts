@@ -59,6 +59,7 @@ export interface TemplateDefinition {
     display: { useStarDisplay: boolean };
     fileSubmission: { required: boolean };
     multimodal: {
+      feedbackEnabled: boolean;
       languageSupportEnabled: boolean;
       availableActions: ActionKind[];
       interactionConfig: {

@@ -117,3 +117,16 @@ test("viewer hides inactive guidance and preserves feedback order", () => {
   definition.defaultFeedbackFocusAreas = [];
   assert.match(render(h(TemplateConfiguration, { definition })), /No feedback criteria/);
 });
+
+test("practice templates show status and hide inactive grading settings", () => {
+  const definition = legacyDefinition();
+  const body = () => render(h(TemplateConfiguration, { definition }));
+  assert.match(body(), /Generate feedback and scores[\s\S]*>Enabled</);
+  definition.defaults.multimodal.feedbackEnabled = false;
+  const practice = body();
+  assert.match(practice, /Generate feedback and scores[\s\S]*>Disabled</);
+  assert.doesNotMatch(practice, /Feedback focus|Evaluation prompt|Evaluator persona|Star rating display/);
+  definition.defaults.interactionType = "voice";
+  assert.doesNotMatch(body(), /Generate feedback and scores/);
+  assert.match(body(), /Feedback focus/);
+});

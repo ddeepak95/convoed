@@ -1,3 +1,4 @@
+import { templateFeedbackEnabled } from "../src/lib/activityTypes/types";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { registryToDefinition } from "../src/lib/activityTypes/templates";
@@ -15,6 +16,32 @@ import {
 
 const definition = registryToDefinition("learning");
 const form = { name: "Socratic discussion", description: "", definition };
+
+test("multimodal grading follows the template and preserves hidden fields during AI edits", () => {
+  const editor = toEditorDefinition(definition);
+  assert.equal(templateFeedbackEnabled(editor.defaults), true);
+  editor.defaults.multimodal.feedbackEnabled = false;
+  editor.evaluationPrompt = "{{unknown_hidden_variable}}";
+  const saved = fromEditorDefinition(editor, definition);
+  const revised = applyTemplateEdits({ ...form, definition: saved }, {
+    evaluationPrompt: "Replace", evaluationSystemPersona: "Replace", defaultFeedbackFocusAreas: [],
+  });
+  const copy = toEditorDefinition(revised.definition);
+  assert.equal(templateFeedbackEnabled(copy.defaults), false);
+  assert.equal(copy.evaluationPrompt, editor.evaluationPrompt);
+  assert.equal(copy.evaluationSystemPersona, editor.evaluationSystemPersona);
+  assert.deepEqual(copy.defaultFeedbackFocusAreas, editor.defaultFeedbackFocusAreas);
+  assert.ok(!buildValidatableFields(copy).some(field => field.id.startsWith("evaluation")));
+  for (const mode of ["voice", "static_text"] as const) {
+    copy.defaults.interactionType = mode;
+    assert.equal(templateFeedbackEnabled(copy.defaults), true);
+    assert.ok(buildValidatableFields(copy).some(field => field.id === "evaluationPrompt"));
+  }
+  copy.defaults.interactionType = "multimodal";
+  assert.equal(templateFeedbackEnabled(copy.defaults), false);
+  copy.defaults.multimodal.feedbackEnabled = true;
+  assert.equal(buildValidatableFields(copy).find(field => field.id === "evaluationPrompt")?.value, editor.evaluationPrompt);
+});
 
 test("language support toggles directive validation without discarding the draft", () => {
   const editor = toEditorDefinition(definition);

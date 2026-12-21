@@ -59,6 +59,7 @@ import {
   RETIRED_ASSESSMENT_MODES,
 } from "@/lib/settings/registry";
 import { showErrorToast } from "@/lib/toast";
+import { templateFeedbackEnabled } from "@/lib/activityTypes/types";
 import type { TemplateDefinition as StoredDefinition } from "@/lib/activityTypes/templates";
 
 import { PromptField } from "./PromptField";
@@ -239,6 +240,7 @@ export function TemplateEditor({
   const patchDef = (next: Partial<TemplateDefinition>) =>
     setDraft((d) => ({ ...d, definition: { ...d.definition, ...next } }));
   const def = draft.definition;
+  const feedbackEnabled = templateFeedbackEnabled(def.defaults);
 
   const trialDefinition = readOnly && sourceDefinition ? sourceDefinition : fromEditorDefinition(def, sourceDefinition);
 
@@ -464,25 +466,27 @@ export function TemplateEditor({
               }
             />
           </label>
-          <label className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-sm">
-              Show scores as stars
-              <InfoTooltip text="Shows the learner's score as a star rating instead of a raw number/percentage." />
-            </span>
-            <Switch
-              checked={def.defaults.display.useStarDisplay}
-              disabled={readOnly}
-              className={readOnlyControl}
-              onCheckedChange={(on) =>
-                patchDef({
-                  defaults: {
-                    ...def.defaults,
-                    display: { useStarDisplay: on },
-                  },
-                })
-              }
-            />
-          </label>
+          {feedbackEnabled && (
+            <label className="flex items-center justify-between gap-4">
+              <span className="flex items-center gap-1.5 text-sm">
+                Show scores as stars
+                <InfoTooltip text="Shows the learner's score as a star rating instead of a raw number/percentage." />
+              </span>
+              <Switch
+                checked={def.defaults.display.useStarDisplay}
+                disabled={readOnly}
+                className={readOnlyControl}
+                onCheckedChange={(on) =>
+                  patchDef({
+                    defaults: {
+                      ...def.defaults,
+                      display: { useStarDisplay: on },
+                    },
+                  })
+                }
+              />
+            </label>
+          )}
         </SettingsCard>
 
         {/* AI configuration */}
@@ -679,45 +683,77 @@ export function TemplateEditor({
             tooltip="Default feedback focus areas and the prompts used to grade a student's answer once they submit."
           />
 
-          <Subsection
-            title="Feedback focus"
-            tooltip="Each area becomes a section in the student's feedback. The title is the section heading; the description tells the AI what that section should cover. This steers the feedback, not the score."
-            divider={false}
-          >
-            <FeedbackFocusEditor
-              value={def.defaultFeedbackFocusAreas}
-              onChange={(v) => patchDef({ defaultFeedbackFocusAreas: v })}
-              readOnly={readOnly}
-              hideLabel
-            />
-          </Subsection>
+          {def.defaults.interactionType === "multimodal" && (
+            <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 p-3">
+              <div className="space-y-0.5">
+                <Label htmlFor="template-feedback" className="text-sm">
+                  Generate feedback and scores
+                </Label>
+                <p id="template-feedback-hint" className="text-xs text-muted-foreground">
+                  Turn off to save conversations without AI grading. Attempts still count toward completion.
+                </p>
+              </div>
+              <Switch
+                id="template-feedback"
+                aria-describedby="template-feedback-hint"
+                checked={feedbackEnabled}
+                disabled={readOnly}
+                className={readOnlyControl}
+                onCheckedChange={(feedbackEnabled) =>
+                  patchDef({
+                    defaults: {
+                      ...def.defaults,
+                      multimodal: { ...def.defaults.multimodal, feedbackEnabled },
+                    },
+                  })
+                }
+              />
+            </div>
+          )}
 
-          <Subsection
-            title="Evaluator persona (system)"
-            tooltip="The grading system persona, before the shared output/safety footer the system appends."
-          >
-            <PromptField
-              value={def.evaluationSystemPersona}
-              onChange={(v) => patchDef({ evaluationSystemPersona: v })}
-              rows={4}
-              mono={false}
-              readOnly={readOnly}
-            />
-          </Subsection>
+          {feedbackEnabled && (
+            <>
+              <Subsection
+                title="Feedback focus"
+                tooltip="Each area becomes a section in the student's feedback. The title is the section heading; the description tells the AI what that section should cover. This steers the feedback, not the score."
+                divider={false}
+              >
+                <FeedbackFocusEditor
+                  value={def.defaultFeedbackFocusAreas}
+                  onChange={(v) => patchDef({ defaultFeedbackFocusAreas: v })}
+                  readOnly={readOnly}
+                  hideLabel
+                />
+              </Subsection>
 
-          <Subsection
-            title="Evaluation prompt (user)"
-            tooltip="The grading user message. The teacher's Feedback focus is appended at runtime."
-            divider={false}
-          >
-            <PromptField
-              value={def.evaluationPrompt}
-              onChange={(v) => patchDef({ evaluationPrompt: v })}
-              rows={10}
-              vars={EVAL_VARS}
-              readOnly={readOnly}
-            />
-          </Subsection>
+              <Subsection
+                title="Evaluator persona (system)"
+                tooltip="The grading system persona, before the shared output/safety footer the system appends."
+              >
+                <PromptField
+                  value={def.evaluationSystemPersona}
+                  onChange={(v) => patchDef({ evaluationSystemPersona: v })}
+                  rows={4}
+                  mono={false}
+                  readOnly={readOnly}
+                />
+              </Subsection>
+
+              <Subsection
+                title="Evaluation prompt (user)"
+                tooltip="The grading user message. The teacher's Feedback focus is appended at runtime."
+                divider={false}
+              >
+                <PromptField
+                  value={def.evaluationPrompt}
+                  onChange={(v) => patchDef({ evaluationPrompt: v })}
+                  rows={10}
+                  vars={EVAL_VARS}
+                  readOnly={readOnly}
+                />
+              </Subsection>
+            </>
+          )}
         </SettingsCard>
 
         {def.defaults.fileSubmission.required && (

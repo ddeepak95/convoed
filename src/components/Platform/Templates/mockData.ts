@@ -61,6 +61,7 @@ function toMockDefinition(def: ActivityTypeDefinition): TemplateDefinition {
         required: def.defaults?.fileSubmission?.required ?? false,
       },
       multimodal: {
+        feedbackEnabled: def.defaults?.multimodal?.feedbackEnabled ?? true,
         languageSupportEnabled:
           def.defaults?.multimodal?.languageSupportEnabled ?? false,
         availableActions: def.defaults?.multimodal?.availableActions ?? [],
@@ -163,6 +164,7 @@ export function emptyDefinition(): TemplateDefinition {
       display: { useStarDisplay: false },
       fileSubmission: { required: false },
       multimodal: {
+        feedbackEnabled: true,
         languageSupportEnabled: false,
         availableActions: [],
         interactionConfig: {

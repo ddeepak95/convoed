@@ -52,6 +52,10 @@ export interface ActivityTypeGeneration {
   dynamicGenerationGuidance?: string;
 }
 
+export function templateFeedbackEnabled(defaults?: ActivityTypeDefaults) {
+  return defaults?.interactionType !== "multimodal" || defaults.multimodal?.feedbackEnabled !== false;
+}
+
 /** Config preselected in the teacher form when this activity type is chosen. */
 export interface ActivityTypeDefaults {
   /** Interaction type to switch to (applied only if the class allows it). */
@@ -62,6 +66,8 @@ export interface ActivityTypeDefaults {
    * (interactionConfig).
    */
   multimodal?: {
+    /** Seeds the assignment grading flag independently of the bot configuration. */
+    feedbackEnabled?: boolean;
     languageSupportEnabled?: boolean;
     availableActions?: ActionKind[];
     /**
