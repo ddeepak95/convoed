@@ -4,7 +4,8 @@
 
 - Inspect the current implementation and a comparable workflow before changing it.
 - Read the relevant guides below before planning, editing or verifying a change.
-- Work on a feature branch. Merge into `main` through a pull request. Never bypass branch protection.
+- Work on a feature branch. Merge into `main` through a pull request only with the user's explicit approval for that merge. Never bypass branch protection.
+- **Make database changes only in local Supabase.** The sole exception is applying the corresponding production migrations after the user explicitly approves the merge and the PR lands on `main`. Follow the [release procedure](dev-docs/agents/deployment.md#production-database).
 - Deploy through Git. Never deploy directly to Vercel unless the user explicitly requests it.
 
 ## Planning
@@ -34,7 +35,7 @@ Check [historical plans](dev-docs/plans/) against the current implementation bef
 ## Finishing a change
 
 - **Do not run the full test suite after every change.** During development, run only targeted checks when needed. The developer handles visual and user-flow checks unless they explicitly ask the agent to do them.
-- Run the [full automated suite](dev-docs/agents/testing.md) before committing or when explicitly requested. Before merging or releasing, rerun it only if passing results are missing or no longer apply. Report failures and gaps.
-- Update affected topic guides when conventions change.
+- Before committing, run `npm run check:commit` and include any relevant suites missed by path matching. Reserve the [full suite](dev-docs/agents/testing.md) (`npm run check:merge`) for merging into `main`, releasing or an explicit request. Reuse passing results for the same revision and environment. Report failures and gaps.
+- Review documentation with every change. Update the [README](README.md), affected developer guides and agent instructions in the same PR whenever behavior, setup, commands, permissions or workflows change. Fix stale links and examples. Skip edits when the docs are already accurate.
 - Add one short [development log entry](dev-docs/agents/development-log.md) per meaningful change in the same pull request.
 - Keep credentials, student information and other sensitive data out of documentation.

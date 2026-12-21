@@ -6,19 +6,23 @@
 - The developer handles visual review and user-flow testing. Do not launch a browser, take screenshots or walk through the app unless explicitly asked.
 - The checks in other topic guides follow this schedule.
 
-## Before committing, merging or releasing
+## Before committing
 
-Run the full automated suite on the final changes before committing. Before merging or releasing, reuse passing results for the same revision and environment. Run the suite if results are missing, stale or the changes have been updated.
+Run `npm run check:commit` at the repository root. It considers staged, unstaged and untracked files since HEAD. The commands run on demand without Git hooks.
 
-Run from the repository root. Include the automated test suites in [package scripts](../../package.json) and the checks below. Use the [local setup](../../LOCAL_SUPABASE.md) for integration tests. Report failures and any checks blocked by missing prerequisites.
+Preview with `npm run check:commit -- --dry-run`. The [selection rules](../../scripts/select-checks.mjs) match filenames. For shared code, add any missing checks by name, for example `npm run check:commit -- chatbots feedback-audio`. Use the filename without `test-` or its extension for any test in [scripts](../../scripts/).
 
-| Area | Checks |
+| Change | Expected checks |
 | --- | --- |
-| TypeScript or React | Run `npx eslint` with the changed file paths and `npx tsc --noEmit`. |
-| Database or permissions | Apply local migrations, then run `npx supabase test db --local`. Verify permitted and denied actions under [realistic roles](authorization.md). |
-| AI integration | Run `npm run validate:ai-metering`. |
-| Locales | Run `npm run validate:locales`. |
-| Build configuration | Run `npm run build`. |
-| Documentation | Check relative links, commands and referenced paths. Run `git diff --check`. |
+| Documentation only | Git whitespace check and local Markdown links. Review changed commands and examples. |
+| TypeScript and JavaScript | ESLint on changed files, TypeScript and relevant feature tests. |
+| Chatbot UI | Chatbot rendering and configuration tests. Reserve API and concurrency tests for backend changes. |
+| Database or permissions | Include `db` for local SQL tests under [realistic roles](authorization.md). |
+| AI or locales | Include `ai` for metering, `locales` for registry validation and the relevant provider tests. |
 
-Record what ran, what failed and any unverified behavior in the [development log](development-log.md). Distinguish developer-reported checks from automated results.
+## Before merging into main or releasing
+
+1. Fetch `origin/main` and use a clean checkout of the final revision. Follow [local setup](../guides/supabase-setup.md). Apply pending migrations with `npx supabase migration up --local`. Keep Docker and local Supabase running.
+2. For the chatbot public API test, run `npm run dev` on `http://localhost:3000` with local Supabase enabled. The ElevenLabs integration tests also require local Supabase. Never point tests at a hosted database.
+3. Run `npm run check:merge`. It checks the branch diff, documentation, TypeScript and locales, runs the local SQL suite, every `scripts/test-*.ts` and `scripts/test-*.mjs` file, the document index validator and the production build. The build already validates AI metering and the SQL suite includes chatbot database tests. Use `-- --dry-run` to inspect the commands without running them.
+4. Reuse passing results for the same revision and environment. The runner stops at the first failed command. Report failures, missing prerequisites and checks left unrun in the [development log](development-log.md). After merging, verify deployment status.

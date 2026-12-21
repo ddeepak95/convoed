@@ -154,8 +154,14 @@ export function UserInputPanel({
         <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
           {microphoneControl}
           {textEnabled && (
-            <Button type="button" size="sm" className="rounded-xl" disabled={!textHasInput || !canSubmitText || inputsDisabled}
-              onClick={onTextSubmit}>
+            <Button
+              type="button"
+              size="sm"
+              className="rounded-xl"
+              aria-label="Send"
+              disabled={!textHasInput || !canSubmitText || inputsDisabled}
+              onClick={onTextSubmit}
+            >
               <Send /> Send
             </Button>
           )}

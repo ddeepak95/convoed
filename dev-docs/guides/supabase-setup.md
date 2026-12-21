@@ -2,7 +2,7 @@
 
 ## Fresh workstation
 
-Clone the repository and follow the [quick start](README.md#run-locally). The npm lockfile supplies the Supabase CLI. The schema is in `supabase/migrations/` and the local fixtures are in `supabase/seed.sql`. A fresh install needs no cloud login, project link or schema pull.
+Clone the repository and follow the [quick start](../../README.md#run-locally). The npm lockfile supplies the Supabase CLI. The schema is in `supabase/migrations/` and the local fixtures are in `supabase/seed.sql`. A fresh install needs no cloud login, project link or schema pull.
 
 - Run `npm run setup:local` to start Docker services, apply pending migrations and insert missing fixtures. The setup reads local connection details from the CLI and updates `.env.local`.
 - Visit [Supabase Studio](http://127.0.0.1:54323) to inspect data. [Local email](http://127.0.0.1:54324) receives development authentication mail.
@@ -15,9 +15,13 @@ Supabase identifies its containers and volumes by `project_id` in `supabase/conf
 
 ## Schema changes
 
+Keep development and test writes local. For this project's production database, follow the [release procedure](../agents/deployment.md#production-database) only after the user explicitly approves the relevant merge into `main` and the PR has merged.
+
 Use `npx supabase migration new change_name`, edit the new SQL in `supabase/migrations/`, then run `npx supabase migration up --local`. Test reconstruction on a disposable instance. Commit the migration with the application changes. Reserve `db pull` for maintainers reconciling a known cloud schema discrepancy.
 
 ## Independent hosted deployment
+
+These instructions are for a separate installation. They do not authorize agents to change hosted databases.
 
 1. Create an empty Supabase project. Run `npx supabase login` and `npx supabase link --project-ref YOUR_NEW_REF` in a separate checkout. Verify the destination with `npx supabase projects list`.
 2. Review `npx supabase db push --dry-run`, then apply `npx supabase db push` to the new project. Exclude local seeds. Configure the deployed site URL and redirect allowlist in Auth.
@@ -34,4 +38,4 @@ select 'Default Institution', 'default', 'active', true
 where not exists (select 1 from public.institutions where is_default);
 ```
 
-5. Build the app with the new environment, sign in through teacher login and open `/platform`. Activate Google with the new project's AI key, choose the [model defaults](DEVELOPMENT_SETUP.md#ai-configuration) and create the desired classes. The local importer never targets a hosted project. Use separate storage and credentials for [optional integrations](DEVELOPMENT_SETUP.md#external-services).
+5. Build the app with the new environment, sign in through teacher login and open `/platform`. Activate Google with the new project's AI key, choose the [model defaults](development-setup.md#ai-configuration) and create the desired classes. The local importer never targets a hosted project. Use separate storage and credentials for [optional integrations](development-setup.md#external-services).

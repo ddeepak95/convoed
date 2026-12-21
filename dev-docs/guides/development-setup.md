@@ -1,6 +1,6 @@
 # Development setup
 
-Start with the [three-command quick start](README.md#run-locally). The main Next.js app works without the documentation and Pipecat server submodules. See [Supabase setup](LOCAL_SUPABASE.md) for database maintenance and independent installations.
+Start with the [three-command quick start](../../README.md#run-locally). The main Next.js app works without the documentation and Pipecat server submodules. See [Supabase setup](supabase-setup.md) for database maintenance and independent installations.
 
 ## AI configuration
 
