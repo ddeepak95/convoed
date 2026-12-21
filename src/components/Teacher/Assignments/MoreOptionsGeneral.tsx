@@ -2,6 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PublicActivityLink } from "./PublicActivityLink";
+import type { PublicActivityState } from "./activitySharing";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +50,7 @@ interface MoreOptionsGeneralProps {
   integritySettings: AssignmentIntegritySettingsValues;
   setIntegritySettings: (settings: AssignmentIntegritySettingsValues) => void;
   isPublic: boolean;
+  publicActivity: PublicActivityState;
   setIsPublic: (isPublic: boolean) => void;
   responderFieldsConfig: ResponderFieldConfig[];
   setResponderFieldsConfig: (config: ResponderFieldConfig[]) => void;
@@ -90,6 +93,7 @@ export function MoreOptionsGeneral({
   integritySettings,
   setIntegritySettings,
   isPublic,
+  publicActivity,
   setIsPublic,
   responderFieldsConfig,
   setResponderFieldsConfig,
@@ -416,6 +420,8 @@ export function MoreOptionsGeneral({
             <InfoTooltip text="Anyone with the link can view and complete this assignment without logging in." />
           </div>
         </div>
+
+        {isPublic && <PublicActivityLink activity={publicActivity} />}
 
         {/* Responder Fields Configuration (only for public assignments) */}
         {isPublic && (

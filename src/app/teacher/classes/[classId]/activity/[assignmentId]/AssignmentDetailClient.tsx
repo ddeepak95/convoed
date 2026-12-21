@@ -52,6 +52,7 @@ import {
 function buildAssignmentFormViewProps(assignmentData: Assignment) {
   return {
     initialQuestions: assignmentData.questions,
+    assignmentId: assignmentData.assignment_id,
     initialLanguage: assignmentData.preferred_language,
     initialLockLanguage: assignmentData.lock_language ?? false,
     initialIsPublic: assignmentData.is_public,

@@ -1,5 +1,6 @@
 "use client";
 import { ContentLinkShare } from "@/components/Shared/ContentLinkShare";
+import { publicActivityPath } from "./activitySharing";
 
 export function AssignmentLinkShare({ assignmentId, classId, ...props }: {
   open: boolean;
@@ -8,5 +9,5 @@ export function AssignmentLinkShare({ assignmentId, classId, ...props }: {
   classId: string;
   isPublic: boolean;
 }) {
-  return <ContentLinkShare {...props} publicPath={`/activity/${assignmentId}`} classroomPath={`/student/classes/${classId}/activity/${assignmentId}`} />;
+  return <ContentLinkShare {...props} publicPath={publicActivityPath(assignmentId)} classroomPath={`/student/classes/${classId}/activity/${assignmentId}`} />;
 }

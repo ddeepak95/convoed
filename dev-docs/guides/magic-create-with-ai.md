@@ -14,6 +14,9 @@ into the footer's **Magic Edit with AI** button unless reduced motion is enabled
 Clicking Magic Create or Magic Edit expands the dialog from that button.
 Existing editors open directly on the form.
 
+When Magic Create proposes enabling public access, the teacher must confirm
+that change. Cancelling keeps access private and retains the other edits.
+
 For new activity templates, Magic Create leaves optional multimodal actions off
 unless the author requests one or the activity requires it. For example, an
 interactive multiple-choice quiz can enable just the MCQ action. Magic Edit

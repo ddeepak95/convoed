@@ -7,7 +7,7 @@ import PageLayout from "@/components/PageLayout";
 import BackButton from "@/components/ui/back-button";
 import AssignmentForm from "@/components/Teacher/Assignments/AssignmentForm";
 import { useAuth } from "@/contexts/AuthContext";
-import { createAssignment, updateAssignment } from "@/lib/queries/assignments";
+import { createAssignment, generateAssignmentId, updateAssignment } from "@/lib/queries/assignments";
 import { useClassData } from "@/hooks/swr/useClasses";
 import {
   createContentItem,
@@ -34,6 +34,8 @@ export default function CreateAssignmentPage() {
   const classGroupId = requestedGroup || groups.data?.[0]?.id || null;
   const classLanguage = classQuery.data?.preferred_language ?? "en";
   const classLanguageConfig = classQuery.data?.language_config ?? null;
+  // Keep the URL copied before saving valid across preview, draft and publish.
+  const [assignmentId] = useState(generateAssignmentId);
   // DB id of the draft created by "Save and Preview"; reused so repeat previews
   // update the same draft instead of creating duplicates.
   const [previewAssignmentDbId, setPreviewAssignmentDbId] = useState<
@@ -79,6 +81,7 @@ export default function CreateAssignmentPage() {
 
     const assignment = await createAssignment(
       {
+        assignment_id: assignmentId,
         class_id: classDbId,
         class_group_id: classGroupId,
         ...buildAssignmentFields(data),
@@ -168,6 +171,7 @@ export default function CreateAssignmentPage() {
 
     const assignment = await createAssignment(
       {
+        assignment_id: assignmentId,
         class_id: classDbId,
         class_group_id: classGroupId,
         ...fields,
@@ -203,6 +207,7 @@ export default function CreateAssignmentPage() {
         </div>
         <AssignmentForm
           mode="create"
+          assignmentId={assignmentId}
           classId={classId}
           classDbId={classDbId}
           classLanguageConfig={classLanguageConfig}

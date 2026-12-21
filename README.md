@@ -24,6 +24,8 @@ Paste the key at the hidden prompt. Alternatively set `GOOGLE_GENERATIVE_AI_API_
 
 For ungraded practice, turn off **Generate feedback and scores** under **Evaluation & feedback** in a multimodal activity template. New activities inherit this choice, and teachers can change it per activity. Completed conversations still count toward completion.
 
+To share an activity without requiring sign-in, enable public access in activity settings and confirm. The link appears below the checkbox and copies immediately, even before the first save. Save your changes and publish the activity to activate the link.
+
 Audio goes to Google for processing. Local setup saves transcripts and grades in Supabase. Recording uploads are automatic when Firebase storage is configured, unless explicitly disabled. [Configure recording storage](dev-docs/guides/development-setup.md#optional-recording-storage).
 
 Use separate browser profiles or sign out between roles. All three local accounts start with the same password above.

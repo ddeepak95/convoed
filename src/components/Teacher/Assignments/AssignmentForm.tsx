@@ -27,6 +27,8 @@ import SelectActivityTemplateDialog, {
   type TemplatePickerItem,
 } from "@/components/Teacher/Assignments/SelectActivityTemplateDialog";
 import { MoreOptionsGeneral } from "@/components/Teacher/Assignments/MoreOptionsGeneral";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { copyPublicLink, type PublicActivityState } from "./activitySharing";
 import { SharedContextSection } from "@/components/Teacher/Assignments/SharedContextSection";
 import { AssignmentLanguageSection } from "@/components/Teacher/Assignments/AssignmentLanguageSection";
 import { InteractionSettingDialog } from "@/components/Teacher/Assignments/InteractionSettingDialog";
@@ -205,7 +207,7 @@ interface AssignmentFormProps {
    * the saved assignment config is authoritative.
    */
   classLanguageConfig?: ClassLanguageConfig | null;
-  assignmentId?: string;
+  assignmentId: string;
   authoringAssignmentId?: string | null;
   initialTitle?: string;
   initialQuestions?: Question[];
@@ -304,7 +306,7 @@ export default function AssignmentForm({
   classDbId = null,
   classLanguageConfig = null,
   authoringAssignmentId,
-  assignmentId: _assignmentId,
+  assignmentId,
   initialTitle = "",
   initialQuestions = [
     {
@@ -371,6 +373,18 @@ export default function AssignmentForm({
   const [preferredLanguage, setPreferredLanguage] = useState(initialLanguage);
   const [lockLanguage, setLockLanguage] = useState(initialLockLanguage);
   const [isPublic, setIsPublic] = useState(initialIsPublic);
+  const [confirmPublic, setConfirmPublic] = useState(false);
+  const [publicActivity, setPublicActivity] = useState<PublicActivityState>({
+    id: assignmentId,
+    draft: mode === "create" || initialIsDraft,
+    savedPublic: initialIsPublic,
+  });
+
+  function requestPublicAccess(enabled: boolean) {
+    if (enabled && !isPublic) setConfirmPublic(true);
+    if (!enabled) setIsPublic(false);
+  }
+
   const [activityType, setActivityType] =
     useState<ActivityType>(initialActivityType);
   // Keep the definition displayed in the editor as the baseline for extracting overrides.
@@ -1123,7 +1137,7 @@ export default function AssignmentForm({
     if (s.starScale != null) setStarScale(s.starScale);
     if (s.sharedContext != null) setSharedContext(s.sharedContext);
     if (s.fileInstructions != null) setFileInstructions(s.fileInstructions);
-    if (s.isPublic != null) setIsPublic(s.isPublic);
+    if (s.isPublic != null) requestPublicAccess(s.isPublic);
     if (s.lockLanguage != null) setLockLanguage(s.lockLanguage);
     if (s.showRubric != null) setShowRubric(s.showRubric);
     if (s.showRubricPoints != null) setShowRubricPoints(s.showRubricPoints);
@@ -1162,6 +1176,7 @@ export default function AssignmentForm({
 
     try {
       await onSubmit?.(buildSubmitData(draft));
+      setPublicActivity({ id: assignmentId, draft, savedPublic: isPublic });
 
       if (authoringAssignmentId && newTurns.length) void history.mutate();
       // Navigate based on mode
@@ -1207,6 +1222,11 @@ export default function AssignmentForm({
       );
       if (authoringAssignmentId && newTurns.length) void history.mutate();
       setPreviewAssignment(saved);
+      setPublicActivity({
+        id: saved.assignment_id,
+        draft: saved.status === "draft",
+        savedPublic: saved.is_public,
+      });
       setPreviewOpen(true);
     } catch (err) {
       const message =
@@ -1521,7 +1541,8 @@ export default function AssignmentForm({
               integritySettings={integritySettings}
               setIntegritySettings={setIntegritySettings}
               isPublic={isPublic}
-              setIsPublic={setIsPublic}
+              publicActivity={publicActivity}
+              setIsPublic={requestPublicAccess}
               responderFieldsConfig={responderFieldsConfig}
               setResponderFieldsConfig={setResponderFieldsConfig}
               fileSubmissionEnabled={fileSubmissionEnabled}
@@ -1553,6 +1574,28 @@ export default function AssignmentForm({
           />
         )}
       </form>
+
+      <Dialog open={confirmPublic} onOpenChange={setConfirmPublic}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Enable public access?</DialogTitle>
+            <DialogDescription>
+              Once saved and published, anyone with the link can view and complete this activity without signing in.
+              The public link will be copied to your clipboard now.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmPublic(false)}>Cancel</Button>
+            <Button type="button" onClick={() => {
+              setConfirmPublic(false);
+              setIsPublic(true);
+              void copyPublicLink(publicActivity);
+            }}>
+              Enable and copy link
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Preview overlay â€” renders the student experience over the builder. */}
       {previewOpen && previewAssignment && user && (
