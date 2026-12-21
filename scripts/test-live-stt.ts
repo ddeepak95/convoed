@@ -104,7 +104,8 @@ for (const entry of models) test(entry.label + " streams once and finalizes on S
       connections++;
       assert.ok(options.headers);
       assert.ok(!url.href.includes("test"));
-      if (model === "ink-preview") assert.deepEqual(url.searchParams.getAll("language_hint"), ["hi", "en"]);
+      if (provider === "sarvam") assert.equal(url.searchParams.get("language_code"), "hi-IN");
+      if (model === "ink-preview") assert.deepEqual(url.searchParams.getAll("language_hint"), ["hi"]);
       if (model === "ink-2") assert.ok(!url.searchParams.has("language_hint") && !url.searchParams.has("language"));
       if (model === "ink-whisper") assert.equal(url.searchParams.get("language"), "hi");
       return new WebSocket(providerUrl);
@@ -127,7 +128,7 @@ for (const entry of models) test(entry.label + " streams once and finalizes on S
   });
   await once(client, "open");
   client.send(JSON.stringify({ modelId: entry.id, submissionId: "sub", attemptId: crypto.randomUUID(),
-    sessionId: crypto.randomUUID(), language: "hi", supportLanguage: "en-IN" }));
+    sessionId: crypto.randomUUID(), language: "hi" }));
   await received.promise;
   if (model !== "saaras:v3") { await draft.promise; assert.equal(drafts[0], "draft"); }
   assert.equal(finishes, 0);

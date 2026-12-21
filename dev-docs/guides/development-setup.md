@@ -41,7 +41,7 @@ In AI settings choose a **Live** speech recognition model for activities that tr
 
 Run `npm run dev` and use localhost. The development route opens a single-use WebSocket listener on a random loopback port. Production uses the [Vercel WebSocket upgrade API](https://vercel.com/docs/functions/websockets) at `/api/multimodal/transcribe/stream`. No separate relay deployment or new credentials are required. The relay closes after 285 seconds to leave time for cleanup within the 300-second function limit.
 
-Allow microphone access. Live transcription runs in the background while you speak. The final transcript appears after Send or at the end of a hands-free turn. If a connection fails, Retry replays the recording from memory at normal speed and can incur another charge. Changing the configured model requires a new recording. See [language support](language-support.md#speech-recognition).
+Allow microphone access. Live transcription runs in the background while you speak. The final transcript appears after Send or at the end of a hands-free turn. If a connection fails, Retry replays the recording from memory at normal speed and can incur another charge. Changing the configured model requires a new recording.
 
 The browser also opens `/api/multimodal/turn` during recording to prepare the tutor. Native Gemini Live receives audio while the microphone is active. Send ends the input and allows a reply. Providers can charge for audio already processed. File-only models receive the recording on Send.
 

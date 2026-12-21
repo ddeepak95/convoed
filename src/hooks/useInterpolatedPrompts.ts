@@ -23,11 +23,6 @@ interface UseInterpolatedPromptsArgs {
   fileSubmissionsContent?: string;
   assessmentMode?: InteractionType;
   activityType?: ActivityType;
-  /**
-   * Learner's support language (locale code). Used as the evaluation feedback
-   * language for activity types that request it (e.g. Speaking Practice).
-   */
-  supportLanguage?: string;
   title?: string;
   studentInstructions?: string;
   totalQuestions?: number;
@@ -60,7 +55,6 @@ export function useInterpolatedPrompts({
   fileSubmissionsContent,
   assessmentMode = "voice",
   activityType = "learning",
-  supportLanguage,
   title,
   studentInstructions,
   totalQuestions,
@@ -91,7 +85,6 @@ export function useInterpolatedPrompts({
       language,
       attemptNumber,
       fileSubmissionsContent,
-      supportLanguage,
     );
 
     let sp = result?.system_prompt ?? "";
@@ -109,7 +102,6 @@ export function useInterpolatedPrompts({
     attemptNumber,
     fileSubmissionsContent,
     assessmentMode,
-    supportLanguage,
   ]);
 
   const buildEvaluationPrompt = useCallback(
@@ -124,7 +116,6 @@ export function useInterpolatedPrompts({
         question.order,
         answerText,
         fileSubmissionsContent,
-        supportLanguage,
       );
       return interpolatePrompt(evaluationPromptTemplate, evalContext);
     },
@@ -135,7 +126,6 @@ export function useInterpolatedPrompts({
       language,
       attemptNumber,
       fileSubmissionsContent,
-      supportLanguage,
     ],
   );
 

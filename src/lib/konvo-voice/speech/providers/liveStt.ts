@@ -11,17 +11,15 @@ export interface LiveProvider extends LiveSttInput {
   progress: LiveSttProgress;
 }
 
-function connection({ provider, key, model, language, supportLanguage }: LiveProvider): { url: URL; headers: Record<string, string> } {
+function connection({ provider, key, model, language }: LiveProvider): { url: URL; headers: Record<string, string> } {
   const base = toProviderLanguageCode(language);
-  const hints = [...new Set([language, supportLanguage].filter(Boolean).map(tag =>
-    tag === "od" ? "or" : toProviderLanguageCode(tag!)))];
   switch (provider) {
     case "cartesia": {
       const url = new URL("wss://api.cartesia.ai/stt/websocket");
       url.search = new URLSearchParams({ model, cartesia_version: "2026-08-14",
         encoding: "pcm_s16le", sample_rate: "16000" }).toString();
       if (model === "ink-whisper") url.searchParams.set("language", base);
-      if (model === "ink-preview") for (const hint of hints) url.searchParams.append("language_hint", hint);
+      if (model === "ink-preview") url.searchParams.set("language_hint", language === "od" ? "or" : base);
       return { url, headers: { "X-API-Key": key } };
     }
     case "google":
@@ -41,7 +39,7 @@ function connection({ provider, key, model, language, supportLanguage }: LivePro
       const code = toSarvamLanguageCode(language);
       url.search = new URLSearchParams({ model, mode: "transcribe", sample_rate: "16000",
         ...(legacy ? { language_code: code, input_audio_codec: "pcm_s16le", flush_signal: "true" }
-          : { language_code: supportLanguage ? "auto" : code.replace("od-IN", "or-IN"), endpointing: "manual" }),
+          : { language_code: code.replace("od-IN", "or-IN"), endpointing: "manual" }),
       }).toString();
       return { url, headers: { "api-subscription-key": key } };
     }

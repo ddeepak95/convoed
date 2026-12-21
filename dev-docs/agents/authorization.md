@@ -8,6 +8,7 @@ Use this guide for class UI, routes, data access and permission checks.
 - Keep ownership, roster membership and effective access separate. Never auto-enroll an admin, change the owner or populate their personal teacher dashboard with every class. Attribute writes to the signed-in user.
 - Owners and co-owners have full class control. Class admins can configure settings and manage the student roster. Co-teachers can teach without full management privileges.
 - Institution administrators have specific management permissions. Institution administration alone does not grant general teaching or grading access.
+- Class Settings shows Groups and rows marked `classOverrideAdminOnly` only to institution admins and platform super admins. This visibility rule does not change write permissions.
 
 ## Implementation
 

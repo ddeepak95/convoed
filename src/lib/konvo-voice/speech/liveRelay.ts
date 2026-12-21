@@ -5,7 +5,6 @@ import { liveSampleRate, type LiveSttInput, type LiveTranscript } from "./liveTy
 const startSchema = z.object({
   modelId: z.string().max(100),
   language: z.string().min(1).max(32),
-  supportLanguage: z.string().max(32).optional(),
   submissionId: z.string().min(1).max(100),
   sessionId: z.uuid(),
   attemptId: z.uuid(),
@@ -48,7 +47,7 @@ export function attachRelay(socket: WebSocket, run: Run) {
         openedAt = Date.now();
         rate = liveSampleRate(start.modelId);
         void run(start, {
-          language: start.language, supportLanguage: start.supportLanguage, signal: controller.signal,
+          language: start.language, signal: controller.signal,
           ready(session) {
             clearTimeout(timeout);
             stream = session;

@@ -14,29 +14,15 @@ export interface EndConversationConfig {
   customInstruction?: string;
 }
 
-export interface LanguageSupportConfig {
-  /** Whether the learner can request explanations in a support language. */
-  enabled?: boolean;
-  /**
-   * Teacher's default support language (locale code, e.g. "hi"). Used as the
-   * initial selection on the learner side.
-   */
-  defaultLanguage?: string;
-  /** When true, the learner cannot change the support language. */
-  locked?: boolean;
-}
-
 export interface MultimodalActionsConfig {
   /** Action kinds the teacher enabled for this activity. */
   availableActions?: ActionKind[];
   endConversation?: EndConversationConfig;
-  languageSupport?: LanguageSupportConfig;
 }
 
 /**
  * How the learner and tutor exchange audio for this activity — separate from
- * MultimodalActionsConfig, which governs mid-conversation capabilities (MCQ,
- * language support). See dev-docs/plans/multimodal-interaction-config-plan.md.
+ * MultimodalActionsConfig, which governs mid-conversation capabilities such as MCQs.
  */
 export interface MultimodalInteractionConfig {
   realtimeConversation?: boolean;

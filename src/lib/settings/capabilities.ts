@@ -19,7 +19,7 @@
  * so super admins can fully lock a setting at the institution level without
  * leaving a back door for class-level overrides.
  */
-import type { AnySettingDefinition } from "./registry";
+import { listSettings, type AnySettingDefinition, type SettingScope } from "./registry";
 import type { InstitutionLocks } from "./resolve";
 
 export type ViewerRole =
@@ -30,6 +30,16 @@ export type ViewerRole =
   | "class_teacher_admin"
   | "class_co_teacher"
   | "viewer";
+
+export function canViewAdminClassSettings(role: ViewerRole): boolean {
+  return role === "super_admin" || role === "institution_admin";
+}
+
+export function listVisibleSettings(scope: SettingScope, role: ViewerRole) {
+  const definitions = listSettings(scope);
+  if (scope !== "class" || canViewAdminClassSettings(role)) return definitions;
+  return definitions.filter((definition) => !definition.classOverrideAdminOnly);
+}
 
 export interface SettingCapabilities {
   /** Can the viewer edit the institution-scope `value`? */

@@ -47,16 +47,6 @@ export function SuggestedResponseCard({
           <p className="text-sm font-medium text-foreground leading-snug">
             {payload.responseText}
           </p>
-          {payload.transliteration ? (
-            <p className="text-xs text-muted-foreground">
-              {payload.transliteration}
-            </p>
-          ) : null}
-          {payload.translation ? (
-            <p className="text-xs text-muted-foreground italic">
-              {payload.translation}
-            </p>
-          ) : null}
           {audioError ? (
             <p className="text-xs text-destructive">Could not load audio.</p>
           ) : null}

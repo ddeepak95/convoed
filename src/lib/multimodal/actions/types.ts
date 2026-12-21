@@ -21,10 +21,6 @@ export interface SuggestedResponseActionPayload {
   kind: "suggested_response";
   /** Sample response in the primary language, native script. */
   responseText: string;
-  /** Romanized transliteration, if applicable. */
-  transliteration?: string;
-  /** Translation in the support language, if one is configured. */
-  translation?: string;
 }
 
 export interface DisplayContentActionPayload {

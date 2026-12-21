@@ -151,7 +151,7 @@ export const ACTION_REGISTRY: Partial<Record<ActionKind, ActionDefinition>> = {
     kind: "suggested_response",
     label: "Suggested responses",
     description:
-      "Show the learner a sample response they can say, with audio and translation.",
+      "Show the learner a sample response they can say, with audio.",
     implemented: true,
     requiredTasks: ["text_generation"],
     appFunctionKey: "text.suggested_response_generation",
@@ -166,7 +166,7 @@ export const ACTION_REGISTRY: Partial<Record<ActionKind, ActionDefinition>> = {
       noSpeech: true,
       bulbForActivityTypes: ["speaking_practice"],
       bulbTooltip:
-        "Get a suggested response — see a sample phrase you could say, with audio and translation",
+        "Get a suggested response — see a sample phrase you could say, with audio",
     },
   },
   mcq: {

@@ -5,38 +5,24 @@ import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Label } from "@/components/ui/label";
 import { SettingsCard } from "@/components/ui/settings-card";
 import { LanguageSelect } from "@/components/Shared/LanguageSelect";
-import { MultimodalLanguageSupportEditor } from "@/components/Teacher/Assignments/MultimodalLanguageSupportEditor";
 import type { ActivityTypeKind } from "@/lib/activityTypes/types";
-import type { BotPromptConfig } from "@/types/assignment";
 
 interface AssignmentLanguageSectionProps {
   preferredLanguage: string;
   setPreferredLanguage: (lang: string) => void;
   lockLanguage: boolean;
   setLockLanguage: (lock: boolean) => void;
-  botPromptConfig: BotPromptConfig;
-  setBotPromptConfig: (config: BotPromptConfig) => void;
-  supportedLocales?: string[];
   loading: boolean;
   /** View-mode display: dropdowns skip the dimmed/disabled look (still non-interactive). */
   readOnly?: boolean;
   activityType?: ActivityTypeKind;
 }
 
-/**
- * Top-level language configuration for an assignment: primary language (+ lock)
- * and support language. Shown for every interaction type — the support language
- * feeds the {{support_language}} prompt variable, and learners can use it in
- * multimodal mode to ask the tutor to re-explain.
- */
 export function AssignmentLanguageSection({
   preferredLanguage,
   setPreferredLanguage,
   lockLanguage,
   setLockLanguage,
-  botPromptConfig,
-  setBotPromptConfig,
-  supportedLocales,
   loading,
   readOnly = false,
   activityType,
@@ -90,17 +76,6 @@ export function AssignmentLanguageSection({
             <InfoTooltip text={lockTooltip} />
           </div>
         </div>
-      </SettingsCard>
-
-      {/* Support Language */}
-      <SettingsCard className="space-y-3">
-        <MultimodalLanguageSupportEditor
-          config={botPromptConfig}
-          onChange={setBotPromptConfig}
-          supportedLocales={supportedLocales}
-          disabled={loading}
-          readOnly={readOnly}
-        />
       </SettingsCard>
     </div>
   );

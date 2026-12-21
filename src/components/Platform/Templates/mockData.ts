@@ -46,7 +46,6 @@ function toMockDefinition(def: ActivityTypeDefinition): TemplateDefinition {
       ...emptyActionGuidance(),
       ...def.actionGuidance,
     },
-    languageSupportDirective: def.languageSupportDirective ?? "",
     endConditionInstruction: def.endConditionInstruction,
     evaluationPrompt: def.evaluationPrompt,
     evaluationSystemPersona: def.evaluationSystemPersona,
@@ -62,8 +61,6 @@ function toMockDefinition(def: ActivityTypeDefinition): TemplateDefinition {
       },
       multimodal: {
         feedbackEnabled: def.defaults?.multimodal?.feedbackEnabled ?? true,
-        languageSupportEnabled:
-          def.defaults?.multimodal?.languageSupportEnabled ?? false,
         availableActions: def.defaults?.multimodal?.availableActions ?? [],
         interactionConfig: {
           realtimeConversation: def.defaults?.multimodal?.interactionConfig?.realtimeConversation ?? false,
@@ -153,7 +150,6 @@ export function emptyDefinition(): TemplateDefinition {
     systemPrompt: "",
     conversationStart: { first_question: "", subsequent_questions: "" },
     actionGuidance: emptyActionGuidance(),
-    languageSupportDirective: "",
     endConditionInstruction: "",
     evaluationPrompt: "",
     evaluationSystemPersona: "",
@@ -165,7 +161,6 @@ export function emptyDefinition(): TemplateDefinition {
       fileSubmission: { required: false },
       multimodal: {
         feedbackEnabled: true,
-        languageSupportEnabled: false,
         availableActions: [],
         interactionConfig: {
           input: { modes: ["audio"], audioDelivery: "transcribe" },

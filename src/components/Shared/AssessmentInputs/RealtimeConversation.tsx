@@ -27,7 +27,6 @@ interface Props {
   sessionId: string;
   submissionId: string;
   language: string;
-  supportLanguage?: string;
   fileSubmissionsContent?: string;
   textEnabled: boolean;
   allowCopyPaste?: boolean;
@@ -145,7 +144,6 @@ export function RealtimeConversation(props: Props) {
           sessionId: props.sessionId,
           submissionId: props.submissionId,
           language: props.language,
-          supportLanguage: props.supportLanguage,
           fileSubmissionsContent: props.fileSubmissionsContent,
         },
         controller.signal,

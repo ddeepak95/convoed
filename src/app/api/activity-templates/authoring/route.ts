@@ -19,7 +19,6 @@ import { listImplementedActions } from "@/lib/multimodal/actions/registry";
 import {
   PROMPT_VARS,
   EVAL_VARS,
-  LANGUAGE_SUPPORT_VARS,
 } from "@/components/Platform/Templates/templatePromptFields";
 
 const requestSchema = z.object({
@@ -100,7 +99,7 @@ export async function POST(request: Request) {
                   ? "Default availableActions to [] for new templates, including ordinary tutoring and speaking practice."
                   : "Return null for availableActions to preserve current selections unless the request requires a change. When changing actions, return the complete updated list, including any unaffected selections. Use [] to disable all optional actions.",
                 "Enable an implemented multimodal action only if the author explicitly requests it or the activity cannot work without it. For example, an interactive multiple-choice card quiz needs mcq alone. Being potentially useful is insufficient. Only write actionGuidance for enabled actions.",
-                "For a new template or a broad change, adapt the tutor system prompt, both greetings, ending condition, evaluator persona and grading prompt, feedback focus areas, language support, and relevant implemented action guidance. Align the preview with the learning goal, student level, and feedback criteria. Retain the runtime variables for the question, rubric, learner answer, language and relevant optional assignment details. Use the supplied field-specific placeholders and balanced {{#if variable}}...{{/if}} blocks.",
+                "For a new template or a broad change, adapt the tutor system prompt, both greetings, ending condition, evaluator persona and grading prompt, feedback focus areas, and relevant implemented action guidance. Align the preview with the learning goal, student level, and feedback criteria. Retain the runtime variables for the question, rubric, learner answer, language and relevant optional assignment details. Use the supplied field-specific placeholders and balanced {{#if variable}}...{{/if}} blocks.",
                 "When defaults.interactionType is multimodal and defaults.multimodal.feedbackEnabled is false, leave the evaluator persona, evaluation prompt and feedback focus unchanged.",
                 form.definition.defaults.fileSubmission?.required
                   ? "Use generation.dynamicGenerationGuidance for instructions about generating questions from learner uploads."
@@ -130,7 +129,6 @@ export async function POST(request: Request) {
                 variables: {
                   systemAndGreetings: PROMPT_VARS,
                   evaluationPrompt: EVAL_VARS,
-                  languageSupportDirective: LANGUAGE_SUPPORT_VARS,
                 },
                 history,
                 prompt,

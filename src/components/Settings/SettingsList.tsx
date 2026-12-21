@@ -1,11 +1,8 @@
 "use client";
 
-import {
-  listSettings,
-  type SettingScope,
-} from "@/lib/settings/registry";
+import type { SettingScope } from "@/lib/settings/registry";
 import type { EffectiveSettings } from "@/lib/settings/resolve";
-import type { ViewerRole } from "@/lib/settings/capabilities";
+import { listVisibleSettings, type ViewerRole } from "@/lib/settings/capabilities";
 
 import SettingRow from "./SettingRow";
 
@@ -33,7 +30,7 @@ export default function SettingsList({
   classDbId,
   classShortId,
 }: SettingsListProps) {
-  const definitions = listSettings(scope);
+  const definitions = listVisibleSettings(scope, viewerRole);
   const byCategory = new Map<string, typeof definitions>();
   for (const def of definitions) {
     const bucket = byCategory.get(def.category) ?? [];

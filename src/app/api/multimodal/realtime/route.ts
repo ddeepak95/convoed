@@ -76,7 +76,6 @@ const requestSchema = z.object({
   sessionId: z.uuid(),
   submissionId: z.string().min(1).max(100),
   language: z.string().min(1).max(32),
-  supportLanguage: z.string().max(32).optional(),
   fileSubmissionsContent: z.string().max(500000).optional(),
 });
 
@@ -262,16 +261,12 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ ok: true });
         }
         const config = assignment.bot_prompt_config;
-        const support = config?.multimodal_actions?.languageSupport?.enabled
-          ? args.data.supportLanguage
-          : undefined;
         const prompt = interpolatePromptsForRuntime(
           assignment,
           question,
           language,
           context.attemptNumber,
           args.data.fileSubmissionsContent,
-          support,
         );
         if (!prompt)
           return NextResponse.json(
@@ -311,9 +306,6 @@ export async function POST(request: NextRequest) {
             activityDefinitionSnapshot: assignment.activity_definition_snapshot,
             endConversation: config?.multimodal_actions?.endConversation,
             primaryLanguageLabel: getLocaleLabel(language),
-            languageHelpAvailable: support
-              ? { languageLabel: getLocaleLabel(support) }
-              : undefined,
           }).system +
           (docs
             ? "\nUse lookup_document before answering questions about the assigned document."
@@ -465,7 +457,6 @@ export async function POST(request: NextRequest) {
           learnerPrompt,
           recentMessages: history.slice(-6),
           languageLabel: getLocaleLabel(language),
-          supportLanguageLabel: support ? getLocaleLabel(support) : undefined,
         });
         return NextResponse.json({ events });
       },

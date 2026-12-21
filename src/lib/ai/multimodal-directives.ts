@@ -62,38 +62,6 @@ export function buildEndConversationDirective(input: {
   return guidance ? `**\n${base} Condition for ending the conversation: ${guidance}` : base;
 }
 
-/** Default "language support available" directive text, with a {{support_language}} placeholder. */
-const DEFAULT_LANGUAGE_SUPPORT_DIRECTIVE =
-  "LANGUAGE SUPPORT: {{support_language}} help is available. If the learner asks for it or " +
-  "speaks in {{support_language}}, reply that one turn in {{support_language}} (technical " +
-  "terms unchanged); otherwise always use {{language}}.";
-
-/**
- * Language-support guidance. Returns null when no support language is configured.
- * The single always-on directive lets the model reply inline in the support
- * language when the learner asks — TTS always renders in the primary voice, so
- * no separate turn or voice switch is needed. An activity type may fully
- * replace this text via `languageSupportDirective` (e.g. Speaking Practice
- * stays in character instead of translating). Supports both {{support_language}}
- * and {{language}} placeholders (the primary conversation language).
- */
-export function buildLanguageSupportDirective(input: {
-  languageHelpAvailable?: { languageLabel: string };
-  /** Primary conversation language label, substituted for {{language}}. */
-  primaryLanguageLabel?: string;
-  /** Resolved definition's own override, if any — already snapshot/registry-resolved by the caller. */
-  languageSupportDirective?: string;
-}): string | null {
-  if (!input.languageHelpAvailable) return null;
-
-  const label = input.languageHelpAvailable.languageLabel;
-  const template = input.languageSupportDirective || DEFAULT_LANGUAGE_SUPPORT_DIRECTIVE;
-
-  return template
-    .replaceAll("{{support_language}}", label)
-    .replaceAll("{{language}}", input.primaryLanguageLabel ?? "{{language}}");
-}
-
 /**
  * Per-action instructions: each enabled+implemented action's own *mechanics*
  * (schema fields, always-on for any type — `buildDirective()`) immediately
@@ -127,19 +95,13 @@ function buildActionsAndGuidanceDirective(
 }
 
 /**
- * Directives appended to the system prompt: speech format, safety, actions,
- * ending, and language support. Composes the directive units above.
+ * Directives appended to the system prompt: speech format, safety, actions
+ * and ending. Composes the directive units above.
  */
 export function buildMultimodalDirectives(input: {
   nativeAudio?: boolean;
   endInstruction?: string;
   availableActions: ActionKind[];
-  /**
-   * A support language is configured for this learner. Lets the model reply
-   * inline in `languageLabel` when the learner asks for help.
-   */
-  languageHelpAvailable?: { languageLabel: string };
-  /** Primary conversation language label, for the language-support directive's {{language}} placeholder. */
   primaryLanguageLabel?: string;
   /** Activity type — may contribute an extra directive (e.g. speaking practice). */
   activityType?: ActivityTypeKind;
@@ -166,7 +128,6 @@ export function buildMultimodalDirectives(input: {
       `Speak directly to the learner in ${input.primaryLanguageLabel ?? "the conversation language"}. Keep replies concise and conversational.`,
       SAFETY_DIRECTIVE,
       ...actionGuidance,
-      buildLanguageSupportDirective({ ...input, languageSupportDirective: resolvedDefinition?.languageSupportDirective }),
       "When the activity is complete, speak a warm closing message and call end_conversation.",
       resolvedDefinition?.endConditionInstruction,
       input.endInstruction,
@@ -185,13 +146,6 @@ export function buildMultimodalDirectives(input: {
     ),
     "**",
   ];
-
-  const languageDirective = buildLanguageSupportDirective({
-    languageHelpAvailable: input.languageHelpAvailable,
-    primaryLanguageLabel: input.primaryLanguageLabel,
-    languageSupportDirective: resolvedDefinition?.languageSupportDirective,
-  });
-  if (languageDirective) lines.push(languageDirective);
 
   if (input.transcriptResolution?.kind === "direct_audio") {
     lines.push(

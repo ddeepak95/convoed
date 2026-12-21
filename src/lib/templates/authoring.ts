@@ -30,7 +30,6 @@ const edits = z
     evaluationPrompt: text,
     evaluationSystemPersona: text,
     endConditionInstruction: text,
-    languageSupportDirective: text,
     actionGuidance: z.array(
       z.object({ action: actionKindSchema, guidance: text }),
     ),
@@ -50,7 +49,6 @@ const editableTextFields = [
   "evaluationPrompt",
   "evaluationSystemPersona",
   "endConditionInstruction",
-  "languageSupportDirective",
   ...Object.keys(fields.conversationStart.shape).map(
     (key) => "conversationStart." + key,
   ),

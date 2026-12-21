@@ -62,13 +62,12 @@ export interface ActivityTypeDefaults {
   interactionType?: ActivityInteractionType;
   /**
    * Multimodal-only preselection merged into bot_prompt_config.multimodal_actions
-   * (languageSupportEnabled/availableActions) and bot_prompt_config.multimodal_interaction
+   * (availableActions) and bot_prompt_config.multimodal_interaction
    * (interactionConfig).
    */
   multimodal?: {
     /** Seeds the assignment grading flag independently of the bot configuration. */
     feedbackEnabled?: boolean;
-    languageSupportEnabled?: boolean;
     availableActions?: ActionKind[];
     /**
      * Mirrors MultimodalInteractionConfig's own input/output shape (see
@@ -150,18 +149,6 @@ export interface ActivityTypeDefinition {
    * an action's key when the type has nothing specific to add for it.
    */
   actionGuidance?: Partial<Record<ActionKind, string>>;
-  /**
-   * Overrides the default "language support available" directive text (the
-   * single, always-on instruction added whenever a support language is
-   * configured, telling the model to reply inline in the support language when
-   * the learner asks for help). May contain a {{support_language}} placeholder,
-   * substituted with the resolved language label. When unset, the generic
-   * default directive is used. Full replacement, not additive — set this when a
-   * type needs different behavior than "translate this one turn" (e.g. Speaking
-   * Practice stays in character and continues the role-play in the support
-   * language).
-   */
-  languageSupportDirective?: string;
   /**
    * Guidance on *when* to end the conversation, specific to this activity
    * type. Layers onto the fixed base end-condition rule under a single "When

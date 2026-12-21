@@ -2,6 +2,14 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 — Class settings visibility
+
+- Limited [Groups and four inherited settings](../plans/2026-12-21-class-settings-visibility.md) to institution and platform admins in Class Settings. Write permissions are unchanged. Role tests cover both child override states. Visual checks remain with the developer.
+
+## 2026-12-21 - Secondary-language help removed
+
+- Removed [secondary-language assistance](../plans/2026-12-21-remove-language-support.md) from authoring, conversations and feedback. Existing settings are ignored and cleaned on save. Regression tests cover old templates, primary-language speech and feedback. Visual checks remain with the developer.
+
 ## 2026-12-21 — Public activity links
 
 - Added [public access confirmation and inline sharing](../plans/2026-12-21-activity-public-link.md). New activities generate their public ID before saving so the link appears and copies immediately. Browser confirmation, clipboard permissions and native sharing remain for developer review.

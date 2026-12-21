@@ -23,20 +23,11 @@ export interface ProgressViewConfig {
 
 /**
  * Class-level language defaults that seed new assignments. The primary language
- * default itself is `Class.preferred_language`; this config carries the locks and
- * the support-language defaults. "Locked" prevents students from changing the
- * value during an activity (it still seeds the assignment, where the teacher can
- * override per assignment).
+ * default itself is `Class.preferred_language`; this config carries its default lock.
  */
 export interface ClassLanguageConfig {
   /** Lock the primary language for students (seeds assignment `lock_language`). */
   lockPrimaryLanguage?: boolean;
-  /** Pre-enable language support on new assignments. */
-  supportLanguageEnabled?: boolean;
-  /** Default support language pre-selected for learners (locale code). */
-  defaultSupportLanguage?: string;
-  /** Lock the support language for students. */
-  lockSupportLanguage?: boolean;
 }
 
 export interface Class {

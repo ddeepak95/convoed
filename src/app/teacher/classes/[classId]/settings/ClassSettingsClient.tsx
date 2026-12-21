@@ -27,7 +27,7 @@ import DangerZoneSection from "@/components/Teacher/Classes/Settings/DangerZoneS
 import AiConfigMisconfigBanner from "@/components/Settings/AiConfig/AiConfigMisconfigBanner";
 import ClassAiManagementTab from "@/components/Settings/ClassAiManagementTab";
 import ClassInheritedSettingsSection from "@/components/Settings/ClassInheritedSettingsSection";
-import { canViewClassOverrideSections } from "@/lib/settings/capabilities";
+import { canViewAdminClassSettings, canViewClassOverrideSections } from "@/lib/settings/capabilities";
 import UsageOverview from "@/components/Platform/Usage/UsageOverview";
 import type { AiSpendMode } from "@/components/Settings/AiConfig/AiAccessAndLimitCard";
 import type { UsageBreakdownRow, WalletFundingEntry } from "@/lib/queries/aiUsage";
@@ -250,11 +250,13 @@ export default function ClassSettingsClient({
                   canManageRoster={sectionMayEdit}
                 />
 
-                <GroupSettingsSection
-                  classData={initialClassData}
-                  isOwner={sectionMayEdit}
-                  onUpdated={handleUpdated}
-                />
+                {canViewAdminClassSettings(viewerRole) && (
+                  <GroupSettingsSection
+                    classData={initialClassData}
+                    isOwner={sectionMayEdit}
+                    onUpdated={handleUpdated}
+                  />
+                )}
 
                 <ProfileFieldsSection
                   classData={initialClassData}

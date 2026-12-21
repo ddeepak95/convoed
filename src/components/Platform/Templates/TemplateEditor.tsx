@@ -73,7 +73,7 @@ import {
   type ValidationIssue,
 } from "./validateTemplate";
 
-import { PROMPT_VARS, GREETING_VARS, EVAL_VARS, LANGUAGE_SUPPORT_VARS, buildValidatableFields } from "./templatePromptFields";
+import { PROMPT_VARS, GREETING_VARS, EVAL_VARS, buildValidatableFields } from "./templatePromptFields";
 import {
   dynamicQuestionField, PRIMARY_LABEL_FIELDS,
   ADVANCED_LABEL_FIELDS, type AdvancedLabelKey,
@@ -578,55 +578,9 @@ export function TemplateEditor({
             </div>
           </Subsection>
 
-          <Subsection title="Language support" divider={false}>
-            <div className="rounded-md border bg-muted/30 p-3">
-              <div className="flex items-center justify-between gap-4">
-                <div className="space-y-0.5">
-                  <Label htmlFor="template-language-support" className="text-sm">
-                    Enable language support by default
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Learners can choose a second language for help during the conversation if the class allows it.
-                  </p>
-                </div>
-                <Switch
-                  id="template-language-support"
-                  checked={def.defaults.multimodal.languageSupportEnabled}
-                  disabled={readOnly}
-                  className={readOnlyControl}
-                  onCheckedChange={(on) =>
-                    patchDef({
-                      defaults: {
-                        ...def.defaults,
-                        multimodal: {
-                          ...def.defaults.multimodal,
-                          languageSupportEnabled: on,
-                        },
-                      },
-                    })
-                  }
-                />
-              </div>
-              {def.defaults.multimodal.languageSupportEnabled && (
-                <div className="mt-3 border-t pt-3">
-                  <PromptField
-                    label="Language support directive"
-                    hint="Describe how the tutor should help in the support language during the conversation. Greetings and evaluation prompts control language use separately. The tutor automatically uses the language?s native script."
-                    value={def.languageSupportDirective}
-                    onChange={(v) => patchDef({ languageSupportDirective: v })}
-                    rows={4}
-                    vars={LANGUAGE_SUPPORT_VARS}
-                    placeholder="Leave blank to use the system default."
-                    readOnly={readOnly}
-                  />
-                </div>
-              )}
-            </div>
-          </Subsection>
-
           <Subsection
             title="Conversation start greetings"
-            tooltip="What the AI opens with, before the student has answered anything. The system prompt already sets the conversation language, so don't prefix 'speak in {{language}}' here. If a support language is set, any special opening behavior (e.g. deliver the setup in the support language) is defined here — keep it consistent with the Language support directive above."
+            tooltip="What the AI opens with, before the student has answered anything. The system prompt already sets the conversation language, so don't prefix 'speak in {{language}}' here."
           >
             <PromptField
               label="First-question greeting"

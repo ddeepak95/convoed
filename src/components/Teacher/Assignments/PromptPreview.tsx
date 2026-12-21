@@ -61,15 +61,11 @@ interface PromptPreviewProps {
   /**
    * When true (multimodal interactionType), additionally renders the
    * server-appended "[Multimodal turn instructions]" block (actions, end
-   * condition, action guidance, language support) on top of the base
+   * condition, action guidance) on top of the base
    * interpolated system prompt, and renders the Ending tab from the real
    * composed end-conversation directive.
    */
   showMultimodalDirectives?: boolean;
-  /** Overrides the config-derived support-language lookup below. */
-  languageSupportEnabled?: boolean;
-  /** Overrides the config-derived support-language lookup below. */
-  supportLanguageCode?: string;
   /**
    * When provided (alongside `evaluationPrompt`), renders the full evaluation
    * exchange — system message (persona + shared footer) and user message
@@ -110,27 +106,9 @@ export function PromptPreview({
   rightSlot,
   activityDefinitionSnapshot,
   showMultimodalDirectives = false,
-  languageSupportEnabled,
-  supportLanguageCode,
   evaluationSystemPersona,
   feedbackFocusAreas,
 }: PromptPreviewProps) {
-  // Preview the configured support language (when enabled) so {{support_language}}
-  // blocks render as they would for a learner who has it selected. Explicit
-  // `languageSupportEnabled`/`supportLanguageCode` props (callers with no
-  // per-assignment BotPromptConfig, e.g. the template editor) take priority
-  // over reading them off `config`; falls back to a generic sample language
-  // when enabled but no specific code is known.
-  const effectiveLanguageSupportEnabled =
-    languageSupportEnabled ??
-    Boolean(config.multimodal_actions?.languageSupport?.enabled);
-  const previewSupportLanguage =
-    supportLanguageCode ??
-    (config.multimodal_actions?.languageSupport?.enabled
-      ? config.multimodal_actions.languageSupport.defaultLanguage
-      : undefined) ??
-    (effectiveLanguageSupportEnabled ? "es" : undefined);
-
   // Build preview context with sample values
   const previewContext = useMemo(
     (): InterpolationContext =>
@@ -138,9 +116,8 @@ export function PromptPreview({
         assignment,
         question,
         languageCode,
-        effectiveLanguageSupportEnabled ? previewSupportLanguage : undefined,
       ),
-    [assignment, question, languageCode, effectiveLanguageSupportEnabled, previewSupportLanguage]
+    [assignment, question, languageCode]
   );
 
   const multimodalDirectives = useMemo(() => {
@@ -148,10 +125,6 @@ export function PromptPreview({
     return buildMultimodalDirectives({
       availableActions:
         activityDefinitionSnapshot.defaults?.multimodal?.availableActions ?? [],
-      languageHelpAvailable:
-        effectiveLanguageSupportEnabled && previewContext.support_language
-          ? { languageLabel: previewContext.support_language }
-          : undefined,
       primaryLanguageLabel: previewContext.language,
       activityType: "learning",
       activityDefinitionSnapshot,
@@ -159,8 +132,6 @@ export function PromptPreview({
   }, [
     showMultimodalDirectives,
     activityDefinitionSnapshot,
-    effectiveLanguageSupportEnabled,
-    previewContext.support_language,
     previewContext.language,
   ]);
 

@@ -9,7 +9,6 @@ export const PROMPT_VARS = [
   "{{instructions}}",
   "{{context_for_ai}}",
   "{{language}}",
-  "{{support_language}}",
   "{{question_prompt}}",
   "{{rubric}}",
   "{{expected_answer}}",
@@ -18,14 +17,12 @@ export const PROMPT_VARS = [
 
 export const GREETING_VARS = PROMPT_VARS;
 export const EVAL_VARS = [...PROMPT_VARS, "{{answer_text}}"];
-export const LANGUAGE_SUPPORT_VARS = ["{{language}}", "{{support_language}}"];
 
 // Bare (brace-stripped) equivalents of the vars lists above, for the
 // "{{#if variable}}" / "{{variable}}" validator, which checks against bare names.
 const PROMPT_VAR_NAMES = PROMPT_VARS.map(bareVarName);
 const GREETING_VAR_NAMES = PROMPT_VAR_NAMES;
 const EVAL_VAR_NAMES = EVAL_VARS.map(bareVarName);
-const LANGUAGE_SUPPORT_VAR_NAMES = LANGUAGE_SUPPORT_VARS.map(bareVarName);
 
 /** Every prompt-ish field, paired with its recognized variables, for the Validate button. */
 export function buildValidatableFields(
@@ -44,12 +41,6 @@ export function buildValidatableFields(
       label: `${action.label} guidance`,
       value: def.actionGuidance[action.kind] ?? "",
     })),
-    ...(def.defaults.multimodal.languageSupportEnabled ? [{
-      id: "languageSupportDirective",
-      label: "Language support directive",
-      value: def.languageSupportDirective,
-      knownVars: LANGUAGE_SUPPORT_VAR_NAMES,
-    }] : []),
     {
       id: "conversationStart.first_question",
       label: "First-question greeting",

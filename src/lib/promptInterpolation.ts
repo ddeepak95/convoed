@@ -12,8 +12,6 @@ import { getLocaleLabel } from "@/lib/locales";
  */
 export interface InterpolationContext {
   language: string;
-  /** Learner's support language name; "" when none is selected/configured. */
-  support_language: string;
   title: string;
   instructions: string;
   question_prompt: string;
@@ -57,7 +55,8 @@ export function interpolatePrompt(
   template: string,
   context: Partial<InterpolationContext>
 ): string {
-  const merged: Partial<InterpolationContext> = { ...context };
+  // Older saved prompts may still reference the retired optional variable.
+  const merged = { ...context, support_language: "" };
   const ac = merged.context_for_ai;
   const sc = merged.shared_context;
   if (
@@ -137,7 +136,6 @@ export function buildPreviewContext(
   assignment: Partial<Assignment>,
   question?: Partial<Question>,
   languageCode?: string,
-  supportLanguageCode?: string
 ): InterpolationContext {
   const lang = languageCode || assignment.preferred_language || "en";
   const additionalContextText =
@@ -148,7 +146,6 @@ export function buildPreviewContext(
 
   return {
     language: getLanguageName(lang),
-    support_language: supportLanguageCode ? getLanguageName(supportLanguageCode) : "",
     title: assignment.title || "[Assignment title]",
     instructions: assignment.student_instructions || "",
     question_prompt: question
@@ -187,12 +184,10 @@ export function buildRuntimeContext(
   questionOrder: number,
   answerText?: string,
   fileSubmissions?: string,
-  supportLanguageCode?: string,
 ): InterpolationContext {
   const additionalContextText = assignment.shared_context || "";
   return {
     language: getLanguageName(languageCode),
-    support_language: supportLanguageCode ? getLanguageName(supportLanguageCode) : "",
     title: assignment.title,
     instructions: assignment.student_instructions || "",
     question_prompt: teacherPromptOrFocus(question),
@@ -241,7 +236,6 @@ export function interpolatePromptsForRuntime(
   languageCode: string,
   attemptNumber: number,
   fileSubmissions?: string,
-  supportLanguageCode?: string,
 ): { system_prompt: string; greeting: string } | null {
   const config = assignment.bot_prompt_config;
 
@@ -257,7 +251,6 @@ export function interpolatePromptsForRuntime(
     question.order,
     undefined,
     fileSubmissions,
-    supportLanguageCode,
   );
 
   // Check for question-specific overrides

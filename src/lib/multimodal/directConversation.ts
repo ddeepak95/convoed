@@ -77,7 +77,6 @@ export function directConversation(
     sessionId: string;
     submissionId: string;
     language: string;
-    supportLanguage?: string;
     fileSubmissionsContent?: string;
   },
   signal: AbortSignal,

@@ -72,17 +72,12 @@ test("multimodal details follow the interaction type and prompts have bounded, m
   assert.ok(html.includes(definition.systemPrompt));
 });
 
-test("language support shows its saved directive or default only when enabled", () => {
+test("legacy language assistance is hidden", () => {
   const definition = legacyDefinition();
   const body = () => render(h(TemplateConfiguration, { definition }));
-  definition.languageSupportDirective = "Keep the learner in character";
-  const disabled = body();
-  assert.match(disabled, />Language support<\/dt>[\s\S]*?>Disabled</);
-  assert.doesNotMatch(disabled, /Language support directive|Keep the learner in character|Uses system default/);
-  definition.defaults.multimodal.languageSupportEnabled = true;
-  assert.match(body(), /Language support directive[\s\S]*Keep the learner in character/);
-  definition.languageSupportDirective = "";
-  assert.match(body(), /Language support directive[\s\S]*Uses system default\./);
+  Object.assign(definition, { languageSupportDirective: "Legacy help" });
+  Object.assign(definition.defaults.multimodal, { languageSupportEnabled: true });
+  assert.doesNotMatch(body(), /Language support|Legacy help/i);
 });
 
 test("dynamic question guidance follows required file submission and survives toggles", () => {

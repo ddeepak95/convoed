@@ -1,4 +1,6 @@
 import { templateFeedbackEnabled } from "../src/lib/activityTypes/types";
+import { cleanLegacyBotConfig } from "../src/lib/legacyLanguageSupport";
+import { interpolatePrompt } from "../src/lib/promptInterpolation";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { registryToDefinition } from "../src/lib/activityTypes/templates";
@@ -93,15 +95,29 @@ test("multimodal grading follows the template and preserves hidden fields during
   assert.equal(buildValidatableFields(copy).find(field => field.id === "evaluationPrompt")?.value, editor.evaluationPrompt);
 });
 
-test("language support toggles directive validation without discarding the draft", () => {
-  const editor = toEditorDefinition(definition);
-  editor.languageSupportDirective = "Give a brief hint";
-  for (const enabled of [false, true, false, true]) {
-    editor.defaults.multimodal.languageSupportEnabled = enabled;
-    const field = buildValidatableFields(editor).find(f => f.id === "languageSupportDirective");
-    assert.equal(field?.value, enabled ? editor.languageSupportDirective : undefined);
-    assert.equal(fromEditorDefinition(editor, definition).languageSupportDirective, "Give a brief hint");
-  }
+test("retired settings and prompt variables disappear without changing primary language or actions", () => {
+  const legacy = registryToDefinition("speaking_practice");
+  const prompt = "Speak {{language}}.{{#if support_language}}Use {{support_language}}{{/if}}{{support_language}}";
+  legacy.evaluationPrompt = prompt;
+  legacy.conversationStart.first_question = prompt;
+  Object.assign(legacy, { languageSupportDirective: "Legacy help" });
+  Object.assign(legacy.defaults.multimodal!, { languageSupportEnabled: true });
+  const editor = toEditorDefinition(legacy);
+  const saved = fromEditorDefinition(editor, legacy);
+  assert.equal(saved.evaluationPrompt, "Speak {{language}}.");
+  assert.equal(saved.conversationStart.first_question, saved.evaluationPrompt);
+  assert.doesNotMatch(JSON.stringify(saved), /languageSupport|support_language/);
+  assert.equal(interpolatePrompt(prompt, { language: "Hindi" }), "Speak Hindi.");
+  assert.equal(legacy.evaluationPrompt, prompt);
+
+  const actions = { languageSupport: { enabled: true }, availableActions: [] };
+  const config = cleanLegacyBotConfig({
+    system_prompt: prompt, conversation_start: legacy.conversationStart,
+    multimodal_actions: actions,
+  });
+  assert.deepEqual(config.multimodal_actions, { availableActions: [] });
+  assert.equal(config.system_prompt, saved.evaluationPrompt);
+  assert.equal(actions.languageSupport.enabled, true);
 });
 
 test("hidden legacy guidance survives saves and only active dynamic instructions are editable", () => {

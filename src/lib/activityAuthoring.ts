@@ -1,3 +1,4 @@
+import { cleanLegacyDefinition } from "./legacyLanguageSupport";
 import { z } from "zod";
 import type { Question } from "@/types/assignment";
 import type { TemplateDefinition } from "./activityTypes/templates";
@@ -6,7 +7,7 @@ export function activityAuthoringContext(definition: TemplateDefinition) {
   const {
     defaults, labels, systemPrompt, evaluationSystemPersona, evaluationPrompt,
     defaultFeedbackFocusAreas,
-  } = definition;
+  } = cleanLegacyDefinition(definition);
   return {
     defaults, labels, systemPrompt, evaluationSystemPersona, evaluationPrompt,
     defaultFeedbackFocusAreas,
@@ -51,9 +52,6 @@ const settings = z.strictObject({
     required: z.boolean(), placeholder: z.string().optional(), options: z.array(z.string()).optional(),
   })).nullable(),
   tutor: z.strictObject({
-    supportLanguage: z.string().optional(),
-    supportEnabled: z.boolean().optional(),
-    supportLocked: z.boolean().optional(),
     inputModes: z.array(z.enum(["text","audio"])).min(1).optional(),
     speechMode: z.enum(["automatic","on_demand","none"]).optional(),
   }).nullable(),

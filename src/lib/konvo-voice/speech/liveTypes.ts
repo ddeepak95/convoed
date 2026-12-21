@@ -2,7 +2,6 @@ import type { SpeechUsage } from "./types";
 
 export interface LiveSttInput {
   language: string;
-  supportLanguage?: string;
   signal: AbortSignal;
   ready: (stream: { write(pcm: Buffer): void; finish(): void }) => void;
   draft: (text: string) => void;

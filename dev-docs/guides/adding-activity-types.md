@@ -25,7 +25,7 @@ The **activity-type registry**
 | `QuestionCard.tsx` (editor) | `labels` (Question → Scenario, Rubric → …) |
 | `Shared/QuestionView.tsx` (read-only preview) | `labels` — same relabeling in the assignment-detail / content-tab preview |
 | `api/activity-authoring/route.ts` | Teacher-facing Magic Create uses template prompts, labels and feedback criteria |
-| `multimodal-directives.ts` (server) | `buildMultimodalDirectives`, `buildLanguageSupportDirective` |
+| `multimodal-directives.ts` (server) | `buildMultimodalDirectives` |
 
 Once you add a registry entry, the dropdown, labels, prompts, and directives all
 pick it up — there is nothing else hardcoded per type.
@@ -74,7 +74,7 @@ speaking_practice: {
   label: "Speaking Practice",                 // dropdown label
   systemPrompt: SPEAKING_SYSTEM_PROMPT,       // {{language}}, {{title}}, {{#if instructions}}…, reinterprets {{rubric}} as "aspects to cover"
   conversationStart: { first_question: "…", subsequent_questions: "…" },
-  evaluationPrompt: SPEAKING_EVALUATION,       // {{language}} base + {{#if support_language}} override (see step 4)
+  evaluationPrompt: SPEAKING_EVALUATION,
   evaluationSystemPersona: SPEAKING_EVALUATION_SYSTEM_PERSONA, // LLM system message persona (plain text)
   labels: {                                   // UI overrides; omit a key to keep the default
     question: "Scenario",
@@ -85,10 +85,8 @@ speaking_practice: {
   },
   defaults: {                                 // preselected when the teacher picks this type
     interactionType: "multimodal",            // applied only if the class allows it
-    multimodal: { languageSupportEnabled: true, availableActions: [] },
+    multimodal: { availableActions: [] },
   },
-  buildMultimodalDirective: () => "SPEAKING PRACTICE: …",   // optional server directive
-  buildLanguageSupportDirective: ({ languageLabel }) => "…", // optional override
 },
 ```
 
@@ -99,61 +97,21 @@ speaking_practice: {
 **`defaults`** are applied in `AssignmentForm`'s `handleActivityTypeChange`:
 `interactionType` switches the Interaction Type dropdown (only when the class's
 allowed modes include it); `multimodal` merges into
-`bot_prompt_config.multimodal_actions` (language support toggle + enabled
+`bot_prompt_config.multimodal_actions` (enabled
 actions), which the existing teacher editors render immediately.
 
 > The Supporting Content textbox has been removed from the editor; don't
 > reference it in new types.
 
-### 3. Optional server directives
+### 3. Server directives
 
-Both are optional hooks read by `buildMultimodalDirectives` in
-`multimodal-directives.ts`:
-
-- **`buildMultimodalDirective()`** — an extra system-prompt line appended after
-  the actions + end-conversation directives (e.g. "stay in character, let the
-  student talk"). Return `null`/omit for none.
-- **`buildLanguageSupportDirective({ languageLabel })`** — replaces the default
-  support directive (which tells the model to reply inline in the support
-  language when the learner asks). Speaking practice uses it to *continue the
-  role-play* in the support language instead of translating. Return a string to
-  override, `null` to suppress language help entirely, or omit/`undefined` for
-  the default.
+Use `endConditionInstruction` and `actionGuidance` for activity-specific instructions. Keep the tutor persona in the system prompt.
 
 `activityType` reaches the server because the client
 (`MultimodalInputArea.tsx`) sends it in the `/api/multimodal/turn` body and the
 route threads it through `resolveMultimodalTurnCall`.
 
-### 4. Optional: support language in prompts
-
-There is a single `{{support_language}}` variable — the learner's selected/configured
-support language name, or **empty string** when none. It's available in every prompt
-(system, conversation start, evaluation) and resolves entirely client-side: the
-learner's choice flows from `AssessmentShell.tsx` → `useInterpolatedPrompts`
-(`supportLanguage` prop) → `buildRuntimeContext`/`interpolatePromptsForRuntime`.
-
-Because it's empty when unset, gate any support-specific text with
-`{{#if support_language}}…{{/if}}` so it disappears cleanly when no support language
-is configured.
-
-To write **feedback in the support language** (e.g. speaking practice, where the
-learner is being taught a new language but wants feedback they understand) while
-falling back to the primary language otherwise, keep the base instruction in
-`{{language}}` and add an override block (the interpolation engine has `{{#if}}`
-but no `else`):
-
-```
-IMPORTANT: All feedback text must be written in {{language}}.
-{{#if support_language}}
-LANGUAGE OVERRIDE: The learner had {{support_language}} available as a support language.
-Write ALL feedback in {{support_language}} instead of {{language}}.
-{{/if}}
-```
-
-`SPEAKING_EVALUATION` is the reference. No `/api/evaluate` change — the pre-rendered
-prompt is sent as `custom_evaluation_prompt`.
-
-### 5. Optional dynamic question instructions
+### 4. Optional dynamic question instructions
 
 Use `generation.dynamicGenerationGuidance` for instructions about generating
 questions from learner uploads. The template editor and viewer show this field
@@ -179,7 +137,6 @@ read the registry — no per-type wiring needed.
 - [ ] `activityTypes/types.ts` — add the kind to `ActivityTypeKind`
 - [ ] `activityTypes/<kind>.ts` — create the file with prompt constants + exported `<KIND>_DEFINITION` (`ActivityTypeDefinition` with prompts, labels, defaults, optional `generation` / directives)
 - [ ] `activityTypes/registry.ts` — import `<KIND>_DEFINITION` and add it to `ACTIVITY_TYPE_REGISTRY`
-- [ ] _(if feedback should use the support language)_ `{{language}}` base + `{{#if support_language}}` override in the `evaluationPrompt`
 - [ ] `types/assignment.ts` — widen `activity_type` (persisted text column; no migration). Also widen any other narrow `"learning" | "assessment"` literals (search the codebase).
 - [ ] _(if it should show a friendly name)_ `AssignmentDetailClient.tsx` Pill display label
 - [ ] `npx tsc --noEmit` + `npx eslint` clean
@@ -189,15 +146,12 @@ read the registry — no per-type wiring needed.
 ## Verify
 
 1. **Teacher form**: the new type appears in the Activity Type dropdown; picking
-   it applies its `defaults` (interaction type, language support, actions) and the
+   it applies its `defaults` (interaction type and actions) and the
    Question Cards show its `labels`. Switching back to another type reverts both.
 2. **Preview**: the assignment-detail / content-tab question preview
    (`QuestionView`) shows the same relabeling.
 3. **Runtime** (multimodal): the assembled system prompt contains the type's
-   `systemPrompt` + `buildMultimodalDirectives`; when a support language is configured,
-   the support directive uses its `buildLanguageSupportDirective` when provided.
-4. **Evaluation**: scoring uses the type's `evaluationPrompt`; if it has a
-   `{{#if support_language}}` override and a support language is selected, the
-   feedback is written in that support language (otherwise the primary language).
+   `systemPrompt` + `buildMultimodalDirectives`.
+4. **Evaluation**: scoring uses the type's `evaluationPrompt` and writes feedback in `{{language}}`.
 5. **Persistence**: create → reload edit; `activity_type` round-trips; legacy
    rows still default to `learning`.

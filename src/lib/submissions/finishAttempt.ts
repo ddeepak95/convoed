@@ -53,7 +53,6 @@ interface EvaluateRequestBody {
   language: string;
   shared_context?: string;
   fileSubmissionsContent?: string;
-  supportLanguage?: string;
   expectedAnswer?: string;
   custom_evaluation_prompt?: string;
 }
@@ -307,7 +306,7 @@ export async function finishAttempt(request: NextRequest, mode: "conversation" |
         { ...stored, id: questionId, order: questionOrder, prompt: questionPrompt,
           dynamic_prompt: false, rubric, total_points: maxScore, supporting_content: stored?.supporting_content ?? "",
           expected_answer: effectiveQuestion?.expected_answer ?? body.expectedAnswer },
-        language, attemptNumber, questionOrder, turns ? conversationReference : answerText, body.fileSubmissionsContent, body.supportLanguage,
+        language, attemptNumber, questionOrder, turns ? conversationReference : answerText, body.fileSubmissionsContent,
       );
       customEvaluationPrompt = interpolatePrompt(assignmentConfig.evaluation_prompt, context);
     }
@@ -385,7 +384,7 @@ export async function finishAttempt(request: NextRequest, mode: "conversation" |
     const { validatedRubricScores, overallFeedback, feedbackDoc, totalScore } = assessment;
 
     if (conversation) {
-      feedbackDoc.locale = feedbackLocale(activityType, language, body.supportLanguage);
+      feedbackDoc.locale = feedbackLocale(language);
     }
 
     // --- Persist the attempt (displayable grade) + AI audit row ---

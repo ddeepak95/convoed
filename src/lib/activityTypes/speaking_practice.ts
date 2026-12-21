@@ -66,10 +66,7 @@ For each aspect:
 
 Then compose the feedback output using the same pattern: brief positives, then what went wrong or was weak across the conversation, then clear steps to improve on the next attempt. Reference specific moments from the transcript. Keep a supportive tone; prioritize teaching over judging.
 
-Write all feedback text — per-aspect and overall — in {{language}}.
-{{#if support_language}}
-LANGUAGE OVERRIDE: The learner had {{support_language}} available as a support language. Write ALL feedback (both per-aspect and overall) in {{support_language}} instead of {{language}}.
-{{/if}}`;
+Write all feedback text — per-aspect and overall — in {{language}}.`;
 
 const SPEAKING_EVALUATION_SYSTEM_PERSONA = `You are a supportive speaking coach reviewing a role-play conversation. Your main job is actionable feedback, not strict grading. Score generously when the student made a good-faith attempt. For each rubric item and in overall feedback, name what the speaker did wrong or missed and give a concrete correction (what to say or do next time). Evaluate only from the transcript.`;
 
@@ -93,9 +90,9 @@ export const SPEAKING_PRACTICE_DEFINITION: ActivityTypeDefinition = {
   systemPrompt: SPEAKING_SYSTEM_PROMPT,
   conversationStart: {
     first_question:
-      "Introduce yourself as Konvo and set the scene for this speaking scenario, then ask if the student is ready to begin. {{#if support_language}}Deliver this entire opening in {{support_language}}: explain the scenario and what the student should try to do/cover, and ask if they are ready. Do NOT start the role-play yet — once they confirm, conduct the role-play itself in {{language}}.{{/if}}",
+      "Introduce yourself as Konvo and set the scene for this speaking scenario, then ask if the student is ready to begin.",
     subsequent_questions:
-      "Briefly set the scene for the next speaking scenario, then ask if the student is ready to begin. {{#if support_language}}Deliver this entire opening in {{support_language}}: explain the new scenario and what the student should try to do/cover, and ask if they are ready. Do NOT start the role-play yet — once they confirm, conduct the role-play itself in {{language}}.{{/if}}",
+      "Briefly set the scene for the next speaking scenario, then ask if the student is ready to begin.",
   },
   evaluationPrompt: SPEAKING_EVALUATION,
   evaluationSystemPersona: SPEAKING_EVALUATION_SYSTEM_PERSONA,
@@ -114,7 +111,7 @@ export const SPEAKING_PRACTICE_DEFINITION: ActivityTypeDefinition = {
   ],
   defaults: {
     interactionType: "multimodal",
-    multimodal: { languageSupportEnabled: true, availableActions: [] },
+    multimodal: { availableActions: [] },
     display: { useStarDisplay: true },
   },
   generation: {
@@ -129,11 +126,6 @@ export const SPEAKING_PRACTICE_DEFINITION: ActivityTypeDefinition = {
 - Ground the scenario in the student's submitted files where relevant (e.g. a scenario brief or context document), but the prompt itself must describe a spoken role-play, not a written task.
 - Keep the scenario description in plain prose — avoid Markdown formatting, since this prompt is read aloud to set up the role-play, not displayed on screen.`,
   },
-  languageSupportDirective:
-    "LANGUAGE SUPPORT: {{support_language}} help is available. If the learner explicitly asks " +
-    "for it mid-scenario or speaks in {{support_language}}, stay in character and reply that " +
-    "turn in {{support_language}} (proper nouns and scenario terms stay in {{language}}); " +
-    "never offer unprompted. Otherwise stay in character in {{language}}.",
   endConditionInstruction:
     "the learner has completed the scenario's target aspects through the role-play, or has " +
     "explicitly refused to continue the scenario.",

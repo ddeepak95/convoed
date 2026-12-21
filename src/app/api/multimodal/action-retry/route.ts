@@ -25,7 +25,6 @@ interface ActionRetryRequestBody {
   input: unknown;
   chatMessageId: string;
   language: string;
-  supportLanguage?: string;
 }
 
 /**
@@ -49,7 +48,6 @@ export async function POST(request: NextRequest) {
       actionId,
       chatMessageId,
       language,
-      supportLanguage,
     } = body;
 
     if (
@@ -165,9 +163,6 @@ export async function POST(request: NextRequest) {
           submissionId: submissionId ?? null,
           chatMessageId,
           languageLabel: localeLabel(language),
-          ...(supportLanguage && supportLanguage !== language
-            ? { supportLanguageLabel: localeLabel(supportLanguage) }
-            : {}),
           recentMessages,
           learnerPrompt: await getClassLearnerPrompt(supabase, classDbId),
           classId: classDbId,

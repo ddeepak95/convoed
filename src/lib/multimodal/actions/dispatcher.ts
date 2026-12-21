@@ -45,11 +45,6 @@ export interface DispatchActionArgs {
   languageLabel: string;
   learnerPrompt?: string;
   /**
-   * Human-readable support language, e.g. "English". Used by handlers that
-   * need to generate a translation (e.g. suggested_response).
-   */
-  supportLanguageLabel?: string;
-  /**
    * Recent conversation turns (last few messages), oldest first. Lets handlers
    * understand the conversational context and roles without the full history.
    */

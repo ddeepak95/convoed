@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useEffectiveClassSettings } from "@/hooks/swr/useSettings";
 import {
   canViewClassOverrideSections,
+  listVisibleSettings,
   type ViewerRole,
 } from "@/lib/settings/capabilities";
 import { institutionAllowsClassSettingsOverride } from "@/lib/settings/resolve";
@@ -21,7 +22,9 @@ export default function ClassInheritedSettingsSection({
   classShortId,
   viewerRole,
 }: ClassInheritedSettingsSectionProps) {
-  const { data: effective } = useEffectiveClassSettings(classDbId);
+  const hasVisibleSettings = listVisibleSettings("class", viewerRole).length > 0;
+  const { data: effective } = useEffectiveClassSettings(hasVisibleSettings ? classDbId : null);
+  if (!hasVisibleSettings) return null;
 
   if (!effective) {
     return (

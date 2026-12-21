@@ -65,12 +65,6 @@ export const PROMPT_VARIABLES = {
     description: "The selected language name (e.g., English, Tamil)",
     category: "static" as const,
   },
-  support_language: {
-    placeholder: "{{support_language}}",
-    description:
-      "The learner's selected support language (a secondary language the tutor may use to help / write feedback in); empty when none is configured/selected",
-    category: "static" as const,
-  },
   total_questions: {
     placeholder: "{{total_questions}}",
     description: "Total number of questions in the assignment",

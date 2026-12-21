@@ -1,8 +1,8 @@
 "use client";
+import { cleanLegacyDefinition, cleanLegacyBotConfig, cleanLegacyPrompt } from "@/lib/legacyLanguageSupport";
 import { ContentEditorTabs } from "@/components/Shared/ContentEditorTabs";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { isKnownLocale } from "@/lib/locales";
 import { MagicCreate } from "./MagicCreate";
 import { applyQuestionChanges, questionsForAuthoring, type AuthoringTurn, type AuthoringChanges } from "@/lib/activityAuthoring";
 import { useActivityAuthoringHistory } from "@/hooks/swr/useActivityAuthoringHistory";
@@ -50,7 +50,6 @@ import {
 } from "@/types/assignment";
 import { useAuth } from "@/contexts/AuthContext";
 import AssignmentPreviewResponse from "@/components/Teacher/Assignments/AssignmentPreviewResponse";
-import type { ClassLanguageConfig } from "@/types/class";
 import type { TabSwitchPolicy } from "@/lib/integrity/constants";
 import { DEFAULT_TAB_SWITCH_POLICY } from "@/lib/integrity/constants";
 import { type AssignmentIntegritySettingsValues } from "@/components/Shared/Integrity/AssignmentIntegritySettings";
@@ -96,41 +95,7 @@ function ensureQuestionIds(questions: Question[]): Question[] {
 }
 
 /**
- * Seed a multimodal bot config's language-support block from the class-level
- * language defaults. Used in create mode only: the class config provides the
- * default support language and the support lock; the support-enabled flag is the
- * OR of the class default and whatever the activity type already turned on (so
- * e.g. Speaking Practice still enables it even when the class default is off).
- * No-op for non-multimodal modes or when no class config is present.
- */
-function withClassLanguageDefaults(
-  config: BotPromptConfig,
-  interactionType: AssessmentMode,
-  classLang: ClassLanguageConfig | null | undefined,
-): BotPromptConfig {
-  if (interactionType !== "multimodal" || !classLang) return config;
-  const existing = config.multimodal_actions ?? {};
-  const existingLS = existing.languageSupport ?? {};
-  return {
-    ...config,
-    multimodal_actions: {
-      ...existing,
-      languageSupport: {
-        ...existingLS,
-        enabled:
-          (existingLS.enabled ?? false) ||
-          (classLang.supportLanguageEnabled ?? false),
-        ...(classLang.defaultSupportLanguage
-          ? { defaultLanguage: classLang.defaultSupportLanguage }
-          : {}),
-        locked: classLang.lockSupportLanguage ?? false,
-      },
-    },
-  };
-}
-
-/**
- * Merge an activity type's multimodal preselection (language support, actions,
+ * Merge an activity type's multimodal preselection (actions,
  * audio delivery) into a bot prompt config. No-op when the target mode isn't
  * multimodal or the type declares no multimodal defaults. Shared by
  * initial-mount seeding and the template/type change handlers so all three
@@ -148,14 +113,6 @@ function withActivityTypeMultimodalDefaults(
       ...config.multimodal_actions,
       ...(multimodalDefaults.availableActions !== undefined
         ? { availableActions: multimodalDefaults.availableActions }
-        : {}),
-      ...(multimodalDefaults.languageSupportEnabled !== undefined
-        ? {
-            languageSupport: {
-              ...config.multimodal_actions?.languageSupport,
-              enabled: multimodalDefaults.languageSupportEnabled,
-            },
-          }
         : {}),
     },
     ...(() => {
@@ -201,12 +158,6 @@ interface AssignmentFormProps {
   classId: string;
   /** Class database id (UUID). Used for template availability and multimodal locale lookups. */
   classDbId?: string | null;
-  /**
-   * Class-level language defaults (primary/support locks + default support
-   * language). In create mode these seed the form; ignored in edit mode, where
-   * the saved assignment config is authoritative.
-   */
-  classLanguageConfig?: ClassLanguageConfig | null;
   assignmentId: string;
   authoringAssignmentId?: string | null;
   initialTitle?: string;
@@ -304,7 +255,6 @@ export default function AssignmentForm({
   viewSection,
   classId,
   classDbId = null,
-  classLanguageConfig = null,
   authoringAssignmentId,
   assignmentId,
   initialTitle = "",
@@ -392,7 +342,7 @@ export default function AssignmentForm({
     initialActivityTemplateId ?? (mode === "create" ? SYSTEM_TEMPLATE_IDS[initialActivityType] : null),
   );
   const [activityDefinition, setActivityDefinition] =
-    useState<TemplateDefinition | null>(initialActivityDefinition);
+    useState<TemplateDefinition | null>(() => initialActivityDefinition && cleanLegacyDefinition(initialActivityDefinition));
   const activityLabels = activityDefinition?.labels ?? getActivityTypeLabels(activityType);
   // In create mode, honor the activity type's preselected interaction type
   // (e.g. Learning â†’ multimodal) instead of the generic "voice" fallback; edit
@@ -464,24 +414,6 @@ export default function AssignmentForm({
   const [interactionSettingDialogOpen, setInteractionSettingDialogOpen] =
     useState(false);
 
-  // In create mode, seed multimodal bot configs from the class language defaults
-  // (support enabled/default/lock). No-op in edit mode â€” the saved assignment
-  // config is authoritative there.
-  const applyClassLang = useCallback(
-    (
-      config: BotPromptConfig,
-      interactionType: AssessmentMode,
-    ): BotPromptConfig =>
-      mode === "create"
-        ? withClassLanguageDefaults(
-            config,
-            interactionType,
-            classLanguageConfig,
-          )
-        : config,
-    [mode, classLanguageConfig],
-  );
-
   // What the dropdown actually renders. In create mode we project the
   // user-/default-state to the first non-retired mode when the raw state is
   // retired, so the trigger never shows a blank value. Edit mode keeps the
@@ -500,10 +432,7 @@ export default function AssignmentForm({
     if (currentAssessmentMode === assessmentMode) return;
     setAssessmentMode(currentAssessmentMode);
     setBotPromptConfig(
-      applyClassLang(
-        buildDefaultBotPromptConfig(activityType, currentAssessmentMode),
-        currentAssessmentMode,
-      ),
+      buildDefaultBotPromptConfig(activityType, currentAssessmentMode),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentAssessmentMode]);
@@ -528,26 +457,20 @@ export default function AssignmentForm({
     ],
   );
   // In create mode, seed the type's own system prompt/conversation start plus
-  // its multimodal preselection (e.g. Learning â†’ MCQ + display_content, language
-  // support) instead of the generic voice-mode fallback; edit mode always uses
+  // its multimodal preselection instead of the generic voice-mode fallback; edit mode always uses
   // the saved value.
   const [botPromptConfig, setBotPromptConfig] = useState<BotPromptConfig>(
     () => {
-      if (initialBotPromptConfig) return initialBotPromptConfig;
+      if (initialBotPromptConfig) return cleanLegacyBotConfig(initialBotPromptConfig);
       if (mode !== "create") return getDefaultBotPromptConfig();
       const base = buildDefaultBotPromptConfig(
         initialActivityType,
         assessmentMode,
       );
-      const withMultimodal = withActivityTypeMultimodalDefaults(
+      return withActivityTypeMultimodalDefaults(
         base,
         getActivityTypeDefinition(initialActivityType).defaults?.multimodal,
         assessmentMode,
-      );
-      return withClassLanguageDefaults(
-        withMultimodal,
-        assessmentMode,
-        classLanguageConfig,
       );
     },
   );
@@ -579,7 +502,7 @@ export default function AssignmentForm({
   );
   const [sharedContext, setSharedContext] = useState(initialSharedContext);
   const [evaluationPrompt, setEvaluationPrompt] = useState(
-    initialEvaluationPrompt ||
+    (initialEvaluationPrompt && cleanLegacyPrompt(initialEvaluationPrompt)) ||
       buildDefaultEvaluationPrompt(initialActivityType),
   );
   const [feedbackFocus, setFeedbackFocus] = useState<FeedbackFocusArea[]>(
@@ -853,7 +776,7 @@ export default function AssignmentForm({
       targetMode,
     );
 
-    setBotPromptConfig(applyClassLang(nextConfig, targetMode));
+    setBotPromptConfig(nextConfig);
     setEvaluationPrompt(def.evaluationPrompt);
     setFeedbackFocus(def.defaultFeedbackFocusAreas);
     setUseStarDisplay(def.defaults?.display?.useStarDisplay ?? false);
@@ -874,8 +797,9 @@ export default function AssignmentForm({
     if (!activityTemplateId || activityDefinition) return;
     const row = availableTemplates.find((t) => t.id === activityTemplateId);
     if (!row) return;
-    setActivityDefinition(row.definition);
-    seedFromDefinition(row.definition);
+    const definition = cleanLegacyDefinition(row.definition);
+    setActivityDefinition(definition);
+    seedFromDefinition(definition);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, activityTemplateId, activityDefinition, availableTemplates]);
 
@@ -884,9 +808,10 @@ export default function AssignmentForm({
     if (!row) return;
     if (row.id !== activityTemplateId) setFeedbackOverride(undefined);
     setActivityTemplateId(row.id);
-    setActivityDefinition(row.definition);
+    const definition = cleanLegacyDefinition(row.definition);
+    setActivityDefinition(definition);
     setActivityType(SYSTEM_TEMPLATE_ID_TO_KIND[row.id] ?? activityType);
-    seedFromDefinition(row.definition);
+    seedFromDefinition(definition);
   };
 
   const handleActivityTypeChange = (value: string) => {
@@ -909,16 +834,14 @@ export default function AssignmentForm({
 
     const baseConfig = buildDefaultBotPromptConfig(newType, targetMode);
 
-    // Multimodal preselection (language support + actions) for the new type.
+    // Multimodal preselection (actions) for the new type.
     const nextConfig = withActivityTypeMultimodalDefaults(
       baseConfig,
       def.defaults?.multimodal,
       targetMode,
     );
 
-    // Layer the class language defaults under the activity type's preselection
-    // (the activity type's support-enabled flag wins where it sets one).
-    setBotPromptConfig(applyClassLang(nextConfig, targetMode));
+    setBotPromptConfig(nextConfig);
     setEvaluationPrompt(buildDefaultEvaluationPrompt(newType));
     setFeedbackFocus(getDefaultFeedbackFocusAreas(newType));
 
@@ -1094,31 +1017,22 @@ export default function AssignmentForm({
     const tutor = s.tutor;
     if (tutor?.inputModes?.includes("audio") && !audioInputSupportQuery.data?.audioInputAvailable)
       throw new Error("Voice input is unavailable for this class.");
-    if (tutor?.supportLanguage && (!isKnownLocale(tutor.supportLanguage) || (supportedLocales?.length && !supportedLocales.includes(tutor.supportLanguage))))
-      throw new Error("The requested support language is unavailable.");
     if (s.responderFields?.some(f => f.type === "select" && !f.options?.length))
       throw new Error("Each multiple-choice responder field needs options.");
     if (changingTemplate) handleTemplateChange(selected.id);
     if (s.assessmentMode != null) {
       setAssessmentMode(s.assessmentMode);
       if (changingTemplate) {
-        const def = selected.definition;
-        setBotPromptConfig(applyClassLang(withActivityTypeMultimodalDefaults({
+        const def = cleanLegacyDefinition(selected.definition);
+        setBotPromptConfig(withActivityTypeMultimodalDefaults({
           system_prompt: def.systemPrompt, conversation_start: def.conversationStart,
-        }, def.defaults?.multimodal, s.assessmentMode), s.assessmentMode));
+        }, def.defaults?.multimodal, s.assessmentMode));
       }
     }
     if (tutor) setBotPromptConfig(prev => {
-      const actions = prev.multimodal_actions;
-      const language = actions?.languageSupport;
       const interaction = prev.multimodal_interaction;
       return {
         ...prev,
-        multimodal_actions: {
-          ...actions,
-          languageSupport: { enabled: tutor.supportEnabled ?? language?.enabled,
-            locked: tutor.supportLocked ?? language?.locked, defaultLanguage: tutor.supportLanguage ?? language?.defaultLanguage },
-        },
         multimodal_interaction: {
           ...interaction,
           input: { ...interaction?.input, modes: tutor.inputModes ?? interaction?.input?.modes },
@@ -1391,7 +1305,7 @@ export default function AssignmentForm({
                             },
                           }
                         : buildDefaultBotPromptConfig(activityType, newMode);
-                      setBotPromptConfig(applyClassLang(baseConfig, newMode));
+                      setBotPromptConfig(baseConfig);
                     }}
                     disabled={effectiveDisabled}
                   >
@@ -1439,18 +1353,14 @@ export default function AssignmentForm({
               </div>
             </SettingsCard>
 
-            {/* Language (primary + support) */}
+            {/* Language */}
             <CollapsibleSection title="Language" disabled={loading}>
               <AssignmentLanguageSection
                 preferredLanguage={preferredLanguage}
                 setPreferredLanguage={setPreferredLanguage}
                 lockLanguage={lockLanguage}
                 setLockLanguage={setLockLanguage}
-                botPromptConfig={botPromptConfig}
-                setBotPromptConfig={setBotPromptConfig}
-                supportedLocales={supportedLocales}
                 loading={effectiveDisabled}
-                readOnly={readOnly}
                 activityType={activityType}
               />
             </CollapsibleSection>

@@ -52,7 +52,8 @@ test("settings-only follow-ups preserve the existing questions", () => {
 test("additional AI instructions use editable context and hidden prompt overrides are rejected", () => {
   const response = (settings: object) => authoringResponse.safeParse({ summary: "Updated", changes: { settings } });
   assert.ok(response({ sharedContext: "Give one hint before revealing the answer.", sharedContextEnabled: true }).success);
-  assert.ok(response({ tutor: { supportLanguage: "hi", speechMode: "on_demand" } }).success);
+  assert.equal(response({ tutor: { supportLanguage: "hi" } }).success, false);
+  assert.ok(response({ tutor: { speechMode: "on_demand" } }).success);
   for (const key of ["evaluationPrompt", "feedbackFocus", "dynamicGenerationPrompt"]) {
     assert.equal(response({ [key]: "override" }).success, false);
   }

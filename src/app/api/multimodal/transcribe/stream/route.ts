@@ -36,10 +36,7 @@ async function prepare() {
           attemptNumber: attempt.attempt_number, admittedAtSessionStart: true },
       });
       input.signal.throwIfAborted();
-      const result = await client.stream({
-        ...input, supportLanguage: input.supportLanguage && isSttModelLocaleSupported(modelId, input.supportLanguage)
-          ? input.supportLanguage : undefined,
-      });
+      const result = await client.stream(input);
       return { ...result, aiMetadata: { aiKeySource: client.modelMeta.keySource,
         aiProvider: client.modelMeta.provider, aiModelId: modelId } };
     });

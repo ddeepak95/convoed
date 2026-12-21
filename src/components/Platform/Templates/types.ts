@@ -34,12 +34,6 @@ export interface TemplateDefinition {
    * shown in the editor and composed into the live prompt.
    */
   actionGuidance: Partial<Record<ActionKind, string>>;
-  /**
-   * Overrides the default "language support available" directive (e.g.
-   * speaking practice stays in character and continues the role-play in the
-   * support language instead of translating). Blank = use the system default.
-   */
-  languageSupportDirective: string;
   /** When the model should end the conversation (drives the endConversation field). */
   endConditionInstruction: string;
 
@@ -60,7 +54,6 @@ export interface TemplateDefinition {
     fileSubmission: { required: boolean };
     multimodal: {
       feedbackEnabled: boolean;
-      languageSupportEnabled: boolean;
       availableActions: ActionKind[];
       interactionConfig: {
         realtimeConversation?: boolean;

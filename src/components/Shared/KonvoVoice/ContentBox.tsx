@@ -18,7 +18,6 @@ import { useOnDemandTts } from "./useOnDemandTts";
 import { cn } from "@/lib/utils";
 import type { PendingAction, ChatTurnError } from "./actionTypes";
 import { ChatTurnErrorBubble } from "./ChatTurnErrorBubble";
-import type { TransliterationResult } from "@/lib/ai/schemas/transliteration";
 
 type ContentDisplay = {
   kind: string;
@@ -55,10 +54,6 @@ interface ContentBoxProps {
   expandedMessageIds?: Record<string, boolean>;
   onToggleExpanded?: (messageId: string) => void;
   onMcqAnswer?: (messageId: string, choiceIndex: number) => void;
-  transliterationEnabled?: boolean;
-  transliterations?: Record<string, TransliterationResult>;
-  transliterationPending?: Record<string, boolean>;
-  onRequestTransliteration?: (messageId: string) => void;
   audioAvailableIds?: Set<string>;
   onReplayAudio?: (messageId: string) => void;
   playingMessageId?: string | null;
@@ -96,10 +91,6 @@ export function ContentBox({
   expandedMessageIds,
   onToggleExpanded,
   onMcqAnswer,
-  transliterationEnabled,
-  transliterations,
-  transliterationPending,
-  onRequestTransliteration,
   audioAvailableIds,
   onReplayAudio,
   playingMessageId,
@@ -311,14 +302,6 @@ export function ContentBox({
                     audioAvailable={audioAvailableIds?.has(m.id)}
                     isPlaying={playingMessageId === m.id}
                     onReplayAudio={() => onReplayAudio?.(m.id)}
-                    transliterationEnabled={transliterationEnabled}
-                    transliteration={transliterations?.[m.id]}
-                    transliterationPending={Boolean(
-                      transliterationPending?.[m.id],
-                    )}
-                    onRequestTransliteration={() =>
-                      onRequestTransliteration?.(m.id)
-                    }
                     readOnly={readOnly}
                     assistantLabel={assistantLabel}
                     studentLabel={studentLabel}
@@ -401,10 +384,6 @@ interface MessageBubbleProps {
   audioAvailable?: boolean;
   isPlaying?: boolean;
   onReplayAudio?: () => void;
-  transliterationEnabled?: boolean;
-  transliteration?: TransliterationResult;
-  transliterationPending?: boolean;
-  onRequestTransliteration?: () => void;
   readOnly?: boolean;
   assistantLabel?: string;
   studentLabel?: string;
@@ -424,10 +403,6 @@ function MessageBubble({
   audioAvailable,
   isPlaying,
   onReplayAudio,
-  transliterationEnabled,
-  transliteration,
-  transliterationPending,
-  onRequestTransliteration,
   readOnly,
   studentLabel = "You",
   assistantLabel = "Konvo",
@@ -603,37 +578,6 @@ function MessageBubble({
               )}
             </div>
           )}
-          {!isStudent && (expanded || textOutput) && transliterationEnabled ? (
-            <div className="mt-2 border-t border-border/40 pt-2">
-              {transliteration ? (
-                <div className="space-y-1">
-                  {transliteration.transliteration ? (
-                    <p className="text-xs text-muted-foreground whitespace-pre-wrap">
-                      {transliteration.transliteration}
-                    </p>
-                  ) : null}
-                  <p className="text-xs text-muted-foreground italic whitespace-pre-wrap">
-                    {transliteration.translation}
-                  </p>
-                </div>
-              ) : transliterationPending ? (
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" /> Translating...
-                </span>
-              ) : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-auto px-0 text-xs text-muted-foreground hover:text-foreground"
-                  disabled={Boolean(m.streaming)}
-                  onClick={onRequestTransliteration}
-                >
-                  Translate
-                </Button>
-              )}
-            </div>
-          ) : null}
         </div>
       </div>
     </div>

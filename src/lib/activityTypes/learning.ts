@@ -115,15 +115,9 @@ export const LEARNING_DEFINITION: ActivityTypeDefinition = {
       "Use only when presenting a diagram, worked example, or explanation that's clearer " +
       "shown than spoken. Refer to it in `speech` as 'what's on screen' — don't read it aloud.",
   },
-  languageSupportDirective:
-    "LANGUAGE SUPPORT: {{support_language}} help is available. If the learner asks for it or " +
-    "speaks in {{support_language}}, reply that turn in {{support_language}} — re-explain the " +
-    "concept rather than translating word-for-word (technical terms unchanged); otherwise " +
-    "always use {{language}}.",
   defaults: {
     interactionType: "multimodal",
     multimodal: {
-      languageSupportEnabled: false,
       availableActions: ["mcq", "display_content"],
     },
   },

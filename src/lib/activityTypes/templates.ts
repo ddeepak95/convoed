@@ -1,3 +1,4 @@
+import { cleanLegacyDefinition } from "../legacyLanguageSupport";
 import { trialExampleSchema } from "@/lib/templates/trial";
 /**
  * Activity-template shapes — Phase 1 of dev-docs/plans/activity-templates-plan.md.
@@ -94,7 +95,6 @@ const defaultsSchema = z.object({
   multimodal: z
     .object({
       feedbackEnabled: z.boolean().optional(),
-      languageSupportEnabled: z.boolean().optional(),
       availableActions: z.array(actionKindSchema).optional(),
       interactionConfig: z
         .object({
@@ -132,7 +132,7 @@ const generationSchema = z.object({
  * (the inverted action↔type wiring) are accepted now but only authored/read
  * from Phase 2 — optional here so Phase 1 seeds validate.
  */
-export const templateDefinitionSchema = z.object({
+const definitionSchema = z.object({
   previewExample: trialExampleSchema.optional(),
   systemPrompt: z.string(),
   conversationStart: z.object({
@@ -146,14 +146,14 @@ export const templateDefinitionSchema = z.object({
   defaults: defaultsSchema,
   generation: generationSchema,
   actionGuidance: z.partialRecord(actionKindSchema, z.string()).optional(),
-  languageSupportDirective: z.string().optional(),
   endConditionInstruction: z.string(),
   // Phase 2 (action↔type inversion, Appendix A) — optional until then.
   autoActions: z.array(actionKindSchema).optional(),
   bulbAction: z.union([actionKindSchema, z.literal("none")]).optional(),
 });
 
-export type TemplateDefinition = z.infer<typeof templateDefinitionSchema>;
+export type TemplateDefinition = z.infer<typeof definitionSchema>;
+export const templateDefinitionSchema = definitionSchema.overwrite(cleanLegacyDefinition);
 
 /**
  * Build the serialized `definition` for a built-in kind — the seed source and
@@ -175,9 +175,6 @@ export function registryToDefinition(
     generation: def.generation ?? {},
     ...(def.actionGuidance !== undefined
       ? { actionGuidance: def.actionGuidance }
-      : {}),
-    ...(def.languageSupportDirective !== undefined
-      ? { languageSupportDirective: def.languageSupportDirective }
       : {}),
     endConditionInstruction: def.endConditionInstruction,
     // Action↔type wiring, inverted onto the template (Phase 2, Appendix A). Today

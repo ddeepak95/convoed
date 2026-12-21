@@ -23,7 +23,6 @@ Defined in `src/lib/ai/catalog/appFunctions.ts`. Each key identifies one AI-back
 "text.dynamic_questions"
 "text.activity_authoring"
 "text.mcq_generation"
-"text.transliteration"
 "speech_to_text"
 "text_to_speech"
 ```

@@ -596,13 +596,6 @@ export const CATALOG_FUNCTIONS: AppFunctionCatalogEntry[] = [
           "Generate sample learner responses for speaking practice hint cards.",
         consumers: ["Multimodal assessment"],
       },
-      {
-        key: "transliteration",
-        label: "Transliteration / Translation",
-        description:
-          "Transliterate and translate bot messages into the student's support language for inline display.",
-        consumers: ["Multimodal assessment (transliteration panel)"],
-      },
     ],
   },
   {

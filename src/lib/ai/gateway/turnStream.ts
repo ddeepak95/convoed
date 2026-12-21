@@ -90,14 +90,12 @@ export interface MultimodalTurnStreamOptions {
   providerOptions?: SharedV3ProviderOptions;
   availableActions: ActionKind[];
   endConversation?: EndConversationConfig;
-  languageHelpAvailable?: { languageLabel: string };
-  /** Primary conversation language label, for the language-support directive's {{language}} placeholder. */
   primaryLanguageLabel?: string;
   activityType?: ActivityTypeKind;
   /**
    * The assignment's own resolved template definition snapshot, when
    * available — preferred over the kind-registry for the directive fields
-   * (`endConditionInstruction`, `actionGuidance`, `languageSupportDirective`).
+   * (`endConditionInstruction`, `actionGuidance`).
    * See `resolveActivityDefinitionForRuntime`.
    */
   activityDefinitionSnapshot?: unknown | null;
@@ -125,7 +123,6 @@ export function resolveMultimodalTurnCall(
       nativeAudio: options.nativeAudio,
       endInstruction: options.endConversation?.customInstruction,
       availableActions,
-      languageHelpAvailable: options.languageHelpAvailable,
       primaryLanguageLabel: options.primaryLanguageLabel,
       activityType: options.activityType,
       activityDefinitionSnapshot: options.activityDefinitionSnapshot,

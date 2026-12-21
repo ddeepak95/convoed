@@ -102,16 +102,9 @@ export const ASSESSMENT_DEFINITION: ActivityTypeDefinition = {
       "Use only for neutral reference material (e.g. a code excerpt or diagram to ask about) " +
       "— never a worked example or anything that reveals reasoning toward the answer.",
   },
-  languageSupportDirective:
-    "LANGUAGE SUPPORT: {{support_language}} help is available. If the learner asks to " +
-    "hear/translate the question in {{support_language}} or speaks in it, reply that turn in " +
-    "{{support_language}} — clarify ONLY the wording, never the answer or a hint toward it " +
-    "(technical terms unchanged); otherwise always use {{language}}, never giving away the " +
-    "answer.",
   defaults: {
     interactionType: "multimodal",
     multimodal: {
-      languageSupportEnabled: true,
       availableActions: ["mcq", "display_content"],
     },
   },

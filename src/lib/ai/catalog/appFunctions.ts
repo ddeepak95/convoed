@@ -15,7 +15,6 @@ export type AppFunctionKey =
   | "text.mcq_generation"
   | "text.suggested_response_generation"
   | "text.display_content"
-  | "text.transliteration"
   | "speech_to_text"
   | "text_to_speech";
 

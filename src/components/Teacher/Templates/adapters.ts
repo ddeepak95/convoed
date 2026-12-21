@@ -12,6 +12,7 @@
  *     (which the editor doesn't expose) from the original definition.
  */
 
+import { cleanLegacyDefinition } from "@/lib/legacyLanguageSupport";
 import type { ActionKind } from "@/lib/multimodal/actions/types";
 import { listImplementedActions } from "@/lib/multimodal/actions/registry";
 import type { TemplateDefinition as RealDefinition } from "@/lib/activityTypes/templates";
@@ -22,7 +23,8 @@ import type {
 } from "@/components/Platform/Templates/types";
 import type { ActivityTemplateRow } from "@/lib/queries/activityTemplates";
 
-export function toEditorDefinition(real: RealDefinition): EditorDefinition {
+export function toEditorDefinition(source: RealDefinition): EditorDefinition {
+  const real = cleanLegacyDefinition(source);
   return {
     ...(real.previewExample && { previewExample: real.previewExample }),
     systemPrompt: real.systemPrompt,
@@ -33,7 +35,6 @@ export function toEditorDefinition(real: RealDefinition): EditorDefinition {
         real.actionGuidance?.[action.kind] ?? "",
       ]),
     ) as Partial<Record<ActionKind, string>>,
-    languageSupportDirective: real.languageSupportDirective ?? "",
     endConditionInstruction: real.endConditionInstruction,
     evaluationPrompt: real.evaluationPrompt,
     evaluationSystemPersona: real.evaluationSystemPersona,
@@ -51,8 +52,6 @@ export function toEditorDefinition(real: RealDefinition): EditorDefinition {
       },
       multimodal: {
         feedbackEnabled: real.defaults?.multimodal?.feedbackEnabled ?? true,
-        languageSupportEnabled:
-          real.defaults?.multimodal?.languageSupportEnabled ?? false,
         availableActions: (real.defaults?.multimodal?.availableActions ??
           []) as ActionKind[],
         interactionConfig: {
@@ -103,8 +102,6 @@ export function fromEditorDefinition(
       fileSubmission: { required: editor.defaults.fileSubmission.required },
       multimodal: {
         feedbackEnabled: editor.defaults.multimodal.feedbackEnabled,
-        languageSupportEnabled:
-          editor.defaults.multimodal.languageSupportEnabled,
         availableActions: [...editor.defaults.multimodal.availableActions],
         interactionConfig: {
           realtimeConversation: editor.defaults.multimodal.interactionConfig.realtimeConversation ?? false,
@@ -123,7 +120,6 @@ export function fromEditorDefinition(
     },
     generation: { ...original?.generation, ...editor.generation },
     actionGuidance: { ...editor.actionGuidance },
-    languageSupportDirective: editor.languageSupportDirective,
     endConditionInstruction: editor.endConditionInstruction,
     // The editor doesn't manage `autoActions` — preserve the source's value.
     autoActions: original?.autoActions ?? [],

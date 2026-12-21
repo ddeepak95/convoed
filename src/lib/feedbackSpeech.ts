@@ -3,10 +3,8 @@ import { getTtsVoiceForModelAndLocale } from "@/lib/konvo-voice/speechModelLocal
 import type { TtsConfig } from "@/lib/konvo-voice/speech/requestSpeechAudio";
 import { flattenFeedbackDoc, type FeedbackDoc } from "@/types/feedbackDoc";
 
-export function feedbackLocale(activityType: string, language: string, supportLanguage?: string) {
-  return normalizeLocaleTag(
-    activityType === "speaking_practice" && supportLanguage ? supportLanguage : language,
-  );
+export function feedbackLocale(language: string) {
+  return normalizeLocaleTag(language);
 }
 
 export function feedbackVoice(

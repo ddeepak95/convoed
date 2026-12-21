@@ -32,7 +32,6 @@ flowchart TD
         CS["🟦 conversation_start.first_question / subsequent_questions"]
         ACTS["🟨 availableActions toggles"]
         AG["🟦 actionGuidance — one hand-written fragment per<br/>action, on its card, only editable while that<br/>action is toggled on (Template Editor); auto-prefixed<br/>with the action's own label at composition time"]
-        LS["🟨 languageSupport toggle + default language"]
         ECI["🟨 endConversation.customInstruction<br/>(UI exists, NOT read at runtime — see Known gaps)"]
         SC["🟨 shared_context (teacher's extra context text)"]
         SI["🟨 student_instructions"]
@@ -47,7 +46,6 @@ flowchart TD
     CS --> SAVE
     ACTS --> SAVE
     AG --> SAVE
-    LS --> SAVE
     ECI --> SAVE
     SC --> SAVE
     SI --> SAVE
@@ -56,7 +54,7 @@ flowchart TD
     subgraph INTERP["Client-side interpolation — student's browser"]
         HOOK["useInterpolatedPrompts()<br/>src/hooks/useInterpolatedPrompts.ts<br/>→ src/lib/promptInterpolation.ts"]
         IF["Step 1: resolve {{#if var}}...{{/if}} conditional blocks"]
-        SUB["Step 2: substitute {{variable}} placeholders<br/>🟦 static: title, instructions, question_prompt, rubric,<br/>expected_answer, context_for_ai/shared_context, language,<br/>support_language, max_attempts, total_questions<br/>🟨 runtime: attempt_number, question_order, file_submissions,<br/>answer_text (see src/lib/promptTemplates.ts PROMPT_VARIABLES)"]
+        SUB["Step 2: substitute {{variable}} placeholders<br/>🟦 static: title, instructions, question_prompt, rubric,<br/>expected_answer, context_for_ai/shared_context, language,<br/>max_attempts, total_questions<br/>🟨 runtime: attempt_number, question_order, file_submissions,<br/>answer_text (see src/lib/promptTemplates.ts PROMPT_VARIABLES)"]
         HOOK --> IF --> SUB
         RESULT_SP["🟦 Interpolated system_prompt"]
         RESULT_GR["🟦 Interpolated greeting"]
@@ -66,7 +64,7 @@ flowchart TD
 
     SAVE --> HOOK
 
-    POST["POST /api/multimodal/turn<br/>system_prompt, activityType, activityDefinitionSnapshot,<br/>availableActions, endConversationConfig,<br/>supportLanguageAvailable?, latestUserAudio?,<br/>greeting (first turn only)"]
+    POST["POST /api/multimodal/turn<br/>system_prompt, activityType, activityDefinitionSnapshot,<br/>availableActions, endConversationConfig,<br/>latestUserAudio?,<br/>greeting (first turn only)"]
     RESULT_SP --> POST
     RESULT_GR --> POST
 
@@ -78,10 +76,9 @@ flowchart TD
         D3["🟨⬜ buildActionsDirective(availableActions)<br/>per enabled action: each action's own<br/>buildDirective() mechanics<br/>src/lib/multimodal/actions/registry.ts<br/>('Always set action to null' when none enabled)"]
         D4["⬜🟦 End-conversation directive:<br/>⬜ fixed base rule +<br/>🟦 the resolved definition's endConditionInstruction"]
         D5["🟨🟦 buildActionGuidance(actionGuidance, availableActions)<br/>per-action pedagogy fragments (e.g. 'use MCQ<br/>sparingly...'), only the fragment for each<br/>currently-enabled action is included, each auto-<br/>prefixed with ⬜ that action's own registry label"]
-        D6["🟨 Language-support directive — only when a<br/>support language is configured:<br/>⬜ generic default text, OR<br/>🟦 the resolved definition's full-replace languageSupportDirective"]
         D7["Direct audio only — transcribe the attached learner audio"]
         D8["🟨🟦 First-turn greeting instruction<br/>'[Instructions for your first response]: {greeting}'<br/>— only when messages.length === 0"]
-        RESOLVE2 --> BASE --> D1 --> D2 --> D3 --> D4 --> D5 --> D6 --> D7 --> D8
+        RESOLVE2 --> BASE --> D1 --> D2 --> D3 --> D4 --> D5 --> D7 --> D8
     end
 
     POST --> RESOLVE2

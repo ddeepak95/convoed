@@ -35,12 +35,6 @@ import { AssessmentTrackingProvider } from "@/contexts/AssessmentTrackingContext
 import { getLocaleLabel } from "@/lib/locales";
 import { supportedLanguages } from "@/utils/supportedLanguages";
 
-// Sentinel for the "None" choice in the support-language selector. Maps to an
-// empty support language downstream, which turns off all language-support
-// features (the support directive and support-language
-// feedback) while keeping the option visible in the dropdown.
-const SUPPORT_LANGUAGE_NONE = "__none__";
-
 export interface AssessmentShellProps {
   assessmentMode: "voice" | "static_text" | "multimodal";
   question: Question;
@@ -251,76 +245,6 @@ export function AssessmentShell({
     }
   }, [isMultimodal, language, multimodalSpeechModels, onLanguageChange]);
 
-  // Language Support: an additional language the tutor can re-explain in.
-  // Chosen here, alongside the main language, before the activity starts.
-  const languageSupportConfig = botPromptConfig?.multimodal_actions?.languageSupport;
-  // Support is configurable for every interaction type (feeds {{support_language}}),
-  // but the in-activity selector — letting learners re-explain in another language —
-  // is multimodal-only.
-  const supportConfigEnabled = languageSupportConfig?.enabled ?? false;
-  const showSupportSelector = isMultimodal && supportConfigEnabled;
-  const supportLocked = languageSupportConfig?.locked ?? false;
-  const supportLanguageOptions = React.useMemo(() => {
-    if (!showSupportSelector) return [];
-    return multimodalSupportedLocales
-      .filter((code) => code !== language)
-      .map((code) => ({ value: code, label: getLocaleLabel(code) }));
-  }, [showSupportSelector, multimodalSupportedLocales, language]);
-  const [supportLanguage, setSupportLanguage] = React.useState<string>(
-    languageSupportConfig?.defaultLanguage ?? "",
-  );
-  // Keep the support language valid: locked → teacher default; otherwise keep
-  // the current pick (including an explicit "None"), falling back to the default
-  // or the first option.
-  React.useEffect(() => {
-    if (!showSupportSelector) return;
-    if (supportLocked && languageSupportConfig?.defaultLanguage) {
-      setSupportLanguage(languageSupportConfig.defaultLanguage);
-      return;
-    }
-    if (supportLanguageOptions.length === 0) return;
-    setSupportLanguage((prev) => {
-      // The student explicitly turned support off — don't auto-fill it back.
-      if (prev === SUPPORT_LANGUAGE_NONE) return prev;
-      if (prev && supportLanguageOptions.some((o) => o.value === prev)) {
-        return prev;
-      }
-      const fallback = languageSupportConfig?.defaultLanguage;
-      if (fallback && supportLanguageOptions.some((o) => o.value === fallback)) {
-        return fallback;
-      }
-      return supportLanguageOptions[0]?.value ?? prev;
-    });
-  }, [
-    showSupportSelector,
-    supportLocked,
-    languageSupportConfig?.defaultLanguage,
-    supportLanguageOptions,
-  ]);
-
-  // The selector lets the student opt out via "None" (unless the teacher locked
-  // the support language). The sentinel maps to an empty effective language,
-  // which disables every support feature downstream.
-  const supportLanguageSelectOptions = React.useMemo(
-    () =>
-      supportLocked
-        ? supportLanguageOptions
-        : [
-            { value: SUPPORT_LANGUAGE_NONE, label: "None" },
-            ...supportLanguageOptions,
-          ],
-    [supportLocked, supportLanguageOptions],
-  );
-  // Non-multimodal modes have no in-activity selector, so the support language is
-  // the teacher-configured default; multimodal uses the learner's pick ("None" → "").
-  const effectiveSupportLanguage = !supportConfigEnabled
-    ? ""
-    : isMultimodal
-      ? supportLanguage === SUPPORT_LANGUAGE_NONE
-        ? ""
-        : supportLanguage
-      : (languageSupportConfig?.defaultLanguage ?? "");
-
   const { buildEvaluationPrompt } = useInterpolatedPrompts({
     question,
     language,
@@ -332,7 +256,6 @@ export function AssessmentShell({
     fileSubmissionsContent,
     assessmentMode,
     activityType,
-    supportLanguage: effectiveSupportLanguage,
     title,
     studentInstructions,
     totalQuestions,
@@ -378,7 +301,6 @@ export function AssessmentShell({
             rubric: question.rubric,
             language,
             fileSubmissionsContent,
-            supportLanguage: effectiveSupportLanguage,
             expectedAnswer: question.expected_answer,
             ...(sharedContext && { shared_context: sharedContext }),
             ...(interpolatedEvalPrompt && {
@@ -464,7 +386,7 @@ export function AssessmentShell({
       isMultimodal, maxAttemptsReached, buildEvaluationPrompt, question,
       sharedContext, language, submissionId, onAnswerSave,
       logEvent, onAttemptCreated, feedbackEnabled,
-      attemptsQuery, fileSubmissionsContent, effectiveSupportLanguage,
+      attemptsQuery, fileSubmissionsContent,
     ],
   );
 
@@ -622,7 +544,7 @@ export function AssessmentShell({
               feedbackVoice={isMultimodal && feedbackEnabled ? feedbackVoice(
                 assignmentId,
                 multimodalSpeechModels,
-                latestAttempt.feedback_doc?.locale ?? feedbackLocale(activityType, language, effectiveSupportLanguage),
+                latestAttempt.feedback_doc?.locale ?? feedbackLocale(language),
               ) : undefined}
               attempt={latestAttempt}
               attempts={attempts}
@@ -647,15 +569,7 @@ export function AssessmentShell({
                   <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                        <span>
-                          {activityType === "speaking_practice"
-                            ? showSupportSelector
-                              ? "Learning language:"
-                              : "Language:"
-                            : showSupportSelector
-                              ? "Primary language:"
-                              : "Language:"}
-                        </span>
+                        <span>Language:</span>
                         <InfoTooltip
                           text={
                             activityType === "speaking_practice"
@@ -673,22 +587,6 @@ export function AssessmentShell({
                         className="w-[180px]"
                       />
                     </div>
-                    {showSupportSelector && supportLanguageOptions.length > 0 && (
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                          <span>Support language:</span>
-                          <InfoTooltip text="Choose a second language the tutor can use to help explain a point." />
-                        </div>
-                        <SearchableSelect
-                          value={supportLanguage}
-                          onValueChange={setSupportLanguage}
-                          options={supportLanguageSelectOptions}
-                          placeholder="Select language..."
-                          disabled={languageSelectorDisabled || supportLocked}
-                          className="w-[180px]"
-                        />
-                      </div>
-                    )}
                   </div>
                   {multimodalNoLocales && (
                     <p className="text-xs text-muted-foreground text-center max-w-md">
@@ -703,7 +601,6 @@ export function AssessmentShell({
               {assessmentMode === "multimodal" && (
                 <MultimodalInputArea
                   {...inputProps}
-                  supportLanguage={effectiveSupportLanguage}
                 />
               )}
               {evaluationFailure && !isEvaluating ? (

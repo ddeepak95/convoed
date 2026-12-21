@@ -2,9 +2,7 @@
  * Suggested-response action handler.
  *
  * Generates a short, natural spoken response the learner can say in reply to
- * the bot's last utterance, in the primary language (native script). When a
- * support language is configured, also generates a romanized transliteration
- * and a translation into that language.
+ * the bot's last utterance, in the primary language (native script).
  *
  * Persists to chat_message_actions before streaming (survives a client
  * disconnect), then emits the action_payload SSE event.
@@ -24,16 +22,6 @@ const suggestedResponseResultSchema = z.object({
     .describe(
       "The student's direct reply to the tutor's message — written in the target language's native script. This is what the learner would SAY in response, answering or reacting to what the tutor said.",
     ),
-  transliteration: z
-    .string()
-    .optional()
-    .describe(
-      "Romanized transliteration of responseText. Omit if the primary language uses the Latin alphabet.",
-    ),
-  translation: z
-    .string()
-    .optional()
-    .describe("Translation of responseText into the support language, if one is provided."),
 });
 
 type SuggestedResponseAction = Extract<ActionInput, { kind: "suggested_response" }>;
@@ -50,13 +38,8 @@ export async function handleSuggestedResponseAction(
     submissionId,
     chatMessageId,
     languageLabel,
-    supportLanguageLabel,
     recentMessages,
   } = args;
-
-  const supportClause = supportLanguageLabel
-    ? ` Also provide a romanized transliteration (omit if the script is already Latin) and a translation into ${supportLanguageLabel}.`
-    : " Omit transliteration and translation.";
 
   // Bulb trigger — generate a reply the student can say to the tutor's last utterance.
   // Recent context gives topic awareness without pattern-matching prior student questions.
@@ -73,8 +56,7 @@ export async function handleSuggestedResponseAction(
     `When given a tutor's utterance, write a SHORT spoken reply the STUDENT would say — ` +
     `directly responding to or answering what the tutor said. ` +
     `One short spoken phrase only. ` +
-    SPEECH_SCRIPT_DIRECTIVE +
-    supportClause;
+    SPEECH_SCRIPT_DIRECTIVE;
   const userPrompt =
     contextSection +
     `The tutor just said: "${action.botUtterance.trim()}"\n` +
@@ -95,8 +77,6 @@ export async function handleSuggestedResponseAction(
   const payload: SuggestedResponseActionPayload = {
     kind: "suggested_response",
     responseText: object.responseText,
-    ...(object.transliteration ? { transliteration: object.transliteration } : {}),
-    ...(object.translation ? { translation: object.translation } : {}),
   };
 
   await insertChatMessageAction(supabase, {

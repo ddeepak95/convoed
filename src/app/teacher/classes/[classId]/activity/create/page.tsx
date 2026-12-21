@@ -210,7 +210,6 @@ export default function CreateAssignmentPage() {
           assignmentId={assignmentId}
           classId={classId}
           classDbId={classDbId}
-          classLanguageConfig={classLanguageConfig}
           initialLanguage={classLanguage}
           initialLockLanguage={classLanguageConfig?.lockPrimaryLanguage ?? false}
           onSubmit={handleSubmit}

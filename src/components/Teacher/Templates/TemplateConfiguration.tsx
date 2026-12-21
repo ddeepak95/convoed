@@ -134,18 +134,6 @@ export function TemplateConfiguration({ definition: def }: { definition: Templat
             );
           })}
         </div>
-        <div className={`${surface} overflow-hidden`}>
-          <DisplayField inline className="px-4 py-3" label="Language support">
-            <DisplayBoolean value={multimodal.languageSupportEnabled} />
-          </DisplayField>
-          {multimodal.languageSupportEnabled && (
-            <Prompt
-              label="Language support directive"
-              value={def.languageSupportDirective}
-              emptyText="Uses system default."
-            />
-          )}
-        </div>
         <Prompt label="First-question greeting" value={def.conversationStart.first_question} />
         <Prompt label="Subsequent-question greeting" value={def.conversationStart.subsequent_questions} />
         <Prompt label="Conversation end condition" value={def.endConditionInstruction} />

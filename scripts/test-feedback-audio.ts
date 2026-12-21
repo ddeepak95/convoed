@@ -23,9 +23,7 @@ test("structured narration uses only headings and content, with legacy fallback"
 });
 
 test("only use configured voices for the feedback language", () => {
-  assert.equal(feedbackLocale("speaking_practice", "es", "fr"), "fr");
-  assert.equal(feedbackLocale("speaking_practice", "es", ""), "es");
-  assert.equal(feedbackLocale("learning", "es", "fr"), "es");
+  assert.equal(feedbackLocale("es"), "es");
   assert.equal(feedbackVoice("a", undefined, "fr"), undefined);
   assert.equal(feedbackVoice("a", { ...models, ttsConfigured: false }, "fr"), undefined);
   assert.equal(feedbackVoice("a", models, "unavailable"), undefined);

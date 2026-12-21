@@ -3,7 +3,6 @@
 import React from "react";
 import { RealtimeConversation } from "./RealtimeConversation";
 import { Loader2, Play } from "lucide-react";
-import type { TransliterationResult } from "@/lib/ai/schemas/transliteration";
 import { useInterpolatedPrompts } from "@/hooks/useInterpolatedPrompts";
 import { useMicrophonePermission } from "@/hooks/useMicrophonePermission";
 import { useMultimodalSpeechModels } from "@/hooks/swr/useMultimodalSpeechModels";
@@ -264,15 +263,12 @@ export function MultimodalInputArea({
   maxAttempts,
   sharedContext,
   botPromptConfig,
-  supportLanguage,
   allowCopyPaste,
 }: AssessmentInputProps) {
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [expandedMessageIds, setExpandedMessageIds] = React.useState<
     Record<string, boolean>
   >({});
-  const [transliterations, setTransliterations] = React.useState<Record<string, TransliterationResult>>({});
-  const [transliterationPending, setTransliterationPending] = React.useState<Record<string, boolean>>({});
   const messageAudioUrlsRef = React.useRef<Map<string, string>>(new Map());
   const [messageAudioAvailableIds, setMessageAudioAvailableIds] = React.useState<Set<string>>(new Set());
   const replayAudioRef = React.useRef<HTMLAudioElement | null>(null);
@@ -342,20 +338,9 @@ export function MultimodalInputArea({
     botPromptConfig,
     fileSubmissionsContent,
     assessmentMode: "multimodal",
-    supportLanguage,
   });
 
   const { data: speechModels } = useMultimodalSpeechModels(assignmentId);
-
-  // Language support: an additional language the tutor can re-explain in. The
-  // active language is chosen in the shell (alongside the main language) and
-  // passed in as `supportLanguage`.
-  const supportEnabled =
-    (botPromptConfig?.multimodal_actions?.languageSupport?.enabled ?? false) &&
-    Boolean(supportLanguage) &&
-    supportLanguage !== language;
-
-  const transliterationEnabled = supportEnabled;
 
   // Direct audio input: send the learner's raw utterance straight to the chat
   // model, bypassing the /transcribe round trip. See
@@ -367,7 +352,7 @@ export function MultimodalInputArea({
     messages.some(message => message.role === "student" && message.status === "transcribing"));
   const isTranscribing = processingRecording || awaitingLiveTranscript;
   const directAudioInputEnabled = attempt?.live
-    ? !supportEnabled && !attempt.documentGuided
+    ? !attempt.documentGuided
     :
     (botPromptConfig?.multimodal_interaction?.input?.audioDelivery ?? "transcribe") ===
     "direct";
@@ -956,9 +941,6 @@ export function MultimodalInputArea({
       greeting,
       language,
       ttsModelId,
-      ...(supportEnabled && supportLanguage
-        ? { supportLanguageAvailable: supportLanguage }
-        : {}),
       ...(opts?.latestUserAudio ? { latestUserAudio: opts.latestUserAudio } : {}),
       ...(opts?.latestUserTranscriptMeta?.aiMetadata
         ? { latestUserTranscriptAiMetadata: opts.latestUserTranscriptMeta.aiMetadata }
@@ -976,8 +958,8 @@ export function MultimodalInputArea({
       speechMode,
     };
   }, [activityType, activityDefinitionSnapshot, assignmentId, submissionId, question.id, question.order,
-    nextAttemptNumber, sessionId, systemPrompt, greeting, language, speechModels?.ttsModelId, supportEnabled,
-    supportLanguage, botPromptConfig?.multimodal_actions, speechMode]);
+    nextAttemptNumber, sessionId, systemPrompt, greeting, language, speechModels?.ttsModelId,
+    botPromptConfig?.multimodal_actions, speechMode]);
 
   const greetingRef = React.useRef<ReturnType<typeof prepareVoiceTurn> | null>(null);
   const startingRef = React.useRef<ReturnType<typeof prepareVoiceTurn> | null>(null);
@@ -1705,36 +1687,6 @@ export function MultimodalInputArea({
     ],
   );
 
-  const handleRequestTransliteration = React.useCallback(
-    async (messageId: string) => {
-      const msg = messagesRef.current.find((m) => m.id === messageId);
-      if (!msg || msg.role !== "assistant" || !msg.content?.trim()) return;
-      if (transliterations[messageId] || transliterationPending[messageId]) return;
-
-      setTransliterationPending((prev) => ({ ...prev, [messageId]: true }));
-      try {
-        const res = await fetch("/api/multimodal/transliterate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: msg.content,
-            fromLanguage: language,
-            toLanguage: supportLanguage,
-            assignmentId,
-          }),
-        });
-        const data = (await res.json()) as TransliterationResult & { error?: string };
-        if (!res.ok) throw new Error(data.error ?? "Transliteration failed");
-        setTransliterations((prev) => ({ ...prev, [messageId]: data }));
-      } catch (err) {
-        showErrorToast(err instanceof Error ? err.message : "Transliteration failed");
-      } finally {
-        setTransliterationPending((prev) => ({ ...prev, [messageId]: false }));
-      }
-    },
-    [assignmentId, language, supportLanguage, transliterations, transliterationPending],
-  );
-
   const handleReplayAudio = React.useCallback((messageId: string) => {
     const current = replayAudioRef.current;
     // Pause if this message is already playing
@@ -1790,7 +1742,7 @@ export function MultimodalInputArea({
     }
     if (stream) {
       const live = liveRecording({
-        modelId, language, supportLanguage: supportEnabled && supportLanguage ? supportLanguage : undefined,
+        modelId, language,
         attemptId: active.id, sessionId, submissionId,
       });
       liveRef.current = live;
@@ -1805,7 +1757,7 @@ export function MultimodalInputArea({
       showErrorToast("Unable to start recording.");
     }
   }, [buildTurn, cancelLive, speechModels?.sttModelId, directAudioInputEnabled, ensureAttemptStarted,
-    recorder, language, supportEnabled, supportLanguage, sessionId, submissionId]);
+    recorder, language, sessionId, submissionId]);
   const [retryRecording, setRetryRecording] = React.useState<RetryRecording | null>(null);
   const handleMicPress = React.useCallback(async (retry?: RetryRecording) => {
     if (
@@ -2224,9 +2176,6 @@ export function MultimodalInputArea({
             input: action.input,
             chatMessageId: action.chatMessageId,
             language,
-            ...(supportEnabled && supportLanguage
-              ? { supportLanguage }
-              : {}),
           }),
         });
         const data = (await res.json().catch(() => ({}))) as {
@@ -2276,15 +2225,13 @@ export function MultimodalInputArea({
       sessionId,
       attempt,
       language,
-      supportEnabled,
-      supportLanguage,
     ],
   );
 
   if (attempt?.realtimeConversation) {
     return <RealtimeConversation
       attemptId={attempt.id} sessionId={sessionId} submissionId={submissionId} language={language}
-      supportLanguage={supportEnabled ? supportLanguage : undefined} fileSubmissionsContent={fileSubmissionsContent}
+      fileSubmissionsContent={fileSubmissionsContent}
       textEnabled={botPromptConfig?.multimodal_interaction?.realtimeTextEnabled ?? true}
       allowCopyPaste={allowCopyPaste}
       feedbackEnabled={feedbackEnabled}
@@ -2400,10 +2347,6 @@ export function MultimodalInputArea({
             onMcqAnswer={(messageId, choiceIndex) =>
               void handleMcqAnswer(messageId, choiceIndex)
             }
-            transliterationEnabled={transliterationEnabled}
-            transliterations={transliterations}
-            transliterationPending={transliterationPending}
-            onRequestTransliteration={(id) => void handleRequestTransliteration(id)}
             audioAvailableIds={messageAudioAvailableIds}
             onReplayAudio={handleReplayAudio}
             playingMessageId={playingMessageId}

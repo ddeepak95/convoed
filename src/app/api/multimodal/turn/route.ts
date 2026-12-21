@@ -94,12 +94,6 @@ interface MultimodalTurnRequestBody {
   system_prompt: string;
   greeting?: string;
   language: string;
-  /**
-   * The support language configured for this learner. When set, the model is
-   * told it may reply inline in that language if the learner asks for help. TTS
-   * always renders in the primary `language`/voice — there is no voice switch.
-   */
-  supportLanguageAvailable?: string;
   ttsModelId: string;
   availableActions?: ActionKind[];
   endConversationConfig?: EndConversationConfig;
@@ -122,7 +116,7 @@ interface MultimodalTurnRequestBody {
    * primary key for the assistant message so the bot audio links back by FK.
    */
   assistantMessageId?: string;
-  /** Activity type — varies the multimodal + language-support directives. */
+  /** Activity type — varies the multimodal directives. */
   activityType?: ActivityTypeKind;
   /**
    * The assignment's own resolved template definition snapshot (already
@@ -188,10 +182,6 @@ async function serveTurn(request: Pick<Request, "json" | "signal">,
     // key when that message is a persisted student turn so its audio links by FK.
     const latestMessageId = messages[messages.length - 1]?.id;
 
-    // A support language is configured: the model may reply inline in it when
-    // the learner asks for help. TTS always renders in the primary `language`.
-    const supportAvail = body.supportLanguageAvailable?.trim();
-    const languageHelpAvailable = !!supportAvail && supportAvail !== language;
     const localeLabel = (code: string) =>
       getLocaleRegistryMap().get(code)?.label ?? code;
 
@@ -281,9 +271,6 @@ async function serveTurn(request: Pick<Request, "json" | "signal">,
       );
     }
 
-    // TTS always renders in the primary conversation language and its single
-    // voice — even when the model replies in the support language (which it
-    // writes in native script). No per-turn voice switching.
     let voice: string;
     try {
       voice = ttsEntry ? resolveTtsVoice(ttsModelId, language) : "";
@@ -688,10 +675,6 @@ async function serveTurn(request: Pick<Request, "json" | "signal">,
             messages: sdkMessages,
             availableActions: enabledActions,
             endConversation: endConversationConfig,
-            languageHelpAvailable:
-              languageHelpAvailable && supportAvail
-                ? { languageLabel: localeLabel(supportAvail) }
-                : undefined,
             primaryLanguageLabel: localeLabel(language),
             activityType: body.activityType,
             activityDefinitionSnapshot: body.activityDefinitionSnapshot,
@@ -1103,7 +1086,6 @@ async function serveTurn(request: Pick<Request, "json" | "signal">,
               submissionId: submissionId ?? null,
               chatMessageId: assistantChatMessageId,
               languageLabel: localeLabel(language),
-              ...(supportAvail ? { supportLanguageLabel: localeLabel(supportAvail) } : {}),
               recentMessages,
               learnerPrompt,
               classId: classDbId,
