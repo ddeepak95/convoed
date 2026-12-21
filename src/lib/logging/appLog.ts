@@ -8,7 +8,7 @@ import type { AiErrorCode } from "@/lib/ai/errors";
  * service-role client (RLS-readable by super admins / institution admins). It
  * resolves institution_id from classId at write time (denormalized so RLS needs
  * no join), and NEVER throws or blocks the caller — logging must never slow or
- * break a user-facing flow. See dev-docs/ai-retry-and-failure-recovery-plan.md §8.
+ * break a user-facing flow. See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §8.
  */
 
 export interface LogAppEventInput {

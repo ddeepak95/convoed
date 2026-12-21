@@ -10,7 +10,7 @@ import type { ClassifiedAiError } from "@/lib/ai/errors";
  *
  * It deliberately does NOT own any streaming lifecycle (e.g. the multimodal
  * turn loop) — those stay in the feature components. See
- * dev-docs/ai-retry-and-failure-recovery-plan.md §9.
+ * dev-docs/plans/ai-retry-and-failure-recovery-plan.md §9.
  */
 export interface UseRetryableRequest<Args extends unknown[]> {
   failure: ClassifiedAiError | null;

@@ -1,7 +1,7 @@
 # Phase 4 — AI Usage Metering: Admin/Teacher UI Surfaces
 
-Companion implementation plan for `dev-docs/ai-usage-metering-plan.md` §8.1
-and §9 point 4, and for `dev-docs/ai-usage-metering-phase3-plan.md`'s
+Companion implementation plan for `dev-docs/plans/ai-usage-metering-plan.md` §8.1
+and §9 point 4, and for `dev-docs/plans/ai-usage-metering-phase3-plan.md`'s
 "explicitly not built this phase: Phase 4's dashboards/spend-distribution
 views." Phases 1–3 are implemented on `usage-metering`: every AI call is
 metered into `ai_invocations`, rolled up into `ai_usage_counters`, and gated

@@ -1,6 +1,6 @@
 /**
  * Adapters between the persisted template shape and the (fully-required) editor
- * shape — Phase 2 of dev-docs/activity-templates-plan.md.
+ * shape — Phase 2 of dev-docs/plans/activity-templates-plan.md.
  *
  * The template editor (`Platform/Templates/TemplateEditor`) was built against a
  * mockup `TemplateDefinition` where every field is present. The persisted

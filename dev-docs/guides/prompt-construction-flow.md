@@ -70,7 +70,7 @@ flowchart TD
     RESULT_SP --> POST
     RESULT_GR --> POST
 
-    subgraph SERVER["Server composition — resolveMultimodalTurnCall()<br/>src/lib/ai/chat-stream-object.ts<br/>→ buildMultimodalDirectives()<br/>src/lib/ai/multimodal-directives.ts"]
+    subgraph SERVER["Server composition — resolveMultimodalTurnCall()<br/>src/lib/ai/gateway/turnStream.ts<br/>→ buildMultimodalDirectives()<br/>src/lib/ai/multimodal-directives.ts"]
         RESOLVE2["resolveActivityDefinitionForRuntime(activityType, snapshot)<br/>src/lib/activityTypes/templateResolver.ts<br/>→ prefers activityDefinitionSnapshot; falls back to the<br/>kind-registry for legacy/missing/malformed snapshots"]
         BASE["system = system_prompt + directive block"]
         D1["⬜ SPEECH_FORMAT_DIRECTIVE — always present<br/>(JSON output / TTS-safe formatting rules)"]
@@ -92,7 +92,7 @@ flowchart TD
 
 - **`endConversation.customInstruction`** (assignment-level, `EndConversationConfig`) is sent in
   the turn request body but **not currently read** when composing D4 — kept as a currently-unused
-  type/UI (a deliberate Phase-0 decision — see `dev-docs/activity-templates-plan.md`).
+  type/UI (a deliberate Phase-0 decision — see `dev-docs/plans/activity-templates-plan.md`).
 
 ---
 
@@ -137,7 +137,7 @@ flowchart TD
 | Assignment authoring | `src/components/Teacher/Assignments/AssignmentForm.tsx` |
 | Client-side interpolation engine | `src/hooks/useInterpolatedPrompts.ts`, `src/lib/promptInterpolation.ts`, `src/lib/promptTemplates.ts` |
 | Turn request body | `src/components/Shared/AssessmentInputs/MultimodalInputArea.tsx`, `src/app/api/multimodal/turn/route.ts` |
-| Server prompt composition | `src/lib/ai/chat-stream-object.ts`, `src/lib/ai/multimodal-directives.ts` |
+| Server prompt composition | `src/lib/ai/gateway/turnStream.ts`, `src/lib/ai/multimodal-directives.ts` |
 | Per-action mechanics directives | `src/lib/multimodal/actions/registry.ts` |
 | Evaluation system message | `src/lib/activityTypes/registry.ts` |
 | Evaluation user message | `src/lib/ai/evaluateSubmission.ts` |

@@ -2,7 +2,7 @@
  * UI-only types for the activity-template editor mockup (no DB wiring).
  *
  * Mirrors the serialized `ActivityTypeDefinition` shape from the plan
- * (dev-docs/activity-templates-plan.md, Appendix A) — directives are data
+ * (dev-docs/plans/activity-templates-plan.md, Appendix A) — directives are data
  * fields (`actionGuidance`, `endConditionInstruction`) and the action↔type
  * coupling is inverted onto the template (`bulbAction`). Used only to
  * demonstrate the editor surface; nothing here is persisted.

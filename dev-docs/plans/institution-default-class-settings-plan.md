@@ -36,16 +36,16 @@ registry entry; making it institution-owned is one small, reusable framework add
 
 | Concern | File |
 |---|---|
-| Registry (add entries here) | [src/lib/settings/registry.ts](../src/lib/settings/registry.ts) |
-| Resolver: default → institution → class, with `clamp` | [src/lib/settings/resolve.ts](../src/lib/settings/resolve.ts) |
-| Capabilities matrix (`classOverrideAdminOnly`, locks) | [src/lib/settings/capabilities.ts](../src/lib/settings/capabilities.ts) |
-| Server actions (upsert/lock/override) | [src/lib/settings/actions.ts](../src/lib/settings/actions.ts) |
-| Write guards | [src/lib/settings/enforce.ts](../src/lib/settings/enforce.ts) |
-| DB access | [src/lib/queries/settings.ts](../src/lib/queries/settings.ts) |
-| Built-in controls (`boolean` switch, `string_array` checkbox group) | [src/components/Settings/SettingControl.tsx](../src/components/Settings/SettingControl.tsx) |
-| Institution settings UI | [InstitutionDetailView.tsx](../src/components/Platform/InstitutionDetailView.tsx) → `InstitutionSettingsTabs` → `SettingsList` |
-| Class override UI | [ClassInheritedSettingsSection.tsx](../src/components/Settings/ClassInheritedSettingsSection.tsx) in [ClassSettingsClient.tsx](../src/app/teacher/classes/[classId]/settings/ClassSettingsClient.tsx) |
-| Client hook for effective values | [useSettings.ts](../src/hooks/swr/useSettings.ts) |
+| Registry (add entries here) | [src/lib/settings/registry.ts](../../src/lib/settings/registry.ts) |
+| Resolver: default → institution → class, with `clamp` | [src/lib/settings/resolve.ts](../../src/lib/settings/resolve.ts) |
+| Capabilities matrix (`classOverrideAdminOnly`, locks) | [src/lib/settings/capabilities.ts](../../src/lib/settings/capabilities.ts) |
+| Server actions (upsert/lock/override) | [src/lib/settings/actions.ts](../../src/lib/settings/actions.ts) |
+| Write guards | [src/lib/settings/enforce.ts](../../src/lib/settings/enforce.ts) |
+| DB access | [src/lib/queries/settings.ts](../../src/lib/queries/settings.ts) |
+| Built-in controls (`boolean` switch, `string_array` checkbox group) | [src/components/Settings/SettingControl.tsx](../../src/components/Settings/SettingControl.tsx) |
+| Institution settings UI | [InstitutionDetailView.tsx](../../src/components/Platform/InstitutionDetailView.tsx) → `InstitutionSettingsTabs` → `SettingsList` |
+| Class override UI | [ClassInheritedSettingsSection.tsx](../../src/components/Settings/ClassInheritedSettingsSection.tsx) in [ClassSettingsClient.tsx](../../src/app/teacher/classes/[classId]/settings/ClassSettingsClient.tsx) |
+| Client hook for effective values | [useSettings.ts](../../src/hooks/swr/useSettings.ts) |
 
 ## How the framework's defaults & locks actually work (verified in source + SQL)
 
@@ -56,7 +56,7 @@ row**. There is no separate "platform" row — so **the registry `default` IS th
 effective institution default whenever an institution has no explicit row.**
 
 The authorization facts that drive the design (from the `setting_values_enforce_locks`
-trigger + RLS in [remote_schema.sql](../supabase/migrations/20260526165126_remote_schema.sql), lines 1475/4048/4076/4098):
+trigger + RLS in [remote_schema.sql](../../supabase/migrations/20260526165126_remote_schema.sql), lines 1475/4048/4076/4098):
 
 - **Super admin** bypasses every lock; can always read/write any row.
 - **`allow_admin_edit` is super-admin-controlled** — the trigger forbids any non-super
@@ -64,7 +64,7 @@ trigger + RLS in [remote_schema.sql](../supabase/migrations/20260526165126_remot
   can set it — a subtlety we deliberately avoid relying on; see below.)
 - **Institution value edits by an institution admin require an existing row with
   `allow_admin_edit = true`.** With no row, the resolver reports `allowAdminEdit: false`
-  (hard-coded `DEFAULT_LOCKS` in [resolve.ts](../src/lib/settings/resolve.ts)), and the
+  (hard-coded `DEFAULT_LOCKS` in [resolve.ts](../../src/lib/settings/resolve.ts)), and the
   capabilities matrix hides editing from institution admins. So **out of the box an
   institution admin cannot manage an institution default** — only a super admin can.
 - **Class override writes** are permitted by the trigger when the parent institution row
@@ -138,11 +138,11 @@ export function buildInstitutionScaffoldRows(institutionId: string, userId: stri
 ```
 
 Wire-in points:
-- **On create:** [createInstitution](../src/lib/queries/institutions.ts) is called by the
-  super-admin-gated [createInstitutionAction](../src/app/platform/actions.ts). Insert the
+- **On create:** [createInstitution](../../src/lib/queries/institutions.ts) is called by the
+  super-admin-gated [createInstitutionAction](../../src/app/platform/actions.ts). Insert the
   scaffold rows right after the institution insert, in the same action (runs as super
   admin ⇒ trigger permits setting the locks). Also cover the default institution created
-  in [seed.sql](../supabase/seed.sql).
+  in [seed.sql](../../supabase/seed.sql).
 - **Existing institutions:** not backfilled (decided against — the platform is
   new). Any institution without a scaffold row falls back to the registry
   `default` (Quiz/Survey off, Analytics hidden), which is the intended default,
@@ -187,14 +187,14 @@ const allowedContentTypes: SettingDefinition<string[]> = {
 ```
 
 - Content-type ids (`formative_assignment`, `quiz`, `survey`, `learning_content`) match
-  those already used in [Content.tsx](../src/components/Teacher/Classes/Content.tsx) and
+  those already used in [Content.tsx](../../src/components/Teacher/Classes/Content.tsx) and
   the create routes.
 - `string_array` renders as the built-in checkbox group, which already greys out options
   the parent (institution) disallows — the class override UI is free.
 - `clamp` guarantees a class can never re-enable a type the institution turned off.
 
 **Enforcement — creation only (existing content stays visible):**
-- Primary: [CreateContentMenu.tsx](../src/components/Teacher/Classes/ContentParts/CreateContentMenu.tsx)
+- Primary: [CreateContentMenu.tsx](../../src/components/Teacher/Classes/ContentParts/CreateContentMenu.tsx)
   (currently hard-codes all four items) renders only permitted items, driven by the
   server-resolved `allowedContentTypes` prop (see "Loading strategy" below) — **not** a
   client fetch, so there is no flash of Quiz/Survey before they're filtered out.
@@ -220,14 +220,14 @@ const showStudentsAnalyticsTab: SettingDefinition<boolean> = {
 };
 ```
 
-**Enforcement:** [Students.tsx](../src/components/Teacher/Classes/Students.tsx)
+**Enforcement:** [Students.tsx](../../src/components/Teacher/Classes/Students.tsx)
 - Consume the server-resolved `showAnalyticsTab` prop (see "Loading strategy") — no
   client fetch, so the tab never appears-then-vanishes on first paint.
 - Conditionally render the `analytics` tab trigger (~line 580) and its `TabsContent`
   (~line 647).
 - Guard `activeStudentsTab` (~line 102): if the URL says `studentsTab=analytics` but the
   tab is hidden, fall back to `info` — mirror the `showAiTab` fallback in
-  [ClassSettingsClient.tsx](../src/app/teacher/classes/[classId]/settings/ClassSettingsClient.tsx#L153).
+  [ClassSettingsClient.tsx](../../src/app/teacher/classes/[classId]/settings/ClassSettingsClient.tsx#L153).
 - Skip `ensureProgressDataLoaded()` for analytics when hidden.
 - Note: the class-*settings* "Analytics and Logs" (AI usage) tab is a separate thing
   gated by `showAiTab`; untouched.
@@ -238,7 +238,7 @@ Both settings already surface, with zero extra UI code, in the institution Setti
 
 ### Loading strategy — resolve server-side, pass as props (no flash)
 
-The class detail page [page.tsx](../src/app/teacher/classes/[classId]/page.tsx) is
+The class detail page [page.tsx](../../src/app/teacher/classes/[classId]/page.tsx) is
 already a server component that fetches `classData`. Resolve the effective class settings
 **there**, in the same server render, and thread the two derived values down as props —
 never via a client `useEffectiveClassSettings` fetch on this page.
@@ -272,7 +272,7 @@ page where the gate must be right on first paint.
    seeding all read from the registry. New institutions scaffold automatically; run the
    idempotent backfill once for existing ones.
 
-Worth adding a short `dev-docs/adding-hierarchical-settings.md` capturing this recipe.
+Future documentation could expand this recipe into a standalone guide.
 
 ## Implementation steps
 
@@ -280,8 +280,8 @@ Worth adding a short `dev-docs/adding-hierarchical-settings.md` capturing this r
    `CONTENT_TYPE_OPTIONS`, a `validateStringArray(options)` helper, and the two entries.
 2. **scaffold.ts** — `buildInstitutionScaffoldRows()` (registry-driven).
 3. **Institution create** — call the scaffold from
-   [createInstitutionAction](../src/app/platform/actions.ts) / `createInstitution`; cover
-   [seed.sql](../supabase/seed.sql). No backfill for existing institutions (they
+   [createInstitutionAction](../../src/app/platform/actions.ts) / `createInstitution`; cover
+   [seed.sql](../../supabase/seed.sql). No backfill for existing institutions (they
    fall back to the registry `default`).
 4. **page.tsx (server) → props** — resolve `getEffectiveSettingsForClass` in the class
    detail RSC and thread `allowedContentTypes` + `showAnalyticsTab` through
@@ -316,7 +316,7 @@ With `allow_child_override = true` on the institution row, the generic
 `setting_values_enforce_locks` trigger would permit a class *teacher* (who passes
 `can_configure_class`) to write a class override at the DB level; `classOverrideAdminOnly`
 keeps them out only at the app layer, since all writes funnel through the server actions
-in [actions.ts](../src/lib/settings/actions.ts). This is an existing characteristic of the
+in [actions.ts](../../src/lib/settings/actions.ts). This is an existing characteristic of the
 framework (shared by `enable_bulk_feedback_approval`), not introduced here. If strict
 DB-level enforcement is later wanted, the trigger would need to learn about
 `classOverrideAdminOnly`.

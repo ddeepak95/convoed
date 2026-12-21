@@ -5,7 +5,7 @@ enough detail to compute cost and credits. This is not opt-in: the **AI
 gateway** (`src/lib/ai/gateway/`) is the only place allowed to hold provider
 credentials or call the `ai` package / speech provider clients, so a new
 feature structurally cannot skip metering. See
-[`dev-docs/ai-usage-metering-plan.md`](./ai-usage-metering-plan.md) for the
+[`dev-docs/plans/ai-usage-metering-plan.md`](../plans/ai-usage-metering-plan.md) for the
 full design; this is the short version for adding something new.
 
 ---

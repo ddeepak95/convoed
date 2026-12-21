@@ -10,7 +10,7 @@ import { getActionDefinition } from "./registry";
  * the turn route and the action-retry endpoint. When `fallback` is provided,
  * a resolution failure degrades to it (the turn route reuses the chat
  * handle); when omitted, the error propagates (the retry endpoint surfaces
- * it as a classified failure). See dev-docs/ai-retry-and-failure-recovery-plan.md §6.
+ * it as a classified failure). See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §6.
  */
 export async function resolveActionModel(input: {
   context: AiCallContext;

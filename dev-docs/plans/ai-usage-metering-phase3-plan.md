@@ -1,6 +1,6 @@
 # Phase 3 — AI Usage Metering: Wallets + Enforcement
 
-Companion implementation plan for `dev-docs/ai-usage-metering-plan.md` §4.6,
+Companion implementation plan for `dev-docs/plans/ai-usage-metering-plan.md` §4.6,
 §7.1, §8, and §9 point 3. That doc remains the source of truth for the
 *original* wallet design (three-table schema, rollover formula,
 `assertWithinQuota` read path) — this file **revises** that design with a

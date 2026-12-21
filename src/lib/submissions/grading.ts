@@ -8,7 +8,7 @@
  * touch those columns until release/publish — so a draft never leaks to the student.
  *
  * These operate on a Supabase client passed by the caller (API routes pass the
- * server client). See dev-docs/teacher-approval-grading-flow.md (§5/§6 Phase 3+5).
+ * server client). See dev-docs/plans/teacher-approval-grading-flow.md (§5/§6 Phase 3+5).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RubricScore } from "@/types/submission";

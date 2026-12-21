@@ -1,5 +1,5 @@
 /**
- * Activity-template reads — Phase 2 of dev-docs/activity-templates-plan.md,
+ * Activity-template reads — Phase 2 of dev-docs/plans/activity-templates-plan.md,
  * plus institution-level curation of system templates (added later).
  *
  * RLS-enforced reads for the personal + class + institution libraries and the

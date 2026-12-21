@@ -33,7 +33,7 @@ export interface AiInvocationDomainContext {
   relatedEntityType?: string | null;
   relatedEntityId?: string | null;
   /**
-   * Resolved once at gateway handle resolution (dev-docs/ai-usage-metering-
+   * Resolved once at gateway handle resolution (dev-docs/plans/ai-usage-metering-
    * phase3-plan.md D2) — persistAiInvocationStart uses the given value
    * instead of re-resolving from classId when present.
    */

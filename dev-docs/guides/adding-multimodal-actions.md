@@ -6,7 +6,7 @@ the tutor can show the learner during a conversation. MCQ is the reference
 implementation; every step below points at the real MCQ code you can copy.
 
 > For the architectural background (why there are two LLM calls, the SSE
-> protocol, persistence) see [`multimodal-orchestration-plan.md`](./multimodal-orchestration-plan.md).
+> protocol, persistence) see [`multimodal-orchestration-plan.md`](../plans/multimodal-orchestration-plan.md).
 
 ---
 
@@ -258,7 +258,7 @@ and needs no change. New kinds inherit silent server retries automatically (the
 **not** add their own retries) and the manual card retry (via
 `/api/multimodal/action-retry`) for free. Keep your handler "generate → persist
 → enqueue" with persistence upserting on id, so a re-run is idempotent. See
-[ai-retry-and-failure-recovery-plan.md](./ai-retry-and-failure-recovery-plan.md) §6.
+[ai-retry-and-failure-recovery-plan.md](../plans/ai-retry-and-failure-recovery-plan.md) §6.
 
 > **Cards that play audio** (like `suggested_response`): import `TtsConfig`
 > from `../ActionCard` and accept it as a prop. `ActionCard` receives
@@ -286,7 +286,7 @@ and needs no change. New kinds inherit silent server retries automatically (the
 - [ ] `ActionCard.tsx` — import card + add case in switch (+ skeleton label)
 - [ ] _(interactive only)_ `actionTypes.ts` response field + `PATCH` route + `chatMessageActions` helper
 
-What you **don't** touch: `chat-stream-object.ts` (turn schema + directives read
+What you **don't** touch: `gateway/turnStream.ts` (turn schema + directives read
 the registry), `MultimodalActionsConfigEditor.tsx` (toggle maps over the
 registry), the SSE event handling, or the settings UI.
 

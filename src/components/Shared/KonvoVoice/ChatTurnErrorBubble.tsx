@@ -11,7 +11,7 @@ import type { ChatTurnError } from "./actionTypes";
  * Failed-turn bubble rendered inline in the chat where an AI turn failed —
  * replaces the old banner/toast for AI-turn failures so the retry action lives
  * in the conversation. Retryable errors show a Retry button; non-retryable ones
- * show guidance only. See dev-docs/ai-retry-and-failure-recovery-plan.md §5/§9.
+ * show guidance only. See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §5/§9.
  */
 export function ChatTurnErrorBubble({
   error,

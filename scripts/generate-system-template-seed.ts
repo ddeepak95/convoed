@@ -1,7 +1,7 @@
 /**
  * Emits the SQL that seeds the 4 built-in activity types as
  * `owner_scope='system'` rows in `activity_templates` (Phase 1 of
- * dev-docs/activity-templates-plan.md, §6.4).
+ * dev-docs/plans/activity-templates-plan.md, §6.4).
  *
  * The `definition` payloads are derived from the hardcoded registry
  * (`registryToDefinition`) so the seed can never drift from the built-ins at

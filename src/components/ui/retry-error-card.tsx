@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * Purely presentational error + retry surface, shared across the multimodal
  * chat (inline), the evaluation flow, and action cards (block). Retryable
  * failures show a Retry button; non-retryable ones show guidance only.
- * See dev-docs/ai-retry-and-failure-recovery-plan.md §9.
+ * See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §9.
  */
 export interface RetryErrorCardProps {
   message: string;

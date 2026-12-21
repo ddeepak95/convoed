@@ -23,7 +23,7 @@ export interface InstitutionAnalyticsActionResult {
  * Re-gates with requireInstitutionAdminOrSuper (defense in depth: the RPC also
  * checks internally), then computes the 7-day window server-side so it is
  * deterministic per request rather than trusting a client-supplied timestamp.
- * See dev-docs/institution-analytics-and-logs-plan.md.
+ * See dev-docs/plans/institution-analytics-and-logs-plan.md.
  */
 export async function getInstitutionAnalyticsAction(input: {
   institutionId: string;

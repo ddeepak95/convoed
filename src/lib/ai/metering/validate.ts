@@ -1,5 +1,5 @@
 /**
- * Build-gated exhaustiveness checks — dev-docs/ai-usage-metering-plan.md §7.3.
+ * Build-gated exhaustiveness checks — dev-docs/plans/ai-usage-metering-plan.md §7.3.
  * Consumed only by scripts/validate-ai-metering.ts (via `npm run prebuild`),
  * never imported from app code. Each assert throws on the first violation.
  */
@@ -19,7 +19,7 @@ const RESTRICTED_SPEECH_PATTERNS: RegExp[] = [
 /**
  * These write ai_invocations rows directly and expect the caller to supply
  * institutionId/walletId itself — the exact shape that let the turn route
- * silently omit them for text.chat_tutoring (dev-docs/ai-usage-metering-
+ * silently omit them for text.chat_tutoring (dev-docs/plans/ai-usage-metering-
  * phase3-plan.md's wallet-debit gap). Mirrors the eslint.config.mjs
  * restriction on the same module; this is the build-time backstop (§7.3).
  */
@@ -82,7 +82,7 @@ export function assertGatewayImportBoundaryHolds(): void {
           throw new Error(
             `AI usage metering: ${relPath} imports "ai" outside src/lib/ai/gateway/**. ` +
               `Only a resolveMeteredModel() handle may execute AI SDK calls ` +
-              `(see dev-docs/ai-usage-metering-plan.md §7.2, §7.3).`,
+              `(see dev-docs/plans/ai-usage-metering-plan.md §7.2, §7.3).`,
           );
         }
       }
@@ -91,7 +91,7 @@ export function assertGatewayImportBoundaryHolds(): void {
         throw new Error(
           `AI usage metering: ${relPath} imports "${source}" outside src/lib/ai/gateway/**. ` +
             `Speech provider client/key modules may only be imported inside the gateway — ` +
-            `use resolveMeteredSpeech() instead (see dev-docs/ai-usage-metering-plan.md §7.2, §7.3).`,
+            `use resolveMeteredSpeech() instead (see dev-docs/plans/ai-usage-metering-plan.md §7.2, §7.3).`,
         );
       }
 
@@ -104,7 +104,7 @@ export function assertGatewayImportBoundaryHolds(): void {
               `src/lib/ai/gateway/**. These write ai_invocations rows directly and expect the caller to supply ` +
               `institutionId/walletId itself — use the resolveMeteredModel()/resolveMeteredSpeech() handle's ` +
               `startInvocation/completeInvocation/scheduleFailInvocation instead, which bind those fields for you ` +
-              `(see dev-docs/ai-usage-metering-plan.md §7.2, §7.3).`,
+              `(see dev-docs/plans/ai-usage-metering-plan.md §7.2, §7.3).`,
           );
         }
       }
@@ -113,7 +113,7 @@ export function assertGatewayImportBoundaryHolds(): void {
 }
 
 /**
- * Funnel-coverage build check — dev-docs/ai-usage-metering-phase2-plan.md §5
+ * Funnel-coverage build check — dev-docs/plans/ai-usage-metering-phase2-plan.md §5
  * (D3). Every legitimate provider call already runs inside a
  * startAiInvocation/completeAiInvocation bracket, issued from one of a small,
  * closed set of files (the import boundary above confines every AI SDK /
@@ -185,7 +185,7 @@ export function assertFunnelCoverageComplete(): void {
             `(${pattern.description}). Every call site inside src/lib/ai/gateway/** must be ` +
             `wired through startAiInvocation/completeAiInvocation and added to ` +
             `KNOWN_FUNNEL_CALL_SITES in src/lib/ai/metering/validate.ts ` +
-            `(dev-docs/ai-usage-metering-phase2-plan.md §5).`,
+            `(dev-docs/plans/ai-usage-metering-phase2-plan.md §5).`,
         );
       }
     }

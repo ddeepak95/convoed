@@ -1,6 +1,6 @@
 import { trialExampleSchema } from "@/lib/templates/trial";
 /**
- * Activity-template shapes — Phase 1 of dev-docs/activity-templates-plan.md.
+ * Activity-template shapes — Phase 1 of dev-docs/plans/activity-templates-plan.md.
  *
  * Pure / client-safe (no server-only imports). Defines:
  *   - the serialized `definition` variant zod schema (a template's editable

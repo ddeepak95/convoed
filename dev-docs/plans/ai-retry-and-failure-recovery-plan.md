@@ -7,7 +7,7 @@ Make every AI invocation failure recoverable in place: short silent server retri
 
 > **Scope note (2026-07-11):** the text-only chat feature (`ChatInputArea` + `/api/chat-assessment` + `chat-stream.ts`) was removed from the codebase entirely — the multimodal interface is the only conversational surface. This plan therefore covers multimodal, actions, and evaluate only.
 
-Related docs: [multimodal-orchestration-plan.md](./multimodal-orchestration-plan.md) · [adding-multimodal-actions.md](./adding-multimodal-actions.md) · [multimodal-interaction-config-plan.md](./multimodal-interaction-config-plan.md)
+Related docs: [multimodal-orchestration-plan.md](./multimodal-orchestration-plan.md) · [adding-multimodal-actions.md](../guides/adding-multimodal-actions.md) · [multimodal-interaction-config-plan.md](./multimodal-interaction-config-plan.md)
 
 ---
 

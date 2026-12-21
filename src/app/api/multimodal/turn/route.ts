@@ -116,7 +116,7 @@ interface MultimodalTurnRequestBody {
    * live TTS; "on_demand"/"none" stream the reply *text* but skip live speech
    * synthesis (on_demand synthesizes lazily client-side on tap). Distinct from
    * `noSpeech`, which also suppresses text. See
-   * dev-docs/multimodal-interaction-config-plan.md §4b.
+   * dev-docs/plans/multimodal-interaction-config-plan.md §4b.
    */
   speechMode?: "automatic" | "on_demand" | "none";
   /**
@@ -139,7 +139,7 @@ interface MultimodalTurnRequestBody {
    */
   latestTranscriptCandidates?: TranscriptCandidate[];
   /**
-   * Present when audio delivery is "direct" (dev-docs/multimodal-interaction-
+   * Present when audio delivery is "direct" (dev-docs/plans/multimodal-interaction-
    * config-plan.md §3d) — the learner's raw utterance, sent inline instead of
    * being transcribed client-side first. Mutually exclusive with
    * latestTranscriptCandidates (direct delivery subsumes dual-STT disambiguation).
@@ -306,7 +306,7 @@ export async function POST(request: NextRequest) {
       attemptId: attemptId ?? null,
       sessionId: sessionId ?? null,
       // This session's admission was already checked once at attempt-start
-      // (dev-docs/ai-usage-metering-phase3-plan.md D6) — every turn inside it
+      // (dev-docs/plans/ai-usage-metering-phase3-plan.md D6) — every turn inside it
       // skips the gateway's per-call quota check (still debits normally).
       admittedAtSessionStart: true,
     };
@@ -385,7 +385,7 @@ export async function POST(request: NextRequest) {
       ttsProvider: ttsEntry?.providerId,
     });
 
-    // Request-time capability re-check (dev-docs/multimodal-interaction-config-
+    // Request-time capability re-check (dev-docs/plans/multimodal-interaction-config-
     // plan.md §3h). The teacher toggle is gated at authoring time, but the
     // class's bound model can change after that — so this is a hard-error
     // safety net, not a fallback. Unlike an action-model mismatch (which just

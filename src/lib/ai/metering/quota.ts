@@ -6,7 +6,7 @@ import type { AiCallContext } from "@/lib/ai/gateway/model";
 import { QUOTA_EXCEEDED_ERROR_CODE } from "./constants";
 
 /**
- * dev-docs/ai-usage-metering-phase3-plan.md D11 — mirrors AiNotConfiguredError's
+ * dev-docs/plans/ai-usage-metering-phase3-plan.md D11 — mirrors AiNotConfiguredError's
  * shape (src/lib/ai/credentials/resolve.ts).
  */
 export class QuotaExceededError extends Error {

@@ -2,7 +2,7 @@ import { CATALOG_MODELS } from "@/lib/ai/catalog/data";
 import type { ModelTask } from "@/lib/ai/catalog/types";
 
 /**
- * usage_type vocabulary — dev-docs/ai-usage-metering-plan.md §4.2.
+ * usage_type vocabulary — dev-docs/plans/ai-usage-metering-plan.md §4.2.
  * Kept as an app-level registry (not a DB enum) so adding a type is a code
  * change, not a migration. `ai_invocations.usage_type` is a plain `text`
  * column; this is the source of truth for what values are valid.
@@ -112,7 +112,7 @@ export function assertCatalogUsageTypesComplete(): void {
         throw new Error(
           `AI usage metering: catalog model "${model.id}" declares task "${task}" ` +
             `with no usage_type mapping. Add it to TASK_TO_USAGE_TYPE in ` +
-            `src/lib/ai/metering/usageTypes.ts (see dev-docs/ai-usage-metering-plan.md §4.2, §7.3).`,
+            `src/lib/ai/metering/usageTypes.ts (see dev-docs/plans/ai-usage-metering-plan.md §4.2, §7.3).`,
         );
       }
     }

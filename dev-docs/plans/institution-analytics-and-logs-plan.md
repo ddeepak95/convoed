@@ -7,7 +7,7 @@ Branch target: `usage-metering` (or a follow-up branch)
 ## 1. Goal & scope
 
 The **Analytics and Logs** tab on the institution detail view
-([`InstitutionDetailView.tsx`](../src/components/Platform/InstitutionDetailView.tsx),
+([`InstitutionDetailView.tsx`](../../src/components/Platform/InstitutionDetailView.tsx),
 `TabsContent value="analytics"`) currently renders only `UsageOverview` (AI
 credits/requests by month + funding history). This plan adds two things,
 institution-scoped, to that same tab:
@@ -24,7 +24,7 @@ The tab is shared by both admin surfaces:
 - `/admin/institutions/[id]` — institution admin (`viewerRole="institution_admin"`)
 
 Both load props through the same server component
-([`admin/institutions/[id]/page.tsx`](../src/app/admin/institutions/[id]/page.tsx)
+([`admin/institutions/[id]/page.tsx`](../../src/app/admin/institutions/[id]/page.tsx)
 and its `platform/` twin) → `InstitutionDetailView`.
 
 ### Design decisions (confirmed)
@@ -41,9 +41,9 @@ and its `platform/` twin) → `InstitutionDetailView`.
 
 - **`app_logs`** table + institution-scoped RLS ("Admins read app logs"),
   `listAppLogs(supabase, { institutionId, level, source, limit })`
-  ([`src/lib/queries/appLogs.ts`](../src/lib/queries/appLogs.ts)),
+  ([`src/lib/queries/appLogs.ts`](../../src/lib/queries/appLogs.ts)),
   `AppLogsTable`, `AppLogsFilterBar`, and a full standalone page at
-  [`/admin/institutions/[id]/logs`](../src/app/admin/institutions/[id]/logs/page.tsx).
+  [`/admin/institutions/[id]/logs`](../../src/app/admin/institutions/[id]/logs/page.tsx).
   The logs half of this work is **surfacing**, not new plumbing.
 - **`ai_usage_counters`** — the precedent for "aggregate in Postgres, return
   only numbers." We follow the same *principle* (SQL-side aggregation, tiny
@@ -70,7 +70,7 @@ content_items (class_id, type, status)
 ```
 
 `assignments.class_id` (verified in
-[`assignmentClassCache.ts`](../src/lib/assignments/assignmentClassCache.ts)) makes
+[`assignmentClassCache.ts`](../../src/lib/assignments/assignmentClassCache.ts)) makes
 every rollup a **single hop** to a class. `chat_messages` also carries
 `assignment_id`, so turns roll up to a class without touching `submissions`.
 
@@ -290,7 +290,7 @@ export async function getInstitutionAnalytics(
 The engagement analytics is **not** called from the page loader. Instead, a
 server action wraps `getInstitutionAnalytics` and is invoked from the client on
 demand — same shape as `getUsageForMonthAction`
-([`src/lib/ai/metering/actions.ts`](../src/lib/ai/metering/actions.ts)):
+([`src/lib/ai/metering/actions.ts`](../../src/lib/ai/metering/actions.ts)):
 
 ```ts
 // src/lib/ai/analytics/actions.ts (or alongside existing metering actions)
@@ -314,7 +314,7 @@ loader uses, so the lazy path is authorized independently of the initial render.
 ## 6. UI
 
 Extend the analytics tab in
-[`InstitutionDetailView.tsx`](../src/components/Platform/InstitutionDetailView.tsx#L324-L330).
+[`InstitutionDetailView.tsx`](../../src/components/Platform/InstitutionDetailView.tsx#L324-L330).
 New props on `InstitutionDetailViewProps`, populated by both page loaders. Note
 **`analytics` is deliberately absent** from the loader — it arrives via the
 server action on click, not as a page prop:

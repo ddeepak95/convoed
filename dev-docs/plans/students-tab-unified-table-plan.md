@@ -33,7 +33,7 @@ and unnecessary fetching.
 ## Decisions (confirmed)
 
 - **Config scope:** per-class, in the existing DB-backed
-  [`progress_view_config`](../src/types/class.ts) (already loaded with the `Class` row —
+  [`progress_view_config`](../../src/types/class.ts) (already loaded with the `Class` row —
   zero extra fetch; shared across co-teachers). We extend that JSON, not a new table.
 - **Config governs all columns**, including profile-field columns (today set in
   Settings → Profile Fields). Table Config reads/writes the *same* `progress_view_config`,
@@ -41,21 +41,21 @@ and unnecessary fetching.
 
 ## Current state (what we're merging)
 
-- [Students.tsx](../src/components/Teacher/Classes/Students.tsx) renders three sub-tabs
+- [Students.tsx](../../src/components/Teacher/Classes/Students.tsx) renders three sub-tabs
   (`info` / `progress` / `analytics`) via `studentsTab` URL param. Info and Progress each
   build their own `SubmissionsTable` (`tableColumns`/`tableRows` vs
   `progressTableColumns`/`progressTableRows`) — largely duplicated profile + group column
   logic, plus a dead `View progress` ghost button (`{false && …}`, lines ~255-265) and a
   standalone `View details` button column (lines ~439-457).
-- [useClassStudentsData.ts](../src/components/Teacher/Classes/hooks/useClassStudentsData.ts)
+- [useClassStudentsData.ts](../../src/components/Teacher/Classes/hooks/useClassStudentsData.ts)
   fetches base data always (students, groups, profile fields, profiles, saved config) and
   **progress data lazily** — `progressEnabled` flips true via `ensureProgressDataLoaded()`
   when the Progress/Analytics tab opens, which fires **both**
   `useClassStudentProgressSummary` (the `get_class_student_progress_summary` RPC) **and**
   `useStudentIdsPendingApprovalsByClass`.
-- Persistence: [`getProgressViewConfig`/`saveProgressViewConfig`](../src/lib/queries/classes.ts)
+- Persistence: [`getProgressViewConfig`/`saveProgressViewConfig`](../../src/lib/queries/classes.ts)
   read/write `classes.progress_view_config` (`{ display_fields, filter_fields }`). Config is
-  authored today in [ProfileFieldsSection.tsx](../src/components/Teacher/Classes/Settings/ProfileFieldsSection.tsx).
+  authored today in [ProfileFieldsSection.tsx](../../src/components/Teacher/Classes/Settings/ProfileFieldsSection.tsx).
 
 The lazy split is the seed of the egress optimization — we make it **per-column** instead
 of **per-tab**.
@@ -64,7 +64,7 @@ of **per-tab**.
 
 ### 1. Extend the config type
 
-[src/types/class.ts](../src/types/class.ts):
+[src/types/class.ts](../../src/types/class.ts):
 
 ```ts
 export interface ProgressViewColumnConfig {
@@ -123,7 +123,7 @@ export const STUDENT_COLUMN_META = {
 
 ### 2. Fetch-aware data hook (the egress win)
 
-In [useClassStudentsData.ts](../src/components/Teacher/Classes/hooks/useClassStudentsData.ts),
+In [useClassStudentsData.ts](../../src/components/Teacher/Classes/hooks/useClassStudentsData.ts),
 replace the single boolean `progressEnabled` (all-or-nothing, tab-driven) with **two
 independent gates derived from the resolved config**:
 
@@ -169,11 +169,11 @@ Column order: `Name` (identity, always) → visible **profile-field** columns (`
 ### 4. Row menu: "View Progress"
 
 - Add `onViewProgress` to
-  [StudentListItemMenu.tsx](../src/components/Teacher/Classes/StudentListItemMenu.tsx) as a
+  [StudentListItemMenu.tsx](../../src/components/Teacher/Classes/StudentListItemMenu.tsx) as a
   new `DropdownMenuItem` ("View Progress", e.g. `LineChart`/`BarChart` icon), placed above
   Change Group.
 - Wire it to the existing `handleViewIndividualProgress` →
-  [StudentIndividualProgressDialog](../src/components/Teacher/Classes/StudentIndividualProgressDialog.tsx).
+  [StudentIndividualProgressDialog](../../src/components/Teacher/Classes/StudentIndividualProgressDialog.tsx).
 - Delete the standalone `View details` button column and the dead `{false && …} View progress`
   ghost button.
 
@@ -199,9 +199,9 @@ Persistence: on change, build the full `ProgressViewConfig` and call `saveProgre
 gates react immediately. Because save is class-level, co-teachers share the layout.
 
 Reuse the existing multi-select popover pattern (see
-[ClassStudentsCsvExportDialog](../src/components/Teacher/Classes/ClassStudentsCsvExportDialog.tsx)
+[ClassStudentsCsvExportDialog](../../src/components/Teacher/Classes/ClassStudentsCsvExportDialog.tsx)
 column-picker and the `ProfileFieldFilters` popover in
-[SubmissionsTable](../src/components/Teacher/Shared/SubmissionsTable.tsx)) rather than a new
+[SubmissionsTable](../../src/components/Teacher/Shared/SubmissionsTable.tsx)) rather than a new
 primitive — per the modular-components preference.
 
 ### 6. CSV export
@@ -209,21 +209,21 @@ primitive — per the modular-components preference.
 The two export dialogs (info CSV, progress CSV) collapse to **one** "Download (CSV)" whose
 columns mirror the currently-visible table columns (via the same visibility resolver +
 `get*CsvColumnOptions` in
-[classStudentsCsvColumns.ts](../src/components/Teacher/Classes/classStudentsCsvColumns.ts)).
+[classStudentsCsvColumns.ts](../../src/components/Teacher/Classes/classStudentsCsvColumns.ts)).
 Progress/last-completed/approvals CSV columns are offered only when those table columns are on.
 
 ## Files touched
 
 | Concern | File | Change |
 |---|---|---|
-| Config type | [src/types/class.ts](../src/types/class.ts) | Add `columns` to `ProgressViewConfig` |
+| Config type | [src/types/class.ts](../../src/types/class.ts) | Add `columns` to `ProgressViewConfig` |
 | Resolver + column meta | `src/components/Teacher/Classes/studentsTableConfig.ts` | **New** — visibility resolver, fetch-gate predicates, tooltip copy |
-| Data hook | [useClassStudentsData.ts](../src/components/Teacher/Classes/hooks/useClassStudentsData.ts) | Replace `progressEnabled` with per-dataset gates; expose per-dataset loading |
-| Main component | [Students.tsx](../src/components/Teacher/Classes/Students.tsx) | Merge tables, one column builder, remove info/progress sub-tabs, add Columns config, single CSV |
-| Row menu | [StudentListItemMenu.tsx](../src/components/Teacher/Classes/StudentListItemMenu.tsx) | Add "View Progress" item |
+| Data hook | [useClassStudentsData.ts](../../src/components/Teacher/Classes/hooks/useClassStudentsData.ts) | Replace `progressEnabled` with per-dataset gates; expose per-dataset loading |
+| Main component | [Students.tsx](../../src/components/Teacher/Classes/Students.tsx) | Merge tables, one column builder, remove info/progress sub-tabs, add Columns config, single CSV |
+| Row menu | [StudentListItemMenu.tsx](../../src/components/Teacher/Classes/StudentListItemMenu.tsx) | Add "View Progress" item |
 | Config UI | `src/components/Teacher/Classes/StudentsTableConfigMenu.tsx` | **New** — columns popover with tooltips |
-| CSV | [classStudentsCsvColumns.ts](../src/components/Teacher/Classes/classStudentsCsvColumns.ts) | Column options honor visibility |
-| Persistence | [classes.ts](../src/lib/queries/classes.ts) | None — `save/getProgressViewConfig` already handle the extended JSON |
+| CSV | [classStudentsCsvColumns.ts](../../src/components/Teacher/Classes/classStudentsCsvColumns.ts) | Column options honor visibility |
+| Persistence | [classes.ts](../../src/lib/queries/classes.ts) | None — `save/getProgressViewConfig` already handle the extended JSON |
 
 No DB migration (JSON column already stores arbitrary shape; resolver defaults cover legacy rows).
 

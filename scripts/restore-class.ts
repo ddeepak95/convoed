@@ -1,6 +1,6 @@
 /**
  * Restore a class archive produced by backup-class.ts back into a Supabase
- * project + GCS bucket. See dev-docs/class-backup-and-deletion-plan.md §8.
+ * project + GCS bucket. See dev-docs/plans/class-backup-and-deletion-plan.md §8.
  *
  *   npx tsx scripts/restore-class.ts --backup <dir> [--env prod|local]
  *        [--confirm] [--skip-files] [--on-conflict skip|overwrite|abort] [--force]

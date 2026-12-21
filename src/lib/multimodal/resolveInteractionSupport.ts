@@ -36,7 +36,7 @@ export interface MultimodalInteractionSupport {
  * Resolve all audio-input-related capabilities for a class in a single runtime
  * build. Direct-audio and STT are two independent ways to accept learner audio;
  * `audioInputAvailable` is their OR. See
- * dev-docs/multimodal-interaction-config-plan.md §3g and this feature's plan.
+ * dev-docs/plans/multimodal-interaction-config-plan.md §3g and this feature's plan.
  */
 export async function resolveInteractionSupportForClass(
   classDbId: string | null,

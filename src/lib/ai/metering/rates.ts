@@ -1,7 +1,7 @@
 import { CATALOG_MODELS } from "@/lib/ai/catalog/data";
 
 /**
- * Rate card — dev-docs/ai-usage-metering-plan.md §4.4.
+ * Rate card — dev-docs/plans/ai-usage-metering-plan.md §4.4.
  * Typed TS config, keyed off the catalog's model `id` (not the provider's
  * `apiModelId`, which only speech entries have and which differs from the
  * catalog id). Fast, testable, colocated; migrate to a DB table only when
@@ -515,14 +515,14 @@ export function assertRateCardComplete(): void {
         `AI usage metering: available catalog model "${model.id}" has no rate-card entry ` +
           `in RATE_CARD_VERSIONS.${versionId} (src/lib/ai/metering/rates.ts). ` +
           `Add real rates, or { unpriced: true } if this is intentional ` +
-          `(see dev-docs/ai-usage-metering-plan.md §4.4, §7.3).`,
+          `(see dev-docs/plans/ai-usage-metering-plan.md §4.4, §7.3).`,
       );
     }
     if (entry.unpriced) continue;
     if (!entry.rates || Object.keys(entry.rates).length === 0) {
       throw new Error(
         `AI usage metering: catalog model "${model.id}" has an empty rate card ` +
-          `and is not marked { unpriced: true }. See dev-docs/ai-usage-metering-plan.md §4.4.`,
+          `and is not marked { unpriced: true }. See dev-docs/plans/ai-usage-metering-plan.md §4.4.`,
       );
     }
   }

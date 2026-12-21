@@ -1,5 +1,5 @@
 /**
- * Template resolver — Phase 0 of dev-docs/activity-templates-plan.md.
+ * Template resolver — Phase 0 of dev-docs/plans/activity-templates-plan.md.
  *
  * Thin, synchronous wrapper around the registry, establishing the call-site
  * seam Phase 1 will fill with a real DB-backed async lookup (by templateId)

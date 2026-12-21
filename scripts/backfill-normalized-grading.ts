@@ -8,7 +8,7 @@
  * re-derives everything from `evaluations`. The legacy `evaluations` column is left
  * intact (cutover happens in Phase 9).
  *
- * Mapping (see dev-docs/teacher-approval-grading-flow.md §2/§6 Phase 2, §8.1):
+ * Mapping (see dev-docs/plans/teacher-approval-grading-flow.md §2/§6 Phase 2, §8.1):
  *  - one submission_questions row per question, one submission_attempts row per attempt
  *  - displayable grade (score/feedback/rubric_scores) copied from the legacy attempt
  *  - selected_attempt_id = the LAST non-stale attempt (last-attempt rule everywhere)

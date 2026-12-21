@@ -20,7 +20,7 @@ function rowToPolicy(row: AiClassSettingsRow | null): AiClassOverridePolicy {
 
 /**
  * `ai_class_settings.ai_access_enabled` — the class-level AI kill switch
- * (dev-docs/ai-usage-metering-phase4-plan.md decision 1). No row for this
+ * (dev-docs/plans/ai-usage-metering-phase4-plan.md decision 1). No row for this
  * class means the default, unrestricted `true` (fail-open, matches the
  * column's DB default and every pre-existing class's current behavior).
  */

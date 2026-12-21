@@ -5,7 +5,7 @@ import { resolveInteractionSupportForClass } from "@/lib/multimodal/resolveInter
 /**
  * Whether the class's currently-bound text.chat_tutoring model supports direct
  * audio input (the `audio_input` ModelTask). Gates the "direct audio input"
- * teacher toggle. See dev-docs/multimodal-interaction-config-plan.md §3g.
+ * teacher toggle. See dev-docs/plans/multimodal-interaction-config-plan.md §3g.
  *
  * Thin wrapper over resolveInteractionSupportForClass, kept for the callers that
  * only need the direct-audio signal.

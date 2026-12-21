@@ -1,6 +1,6 @@
 # Phase 2 — AI Usage Metering: Counters + Reconcile + Runtime Backstops
 
-Companion implementation plan for `dev-docs/ai-usage-metering-plan.md` §9 point 2. That doc remains the source of truth for the overall design and revision history; this file is the concrete, sequenced implementation plan for Phase 2 specifically, written after exploring the actual Phase-1 code on `usage-metering` (not derived from the plan doc's prose alone — every file:line reference below was verified against the real code this session).
+Companion implementation plan for `dev-docs/plans/ai-usage-metering-plan.md` §9 point 2. That doc remains the source of truth for the overall design and revision history; this file is the concrete, sequenced implementation plan for Phase 2 specifically, written after exploring the actual Phase-1 code on `usage-metering` (not derived from the plan doc's prose alone — every file:line reference below was verified against the real code this session).
 
 ## Context
 

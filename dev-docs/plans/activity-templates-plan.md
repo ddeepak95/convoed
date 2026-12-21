@@ -13,7 +13,7 @@ existing registry as the seed for built-in templates and the safety fallback.
 
 Today an "activity type" (Learning, Assessment, Speaking Practice, Code Review) is a
 hardcoded `ActivityTypeDefinition` in `src/lib/activityTypes/*.ts`. Adding or tweaking a
-type means a code change + deploy (see `dev-docs/adding-activity-types.md`). We want:
+type means a code change + deploy (see `dev-docs/guides/adding-activity-types.md`). We want:
 
 1. **Predefined platform templates** shipped with the product (the current 4 types).
 2. **User-authored templates** — a teacher creates their own, **clones** others', and **shares**.

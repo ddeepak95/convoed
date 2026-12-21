@@ -123,7 +123,7 @@ This is enabled by passing `dualTranscript: { primaryLabel, supportLabel }` to t
 | File | Role |
 |---|---|
 | `src/lib/ai/multimodal-directives.ts` | `buildLanguageSupportDirective` (the single support directive) |
-| `src/lib/ai/chat-stream-object.ts` | `buildTurnSchema` (turn schema + stream orchestration) |
+| `src/lib/ai/gateway/turnStream.ts` | `buildTurnSchema` (turn schema + stream orchestration) |
 | `src/lib/activityTypes/types.ts` | `ActivityTypeDefinition` hook signature |
 | `src/lib/activityTypes/<type>.ts` (e.g. `speaking_practice.ts`) | Hook implementation per activity type |
 | `src/lib/activityTypes/registry.ts` | Aggregates the per-type definitions |

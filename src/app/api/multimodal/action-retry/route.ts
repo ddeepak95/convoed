@@ -34,7 +34,7 @@ interface ActionRetryRequestBody {
  * Auth + integrity mirror the turn route; recent conversation is rebuilt from
  * chat_messages server-side (client-sent history is not trusted); the same
  * actionId is reused (persistence upserts on id). See
- * dev-docs/ai-retry-and-failure-recovery-plan.md §6.
+ * dev-docs/plans/ai-retry-and-failure-recovery-plan.md §6.
  */
 export async function POST(request: NextRequest) {
   try {

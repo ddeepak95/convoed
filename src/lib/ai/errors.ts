@@ -7,7 +7,7 @@
  *
  * Composes with src/lib/ai/retry.ts (delegates the "is this a transient provider
  * blip" question to its `isRetryableProviderError` / `getRetryAfterMs` logic).
- * See dev-docs/ai-retry-and-failure-recovery-plan.md §3.
+ * See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §3.
  */
 
 import { getRetryAfterMs } from "./retry";

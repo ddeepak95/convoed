@@ -606,7 +606,7 @@ On each event, a `record_usage_counter(...)` SQL function upserts four rows —
 `(inst, class, usage_type)`, `(inst, class, 'all')`, `(inst, SENTINEL,
 usage_type)`, `(inst, SENTINEL, 'all')` — atomically:
 
-> **Revised in the Phase 2 implementation plan's D1** (`dev-docs/ai-usage-metering-phase2-plan.md`):
+> **Revised in the Phase 2 implementation plan's D1** (`dev-docs/plans/ai-usage-metering-phase2-plan.md`):
 > `key_owner` is derived *inside* `record_usage_counter` itself, from the raw
 > `ai_key_source`, via a small standalone `key_owner_from_source` function —
 > not passed in pre-computed. This keeps exactly one place the mapping lives
@@ -1676,7 +1676,7 @@ Later phases:
 - **`ai_invocations`** — promoted from "text debug audit" to **the universal
   system of record for every AI call**, all modalities, always-on for the row.
   Debug GCS payloads remain opt-in and detached. See
-  `dev-docs/ai-retry-and-failure-recovery-plan.md` for the retry/error taxonomy
+  `dev-docs/plans/ai-retry-and-failure-recovery-plan.md` for the retry/error taxonomy
   it already participates in (that plan's retry bubbles and this plan's
   per-attempt rows are the same rows).
 - **`app_logs`** — metering reuses its institution-denormalization +

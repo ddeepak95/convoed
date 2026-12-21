@@ -38,7 +38,7 @@ export function currentMonthStart(): string {
 /**
  * A calendar month's spend by modality (`usage_type`), for the
  * institution-wide sentinel row or a specific class — cheap, O(1)-ish reads
- * off `ai_usage_counters` (analytics-only rollup, dev-docs/ai-usage-metering-plan.md
+ * off `ai_usage_counters` (analytics-only rollup, dev-docs/plans/ai-usage-metering-plan.md
  * §4.5), not a scan over `ai_invocations`. `usage_type='all'` is excluded —
  * that's the cross-modality total, not a breakdown row. `periodStart`
  * defaults to the current month; pass an explicit first-of-month date

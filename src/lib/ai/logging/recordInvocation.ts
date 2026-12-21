@@ -163,7 +163,7 @@ function usageFromSdk(usage: SdkUsage | undefined | null) {
 
 /**
  * Pulls the cached/reasoning token breakdown out of the SDK's usage object
- * (dev-docs/ai-usage-metering-plan.md §4.1, §5.2) — this is what lets
+ * (dev-docs/plans/ai-usage-metering-plan.md §4.1, §5.2) — this is what lets
  * computeUsage price cached input at the rate card's `cached_input_token`
  * discount instead of the full `input_token` rate.
  */

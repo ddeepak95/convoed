@@ -1,7 +1,7 @@
 /**
  * Permanently delete everything related to one class — every DB row across
  * every class-scoped table plus every GCS object — gated behind a verified
- * backup. See dev-docs/class-backup-and-deletion-plan.md §6.
+ * backup. See dev-docs/plans/class-backup-and-deletion-plan.md §6.
  *
  *   npx tsx scripts/delete-class.ts --class <uuid|textId> --backup <dir>
  *        [--env prod|local] [--confirm] [--yes-delete <classTextId>]

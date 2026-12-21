@@ -129,6 +129,6 @@ The evaluator persona sets the frame: "supportive speaking coach, not strict exa
 | `src/lib/activityTypes/speaking_practice.ts` | Full definition: persona, task, evaluation, hooks |
 | `src/lib/activityTypes/registry.ts` | Aggregates all activity-type definitions; `getActivityTypeDefinition()` |
 | `src/lib/ai/multimodal-directives.ts` | Multimodal directive + language-support dispatch |
-| `src/lib/ai/chat-stream-object.ts` | Turn schema + streamObject orchestration |
-| `dev-docs/language-support.md` | Language support system and extension points |
-| `dev-docs/adding-activity-types.md` | How to add a new activity type |
+| `src/lib/ai/gateway/turnStream.ts` | Turn schema + streamObject orchestration |
+| `dev-docs/guides/language-support.md` | Language support system and extension points |
+| `dev-docs/guides/adding-activity-types.md` | How to add a new activity type |

@@ -88,7 +88,7 @@ export async function insertChatMessage(
   // row from the first (failed) attempt isn't duplicated, and a retried dual-STT
   // turn can overwrite the fallback primary-candidate text with the properly
   // resolved transcript. When no id is supplied (DB-generated), this is a plain
-  // insert. See dev-docs/ai-retry-and-failure-recovery-plan.md §5.
+  // insert. See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §5.
   const query = row.id
     ? supabase
         .from("chat_messages")

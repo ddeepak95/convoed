@@ -2,7 +2,7 @@
  * Plain-language, learner-facing text for each AI error code. The raw provider
  * message (e.g. "429 quota exceeded for model …") is useful in logs but confusing
  * on screen — the UI shows these instead. Client-safe: imports only the type.
- * See dev-docs/ai-retry-and-failure-recovery-plan.md §9.
+ * See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §9.
  */
 
 import type { AiErrorCode } from "./errors";
