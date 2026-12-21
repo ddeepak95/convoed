@@ -1,11 +1,17 @@
 # Git and production changes
 
-Use this guide for delivery, reviews and database releases.
+## Agent handoff
+
+Requests to push or merge into `main` end with an open pull request. Never push directly to `main` or bypass branch protection.
 
 1. Work on a feature branch. Check the diff for unrelated changes, credentials and local data. Run `npm run check:commit` with the relevant feature checks before committing.
 2. Include relevant guide updates, the [development log entry](development-log.md) and [verification results](testing.md) in the same pull request. Include a plan when the [planning rules](../../AGENTS.md#planning) call for one.
-3. Before merging into `main`, confirm `npm run check:merge` passed on the final revision. Wait for the user's explicit permission to merge the specific pull request. Never bypass branch protection.
-4. Let the Git integration deploy the application. Only deploy directly to Vercel when the user explicitly requests it. Verify the intended project, commit and environment before release. After merging, check deployment status for the merged revision.
+3. Verify the intended repository and base branch. Push the feature branch and open a PR against `main`, or update the existing PR for that branch. If auto-merge is already enabled, ask the user to disable it before pushing updates.
+4. Share the PR link, checks run, any gaps and any pending migrations. Stop there. Leave review, owner verification statuses, auto-merge, merging, deployment monitoring and production database changes to the user.
+
+## Developer release steps
+
+The remaining sections are for the developer. Confirm the [full suite](testing.md) passed on the final revision before merging. Let the Git integration deploy the application. Verify the intended project, commit and environment and check deployment status for the merged revision.
 
 ## Owner auto-merge
 
@@ -18,7 +24,7 @@ enable native auto-merge and protect your default branch with a required
 review. Target the fork explicitly. GitHub CLI may default to the upstream
 repository.
 
-After steps 1?3, confirm the PR targets the intended repository and its
+Before enabling auto-merge, confirm the PR targets the intended repository and its
 head matches the tested commit. As the owner, publish a successful commit
 status named `local/check-merge/<PR number>` on that SHA, then enable
 auto-merge for the same SHA. The workflow trusts this status as the
@@ -31,7 +37,7 @@ allowed. Never override protection. Verify the merged revision.
 
 ## Production database
 
-Permission to commit, push a branch, open a PR or deploy the app does not authorize production database changes. Keep all database writes local until the user explicitly approves merging this PR into `main` and the merge completes.
+The developer performs these steps after merging the PR into `main`. Agents keep all database writes local.
 
 1. If the approved PR contains no migrations, skip the production database step.
 2. Verify the linked production project and use the [migrations](../../supabase/migrations/) from the merged revision. Review `npx supabase migration list --linked` and `npx supabase db push --linked --dry-run`.

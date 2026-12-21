@@ -22,6 +22,8 @@ Preview with `npm run check:commit -- --dry-run`. The [selection rules](../../sc
 
 ## Before merging into main or releasing
 
+The developer handles this checklist. Agents run the full suite only when explicitly asked. A request to push or merge into `main` ends at the [PR handoff](deployment.md).
+
 1. Fetch `origin/main` and use a clean checkout of the final revision. Follow [local setup](../guides/supabase-setup.md). Apply pending migrations with `npx supabase migration up --local`. Keep Docker and local Supabase running.
 2. For the chatbot public API test, run `npm run dev` on `http://localhost:3000` with local Supabase enabled. The ElevenLabs integration tests also require local Supabase. Never point tests at a hosted database.
 3. Run `npm run check:merge`. It checks the branch diff, documentation, TypeScript and locales, runs the local SQL suite, every `scripts/test-*.ts` and `scripts/test-*.mjs` file, the document index validator and the production build. The build already validates AI metering and the SQL suite includes chatbot database tests. Use `-- --dry-run` to inspect the commands without running them.

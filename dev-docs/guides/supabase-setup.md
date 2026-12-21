@@ -15,7 +15,7 @@ Supabase identifies its containers and volumes by `project_id` in `supabase/conf
 
 ## Schema changes
 
-Keep development and test writes local. For this project's production database, follow the [release procedure](../agents/deployment.md#production-database) only after the user explicitly approves the relevant merge into `main` and the PR has merged.
+Keep development and test writes local. The developer handles the [production database release](../agents/deployment.md#production-database) after merging the relevant PR into `main`.
 
 Use `npx supabase migration new change_name`, edit the new SQL in `supabase/migrations/`, then run `npx supabase migration up --local`. Test reconstruction on a disposable instance. Commit the migration with the application changes. Reserve `db pull` for maintainers reconciling a known cloud schema discrepancy.
 

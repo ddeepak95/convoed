@@ -2,6 +2,10 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 — Pull request handoff
+
+- Agents now stop after sharing the open PR and check results. The developer handles review, merge and release. Checked the [handoff instructions](deployment.md) and documentation links.
+
 ## 2026-12-21 — Silent tutor speech
 
 - Empty speech requests now fail metering. Affected replies show text and a speech-only retry where available. See the [plan](../plans/2026-12-21-preview-speech-recovery.md).

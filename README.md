@@ -43,3 +43,5 @@ See [development setup](dev-docs/guides/development-setup.md) for optional servi
 ## Automated checks
 
 Run `npm run check:commit` for changed files and related tests. Preview the selection with `npm run check:commit -- --dry-run`. Before merging into `main`, follow the [testing guide](dev-docs/agents/testing.md) to run `npm run check:merge` with local Supabase and the local app running.
+
+Agents [hand off changes](dev-docs/agents/deployment.md) by sharing an open pull request against `main` and the check results. The developer handles review, merge and release.
