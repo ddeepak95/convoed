@@ -13,11 +13,7 @@ import {
 import { getActivityTypeLabels } from "@/lib/activityTypes/registry";
 import type { ActivityTypeKind } from "@/lib/activityTypes/types";
 
-const DYNAMIC_QUESTION_BADGE_INFO =
-  "Dynamic question: When on, each student's question is generated from their uploaded files and your guidelines for the question. Turn it off to write the exact question shown to everyone.";
-
-const DYNAMIC_RUBRIC_BADGE_INFO =
-  "Dynamic rubric: When on, the rubric and expected answer are generated per student from their files when they continue past the upload step, instead of the fixed rubric you edit here.";
+import { dynamicQuestionHelp, dynamicRubricHelp } from "./dynamicQuestionHelp";
 
 interface QuestionViewProps {
   question: Question;
@@ -59,7 +55,7 @@ export default function QuestionView({
                 <Pill purpose="dynamicQuestion" className="pl-2 pr-1">
                   <span>Dynamic question</span>
                   <InfoTooltip
-                    text={DYNAMIC_QUESTION_BADGE_INFO}
+                    text={dynamicQuestionHelp}
                     iconClassName="h-3.5 w-3.5 text-current"
                     ariaLabel="About dynamic question"
                   />
@@ -69,7 +65,7 @@ export default function QuestionView({
                 <Pill purpose="dynamicRubric" className="pl-2 pr-1">
                   <span>Dynamic rubric</span>
                   <InfoTooltip
-                    text={DYNAMIC_RUBRIC_BADGE_INFO}
+                    text={dynamicRubricHelp}
                     iconClassName="h-3.5 w-3.5 text-current"
                     ariaLabel="About dynamic rubric"
                   />

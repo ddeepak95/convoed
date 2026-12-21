@@ -1,7 +1,14 @@
 import { cleanLegacyDefinition } from "./legacyLanguageSupport";
 import { z } from "zod";
+import type { Class } from "@/types/class";
 import type { Question } from "@/types/assignment";
 import type { TemplateDefinition } from "./activityTypes/templates";
+
+export function lockedActivityLanguage(data: Pick<Class, "preferred_language" | "language_config"> | null | undefined) {
+  return data?.language_config?.lockPrimaryLanguage
+    ? { preferredLanguage: data.preferred_language || "en", lockLanguage: true }
+    : null;
+}
 
 export function activityAuthoringContext(definition: TemplateDefinition) {
   const {

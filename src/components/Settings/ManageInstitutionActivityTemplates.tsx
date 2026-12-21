@@ -120,7 +120,7 @@ export default function ManageInstitutionActivityTemplates({
         <div>
           <h1 className="text-2xl font-semibold">Manage Activity Templates</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            The activity types default-listed for classes in {institutionName}.
+            The activity templates default-listed for classes in {institutionName}.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -135,11 +135,11 @@ export default function ManageInstitutionActivityTemplates({
 
       {availableQuery.isLoading ? (
         <div className="py-12 text-center text-sm text-muted-foreground">
-          Loading activity types…
+          Loading activity templates…
         </div>
       ) : available.length === 0 ? (
         <div className="rounded-lg border border-dashed bg-muted/30 px-6 py-12 text-center text-sm text-muted-foreground">
-          No activity types are available in this institution yet. Use{" "}
+          No activity templates are available in this institution yet. Use{" "}
           <span className="font-medium">Add from Library</span> or{" "}
           <span className="font-medium">Create</span> to add one.
         </div>
@@ -230,7 +230,7 @@ export default function ManageInstitutionActivityTemplates({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Trash2 className="h-5 w-5 text-destructive" />
-              Remove institution activity type?
+              Remove institution activity template?
             </DialogTitle>
             <DialogDescription>
               &quot;{pendingArchive?.name}&quot; will be archived and removed

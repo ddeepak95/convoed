@@ -7,8 +7,6 @@ import PageLayout from "@/components/PageLayout";
 import BackButton from "@/components/ui/back-button";
 import PageTitle from "@/components/Shared/PageTitle";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { SettingsCard } from "@/components/ui/settings-card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,7 +25,9 @@ import { countContentItemPlacementsByRefTracked } from "@/lib/swr/imperativeRead
 import { resolveTeacherPlacementGroupId } from "@/lib/contentPlacements";
 import { removeTeacherMaterialPlacementOrEntity } from "@/lib/teacherMaterialRemove";
 import { Assignment } from "@/types/assignment";
-import AssignmentForm from "@/components/Teacher/Assignments/AssignmentForm";
+import { ActivityContent, ActivityConfig } from "@/components/Teacher/Assignments/ActivityDetails";
+import { useClassData } from "@/hooks/swr/useClasses";
+import { useTemplateById } from "@/hooks/swr/useActivityTemplates";
 import { SubmissionsListSection } from "@/components/Teacher/Assignments/SubmissionsListSection";
 import { AssignmentGradeReleaseBanner } from "@/components/Teacher/Assignments/AssignmentGradeReleaseBanner";
 import { SubmissionContentPanel } from "@/components/Teacher/Assignments/SubmissionContentPanel";
@@ -38,9 +38,6 @@ import {
   submissionOverlayGrainStyle,
 } from "@/components/Teacher/Assignments/submissionOverlayTheme";
 import { AssignmentLinkShare } from "@/components/Teacher/Assignments/AssignmentLinkShare";
-import MarkdownContent from "@/components/Shared/MarkdownContent";
-import { parseFeedbackFocusAreas } from "@/lib/feedbackFocus";
-import { DEFAULT_TAB_SWITCH_POLICY } from "@/lib/integrity/constants";
 import { Share2, Award, CircleDot } from "lucide-react";
 import { showErrorToast } from "@/lib/toast";
 import {
@@ -48,58 +45,21 @@ import {
   useMaterialLinkedAcrossGroups,
 } from "@/hooks/swr";
 
-/** Maps a saved assignment onto the `initial*` props AssignmentForm needs to render itself read-only. */
-function buildAssignmentFormViewProps(assignmentData: Assignment) {
-  return {
-    initialQuestions: assignmentData.questions,
-    assignmentId: assignmentData.assignment_id,
-    initialLanguage: assignmentData.preferred_language,
-    initialLockLanguage: assignmentData.lock_language ?? false,
-    initialIsPublic: assignmentData.is_public,
-    initialActivityType: assignmentData.activity_type ?? "learning",
-    initialActivityTemplateId: assignmentData.activity_template_id ?? null,
-    initialActivityDefinition:
-      assignmentData.activity_definition_snapshot ?? null,
-    initialAssessmentMode: assignmentData.assessment_mode ?? "voice",
-    initialResponderFieldsConfig: assignmentData.responder_fields_config,
-    initialMaxAttempts: assignmentData.max_attempts ?? 1,
-    initialBotPromptConfig: assignmentData.bot_prompt_config,
-    initialShowRubric: assignmentData.show_rubric ?? true,
-    initialShowRubricPoints: assignmentData.show_rubric_points ?? true,
-    initialUseStarDisplay: assignmentData.use_star_display ?? false,
-    initialStarScale: assignmentData.star_scale ?? 5,
-    initialRequireAllAttempts: assignmentData.require_all_attempts ?? false,
-    initialSharedContextEnabled:
-      assignmentData.shared_context_enabled ?? false,
-    initialSharedContext: assignmentData.shared_context ?? "",
-    initialEvaluationPrompt: assignmentData.evaluation_prompt ?? "",
-    initialFeedbackFocus:
-      assignmentData.feedback_focus == null
-        ? undefined
-        : parseFeedbackFocusAreas(assignmentData.feedback_focus),
-    initialExperienceRatingEnabled:
-      assignmentData.experience_rating_enabled ?? false,
-    initialExperienceRatingRequired:
-      assignmentData.experience_rating_required ?? false,
-    initialConversationFeedbackEnabled: assignmentData.conversation_feedback_enabled ?? true,
-    initialFeedbackRequiresApproval:
-      assignmentData.feedback_requires_approval ?? false,
-    initialBatchGradeRelease: assignmentData.batch_grade_release ?? false,
-    initialAllowCopyPaste: assignmentData.allow_copy_paste ?? false,
-    initialTabSwitchPolicy:
-      assignmentData.tab_switch_policy ?? DEFAULT_TAB_SWITCH_POLICY,
-    initialTabSwitchMaxLeaves: assignmentData.tab_switch_max_leaves ?? 3,
-    initialFileSubmissionConfig:
-      assignmentData.file_submission_config ?? null,
-    initialDynamicGenerationPrompt:
-      assignmentData.dynamic_generation_prompt ?? "",
-    initialIsDraft: assignmentData.status === "draft",
-  };
-}
-
 interface AssignmentDetailClientProps {
   initialAssignment: Assignment;
   classId: string;
+}
+
+function ContentTab({ assignment, classId }: { assignment: Assignment; classId: string }) {
+  const { data: classData } = useClassData(classId);
+  const { data: template } = useTemplateById(assignment.activity_template_id ?? null);
+  return (
+    <ActivityContent
+      assignment={assignment}
+      template={template}
+      showLanguage={classData?.id === assignment.class_id && !classData.language_config?.lockPrimaryLanguage}
+    />
+  );
 }
 
 export default function AssignmentDetailClient({
@@ -389,7 +349,7 @@ export default function AssignmentDetailClient({
                 value="config"
                 className="rounded-sm px-4 py-2"
               >
-                Config
+                Settings
               </MutedPrimaryTabsTrigger>
               <MutedPrimaryTabsTrigger
                 value="submissions"
@@ -400,30 +360,11 @@ export default function AssignmentDetailClient({
             </MutedPrimaryTabsList>
 
             <TabsContent value="questions" className="space-y-6">
-              {/* Instructions for Students */}
-              {assignmentData.student_instructions && (
-                <SettingsCard className="space-y-2">
-                  <Label>Instructions</Label>
-                  <MarkdownContent content={assignmentData.student_instructions} />
-                </SettingsCard>
-              )}
-              <AssignmentForm
-                mode="view"
-                viewSection="content"
-                classId={classId}
-                classDbId={assignmentData.class_id}
-                {...buildAssignmentFormViewProps(assignmentData)}
-              />
+              <ContentTab assignment={assignmentData} classId={classId} />
             </TabsContent>
 
             <TabsContent value="config" className="space-y-6">
-              <AssignmentForm
-                mode="view"
-                viewSection="settings"
-                classId={classId}
-                classDbId={assignmentData.class_id}
-                {...buildAssignmentFormViewProps(assignmentData)}
-              />
+              <ActivityConfig assignment={assignmentData} />
             </TabsContent>
 
             <TabsContent value="submissions">

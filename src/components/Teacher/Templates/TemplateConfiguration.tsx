@@ -1,30 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { DisplayBlock, DisplayBoolean, DisplayField, DisplayList, DisplayText } from "@/components/ui/display";
-import { SettingsCard } from "@/components/ui/settings-card";
+import { DisplayBlock, DisplayBoolean, DisplayField, DisplayText } from "@/components/ui/display";
 import {
   ADVANCED_LABEL_FIELDS, PRIMARY_LABEL_FIELDS, dynamicQuestionField,
 } from "@/components/Platform/Templates/templateFields";
 import { templateFeedbackEnabled } from "@/lib/activityTypes/types";
 import type { TemplateDefinition } from "@/components/Platform/Templates/types";
-import { ASSESSMENT_MODE_OPTIONS } from "@/lib/settings/registry";
 import { listImplementedActions } from "@/lib/multimodal/actions/registry";
-import { effectiveInteractionModes, SPEECH_MODE_OPTIONS } from "../Assignments/interactionModes";
+import { Section, InteractionDetails, item, surface } from "../Assignments/ConfigurationDisplay";
+import { fileUploadLabel } from "../Assignments/interactionModes";
 
-const surface = "rounded-lg bg-white ring-1 ring-foreground/5 dark:bg-muted";
-const item = `${surface} px-4 py-3`;
 const subheading = "px-1 pt-3 text-sm font-semibold text-foreground/85";
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <SettingsCard className="min-w-0 overflow-hidden rounded-xl bg-muted/70 p-0 dark:bg-muted/40">
-      <h2 className="border-b bg-primary/10 px-4 py-3 text-lg font-semibold">{title}</h2>
-      <div className="space-y-2.5 p-3 sm:p-4">{children}</div>
-    </SettingsCard>
-  );
-}
 
 function Prompt({ label, value, tooltip, emptyText }: {
   label: string;
@@ -67,33 +55,9 @@ function Prompt({ label, value, tooltip, emptyText }: {
   );
 }
 
-function MultimodalDetails({ config }: {
-  config: TemplateDefinition["defaults"]["multimodal"]["interactionConfig"];
-}) {
-  const realtime = config.realtimeConversation ?? false;
-  const { inputModes, speechMode } = effectiveInteractionModes(
-    realtime, config.realtimeTextEnabled ?? true, config.input.modes, config.output.speechMode,
-  );
-  return (
-    <div className="space-y-2 border-t bg-primary/5 p-3">
-      <h3 className="px-1 text-sm font-semibold">Multimodal settings</h3>
-      <DisplayField inline className={item} label="Realtime conversation" tooltip="Learners can interrupt the tutor by speaking.">
-        <DisplayBoolean value={realtime} />
-      </DisplayField>
-      <DisplayField inline className={item} label="Learner input">
-        <DisplayList items={inputModes.map(mode => mode === "audio" ? "Voice" : "Text")} />
-      </DisplayField>
-      <DisplayField inline className={item} label="Tutor speech">
-        <DisplayText value={SPEECH_MODE_OPTIONS.find(option => option.value === speechMode)?.label ?? speechMode} />
-      </DisplayField>
-    </div>
-  );
-}
-
 export function TemplateConfiguration({ definition: def }: { definition: TemplateDefinition }) {
   const { interactionType, multimodal, fileSubmission, display } = def.defaults;
   const feedbackEnabled = templateFeedbackEnabled(def.defaults);
-  const mode = ASSESSMENT_MODE_OPTIONS.find(option => option.value === interactionType);
   const labels = ({ key, label }: { key: keyof TemplateDefinition["labels"]; label: string }) => (
     <DisplayField inline className={item} key={key} label={label}>
       <DisplayText value={def.labels[key]} />
@@ -102,13 +66,8 @@ export function TemplateConfiguration({ definition: def }: { definition: Templat
   return (
     <>
       <Section title="General settings">
-        <div className={`${surface} overflow-hidden`}>
-          <DisplayField inline className="px-4 py-3" label="Interaction type">
-            <DisplayText className="font-semibold" value={mode?.label ?? interactionType} />
-          </DisplayField>
-          {interactionType === "multimodal" && <MultimodalDetails config={multimodal.interactionConfig} />}
-        </div>
-        <DisplayField inline className={item} label="File submission required">
+        <InteractionDetails interactionType={interactionType} config={multimodal.interactionConfig} />
+        <DisplayField inline className={item} label={fileUploadLabel(interactionType !== "static_text")}>
           <DisplayBoolean value={fileSubmission.required} trueLabel="Yes" falseLabel="No" />
         </DisplayField>
         {feedbackEnabled && (

@@ -2,6 +2,14 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 - Read-only activity details
+
+- Replaced disabled forms in [Content and Config](../plans/2026-12-21-read-only-activity.md) with selectable values, expandable multimodal settings and points in question headers. Rendering tests cover conditional settings, public activities and legacy data. Visual review remains with the developer.
+
+## 2026-12-21 - Activity form layout
+
+- [Activity forms](../plans/2026-12-21-activity-form-layout.md) show language and file uploads in Content, apply class language locks on save, and group ratings after feedback. Clicking a blocked Dynamic switch explains where to enable uploads. Authoring and display tests cover the changes. Visual checks remain with the developer.
+
 ## 2026-12-21 — Class settings visibility
 
 - Limited [Groups and four inherited settings](../plans/2026-12-21-class-settings-visibility.md) to institution and platform admins in Class Settings. Write permissions are unchanged. Role tests cover both child override states. Visual checks remain with the developer.

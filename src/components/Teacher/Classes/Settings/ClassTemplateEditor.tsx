@@ -92,7 +92,7 @@ export function ClassTemplateEditor({
         }
       }
       await invalidateActivityTemplatesCache();
-      showSuccessToast(isNew ? "Activity type created." : "Changes saved.");
+      showSuccessToast(isNew ? "Activity template created." : "Changes saved.");
       router.push(backHref);
     } catch (e) {
       showErrorToast(e instanceof Error ? e.message : "Could not save.");
@@ -113,10 +113,10 @@ export function ClassTemplateEditor({
       </div>
       <div>
         <h1 className="text-2xl font-semibold">
-          {isNew ? "Create class activity type" : `Edit · ${template!.name}`}
+          {isNew ? "Create class activity template" : `Edit · ${template!.name}`}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Everything this activity type configures for the AI conversation,
+          Everything this activity template configures for the AI conversation,
           evaluation, and question-generation behavior. Owned by this class and
           co-editable by all co-teachers.
         </p>
@@ -135,7 +135,7 @@ export function ClassTemplateEditor({
       onCancel={() => router.push(backHref)}
       header={header}
       ownerLabel="This class (co-editable by co-teachers)"
-      newTitle="Create class activity type"
+      newTitle="Create class activity template"
       footerNote={null}
     />
   );

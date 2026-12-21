@@ -1,3 +1,11 @@
+export function fileUploadLabel(conversation: boolean) {
+  return conversation
+    ? "Use students' uploaded files in the conversation"
+    : "Use students' uploaded files in the activity";
+}
+
+export const fileUploadRequirement = "Students must upload at least one file before answering questions.";
+
 export type InputMode = "text" | "audio";
 export type SpeechMode = "automatic" | "on_demand" | "none";
 

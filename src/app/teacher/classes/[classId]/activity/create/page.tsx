@@ -33,7 +33,6 @@ export default function CreateAssignmentPage() {
   const groups = useClassGroups(requestedGroup ? null : classDbId);
   const classGroupId = requestedGroup || groups.data?.[0]?.id || null;
   const classLanguage = classQuery.data?.preferred_language ?? "en";
-  const classLanguageConfig = classQuery.data?.language_config ?? null;
   // Keep the URL copied before saving valid across preview, draft and publish.
   const [assignmentId] = useState(generateAssignmentId);
   // DB id of the draft created by "Save and Preview"; reused so repeat previews
@@ -211,7 +210,6 @@ export default function CreateAssignmentPage() {
           classId={classId}
           classDbId={classDbId}
           initialLanguage={classLanguage}
-          initialLockLanguage={classLanguageConfig?.lockPrimaryLanguage ?? false}
           onSubmit={handleSubmit}
           onSaveForPreview={handleSaveForPreview}
           onCancel={() => router.push(backToContentHref)}

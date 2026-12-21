@@ -166,6 +166,10 @@ export function stripDynamicFlagsFromQuestions(questions: Question[]): Question[
   }));
 }
 
+export function defaultResponderFields(): ResponderFieldConfig[] {
+  return [{ field: "name", type: "text", label: "Your Name", required: true, placeholder: "Enter your name" }];
+}
+
 export interface ResponderFieldConfig {
   field: string; // unique field identifier (e.g., "name", "email", "organization")
   type: "text" | "email" | "tel" | "select";

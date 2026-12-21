@@ -6,7 +6,7 @@ import { requireSuperAdmin } from "@/lib/dal";
 import { getTemplateById } from "@/lib/queries/activityTemplates";
 
 export const metadata = {
-  title: "Edit Activity Type",
+  title: "Edit Activity Template",
 };
 
 /**

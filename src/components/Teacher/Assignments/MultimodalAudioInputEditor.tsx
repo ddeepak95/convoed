@@ -81,11 +81,11 @@ export function MultimodalAudioInputEditor({
 
   return (
     <div className="space-y-6">
-      {/* Input methods */}
+      {/* Student input */}
       <div className="space-y-2">
         <div className="flex items-center gap-1.5">
-          <Label className="text-sm font-medium">Input methods</Label>
-          <InfoTooltip text="Which ways the learner can respond. At least one must be enabled." />
+          <Label className="text-sm font-medium">Student input</Label>
+          <InfoTooltip text="Choose how students can respond. Enable at least one option." />
         </div>
 
         <div className="flex space-x-6">

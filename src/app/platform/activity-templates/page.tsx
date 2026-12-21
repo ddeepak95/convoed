@@ -26,7 +26,7 @@ export default async function PlatformTemplatesPage() {
           owner={{ scope: "system" }}
           initialTemplates={templates}
           title="System template library"
-          description="The built-in activity types, managed through the same editor every library uses. Toggle Default listed to control whether a type is automatically available in every class, or opt-in via Add from Library."
+          description="The built-in activity templates, managed through the same editor every library uses. Toggle Default listed to control whether a template is automatically available in every class, or opt-in via Add from Library."
           basePath="/platform/activity-templates"
         />
       </div>

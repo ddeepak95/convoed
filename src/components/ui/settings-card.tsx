@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Consistent container for a settings "subcard" — the bordered sections inside
- * the assignment editor's More Options tabs (e.g. Require File Submission,
+ * the activity editor Content and Settings tabs (e.g. file uploads,
  * Language, Display Settings, Actions, Prompt Customizations). Uses a bright
  * `bg-background` so sections stand out against the muted tab body.
  *

@@ -6,7 +6,7 @@ import { ClassTemplateEditor } from "@/components/Teacher/Classes/Settings/Class
 import { verifySession } from "@/lib/dal";
 
 export const metadata = {
-  title: "Create Activity Type",
+  title: "Create Activity Template",
 };
 
 /** Create a new class-owned activity template. Any co-teacher may create. */

@@ -26,14 +26,14 @@ export default function InstitutionActivityTemplatesSection({
   return (
     <ActivityTemplatesSummaryCard
       title="Activity Templates"
-      description="The activity types default-listed for classes in this institution, plus any templates this institution has authored. Use Manage Activity Templates to curate platform types or create your own."
+      description="The activity templates default-listed for classes in this institution, plus any templates this institution has authored. Use Manage Activity Templates to curate platform templates or create your own."
       items={(availableQuery.data ?? []).map((t) => ({
         id: t.id,
         name: t.name,
         badge: SCOPE_LABEL[t.owner_scope],
       }))}
       loading={availableQuery.isLoading}
-      emptyMessage="No activity types are available in this institution yet."
+      emptyMessage="No activity templates are available in this institution yet."
       manageHref={manageHref}
     />
   );

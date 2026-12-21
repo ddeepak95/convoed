@@ -47,7 +47,7 @@ export function AssignmentIntegritySettings({
 
   return (
     <SettingsCard className="space-y-4">
-      <Label className="text-sm font-medium">Assessment integrity</Label>
+      <Label className="text-sm font-medium">Activity Integrity</Label>
 
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
         <div className="p-3 border rounded-md bg-muted/30">

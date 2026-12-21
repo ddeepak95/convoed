@@ -1,5 +1,6 @@
 "use client";
 
+import { fileUploadLabel, fileUploadRequirement } from "./interactionModes";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -11,6 +12,7 @@ import {
 } from "@/types/assignment";
 
 interface FileSubmissionSectionProps {
+  conversation: boolean;
   fileSubmissionEnabled: boolean;
   setFileSubmissionEnabled: (enabled: boolean) => void;
   fileAllowMultiple: boolean;
@@ -25,6 +27,7 @@ interface FileSubmissionSectionProps {
 }
 
 export function FileSubmissionSection({
+  conversation,
   fileSubmissionEnabled,
   setFileSubmissionEnabled,
   fileAllowMultiple,
@@ -55,14 +58,15 @@ export function FileSubmissionSection({
             htmlFor="fileSubmissionEnabled"
             className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
           >
-            Require File Submission
+            {fileUploadLabel(conversation)}
           </Label>
-          <InfoTooltip text="Students must upload files before answering questions. The file content will be included in the prompt for the AI to use." />
+          <InfoTooltip text="The AI uses the contents of each student's files as context for that student's activity." />
         </div>
       </div>
 
       {fileSubmissionEnabled && (
         <div className="space-y-4 ml-6">
+          <p className="text-sm text-muted-foreground">{fileUploadRequirement}</p>
           <div className="flex items-center space-x-2">
             <Checkbox
               id="fileAllowMultiple"
@@ -76,13 +80,13 @@ export function FileSubmissionSection({
               htmlFor="fileAllowMultiple"
               className="text-sm font-medium leading-none cursor-pointer"
             >
-              Allow multiple files
+              Allow multiple file uploads
             </Label>
           </div>
 
           <div className="space-y-2">
             <Label className="text-sm font-medium">
-              Acceptable file types
+              Allowed file types
             </Label>
             <div className="flex flex-wrap gap-2">
               {FILE_SUBMISSION_TYPE_OPTIONS.map(({ ext }) => {
@@ -113,7 +117,7 @@ export function FileSubmissionSection({
 
           <div className="space-y-2">
             <Label htmlFor="fileInstructions" className="text-sm font-medium">
-              Instructions for file submission (optional)
+              File upload instructions (optional)
             </Label>
             <Textarea
               id="fileInstructions"
@@ -127,8 +131,7 @@ export function FileSubmissionSection({
           </div>
 
           <p className="text-xs text-muted-foreground pt-2 border-t border-border/80">
-            Per-question <span className="font-medium">Dynamic</span> toggles
-            for the question and/or rubric appear on each question card below.
+            Turn on <span className="font-medium">Dynamic</span> below to generate a question or rubric from each student&apos;s files.
           </p>
         </div>
       )}

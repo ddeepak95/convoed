@@ -55,7 +55,7 @@ test("legacy and realtime templates show effective settings without editing cont
   config.realtimeConversation = true;
   config.output.speechMode = "none";
   delete config.realtimeTextEnabled;
-  assert.match(body(), /Learner input[\s\S]*>Text<[\s\S]*>Voice<[\s\S]*Auto-play voice/);
+  assert.match(body(), /Student input[\s\S]*>Text<[\s\S]*>Voice<[\s\S]*Auto-play voice/);
   config.realtimeTextEnabled = false;
   assert.doesNotMatch(body(), /<li[^>]*>Text<\/li>/);
   definition.defaults.interactionType = "static_text";
@@ -66,7 +66,7 @@ test("multimodal details follow the interaction type and prompts have bounded, m
   const definition = legacyDefinition();
   definition.systemPrompt = "Read this line.\n".repeat(50);
   const html = render(h(TemplateConfiguration, { definition }));
-  assert.match(html, /Interaction type[\s\S]*Multimodal settings[\s\S]*Tutor speech[\s\S]*File submission required/);
+  assert.match(html, /Interaction type[\s\S]*Multimodal settings[\s\S]*Tutor speech[\s\S]*Use students&#x27; uploaded files in the conversation/);
   assert.match(html, /<dl[^>]*flex-wrap[^>]*><dt[^>]*>Interaction type/);
   assert.match(html, /Conversation system prompt[\s\S]*?max-h-64 overflow-y-auto[\s\S]*?font-mono/);
   assert.ok(html.includes(definition.systemPrompt));

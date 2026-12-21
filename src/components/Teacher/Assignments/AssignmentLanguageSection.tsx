@@ -1,6 +1,8 @@
 "use client";
 
-import { Checkbox } from "@/components/ui/checkbox";
+import { Lock, Unlock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Label } from "@/components/ui/label";
 import { SettingsCard } from "@/components/ui/settings-card";
@@ -29,54 +31,55 @@ export function AssignmentLanguageSection({
 }: AssignmentLanguageSectionProps) {
   const isSpeakingPractice = activityType === "speaking_practice";
   const primaryLanguageLabel = isSpeakingPractice ? "Learning Language" : "Primary Language";
-  const primaryLanguageTooltip = isSpeakingPractice
-    ? "The language students are learning and will speak during the role-play. Students can change it unless you lock it below."
-    : "The main language the AI bot speaks and interacts in with students. Students can change it during the assessment unless you lock it below.";
-  const lockLabel = isSpeakingPractice
-    ? "Lock learning language for students"
-    : "Lock primary language for students";
-  const lockTooltip = isSpeakingPractice
-    ? "When enabled, students cannot change the learning language during the activity."
-    : "When enabled, students cannot change the primary language during the assessment.";
+  const LockIcon = lockLanguage ? Lock : Unlock;
+  const status = lockLanguage
+    ? "Students cannot change the language."
+    : "Students can change the language.";
+  const action = lockLanguage ? "Unlock" : "Lock";
 
   return (
-    <div className="space-y-4 pt-4">
-      {/* Primary / Learning Language */}
-      <SettingsCard className="space-y-3">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-1.5">
-            <Label htmlFor="preferredLanguage">{primaryLanguageLabel}</Label>
-            <InfoTooltip text={primaryLanguageTooltip} />
-          </div>
-          <LanguageSelect
-            id="preferredLanguage"
-            className="w-[220px]"
-            value={preferredLanguage}
-            onValueChange={setPreferredLanguage}
-            placeholder="Select a language"
-            disabled={loading}
-            readOnly={readOnly}
-          />
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <Checkbox
-            id="lockLanguage"
-            checked={lockLanguage}
-            onCheckedChange={(checked) => setLockLanguage(checked === true)}
-            disabled={loading}
-          />
-          <div className="flex items-center gap-1.5">
-            <Label
-              htmlFor="lockLanguage"
-              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-            >
-              {lockLabel}
-            </Label>
-            <InfoTooltip text={lockTooltip} />
-          </div>
-        </div>
-      </SettingsCard>
-    </div>
+    <SettingsCard className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-1.5">
+        <Label htmlFor="preferredLanguage">{primaryLanguageLabel}</Label>
+        <InfoTooltip text={isSpeakingPractice
+          ? "The language students practice during the role-play."
+          : "The language used for this activity."} />
+      </div>
+      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+        <LanguageSelect
+          id="preferredLanguage"
+          className="min-w-0 flex-1 sm:w-[220px] sm:flex-none"
+          value={preferredLanguage}
+          onValueChange={setPreferredLanguage}
+          disabled={loading}
+          readOnly={readOnly}
+        />
+        <TooltipProvider delayDuration={200}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              {readOnly ? (
+                <span tabIndex={0} role="img" aria-label={status} className="p-2">
+                  <LockIcon className="size-4" />
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant={lockLanguage ? "secondary" : "outline"}
+                  className="shrink-0"
+                  aria-label="Lock language for students"
+                  aria-pressed={lockLanguage}
+                  disabled={loading}
+                  onClick={() => setLockLanguage(!lockLanguage)}
+                >
+                  <LockIcon className="size-4" />
+                </Button>
+              )}
+            </TooltipTrigger>
+            <TooltipContent>{status}{!readOnly && ` ${action} the language.`}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+    </SettingsCard>
   );
 }

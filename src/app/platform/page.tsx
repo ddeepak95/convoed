@@ -71,7 +71,7 @@ export default async function PlatformPage({
             System template library
           </Link>
           {" — "}
-          add, edit, and delete the built-in activity types.
+          add, edit, and delete the built-in activity templates.
         </p>
 
         <p className="text-sm">

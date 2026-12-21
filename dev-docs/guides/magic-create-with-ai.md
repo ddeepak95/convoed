@@ -36,9 +36,10 @@ instructions are retained for compatibility and excluded from model context.
 
 Multimodal templates default to grading unless `defaults.multimodal.feedbackEnabled` is false. Magic Create preserves inactive grading fields during template edits. Selecting a different template manually or through Magic Create applies its feedback default. The activity saves its own choice in `conversation_feedback_enabled`, so later template edits leave existing activities unchanged. Template previews use the same default in `start_template_student_preview`.
 
-Dynamic generation uses a learner's files at runtime. Require file submission
-before enabling dynamic questions or rubrics. Turning uploads off clears both
+The Content tab lets teachers use students' uploaded files in the conversation or activity. Enabling this option requires a student upload before the first question and makes dynamic questions and rubrics available. Turning uploads off clears both
 flags. Saved template instructions remain available when uploads are enabled again.
+
+When the class locks its primary language, the activity editor hides language controls and ignores Magic Create language changes. Saving a new or existing activity, including a draft or preview, applies the locked class language. Untouched activities retain their saved language.
 
 ## Implementation
 

@@ -62,7 +62,7 @@ export default function SelectActivityTemplateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-[620px]">
         <DialogHeader>
-          <DialogTitle>Choose an activity type</DialogTitle>
+          <DialogTitle>Choose an activity template</DialogTitle>
         </DialogHeader>
 
         <div className="relative">
@@ -113,7 +113,7 @@ export default function SelectActivityTemplateDialog({
             rel="noopener noreferrer"
             className="font-medium text-foreground underline underline-offset-2"
           >
-            Create your own Activity Type
+            Create your own Activity Template
           </a>
           .
         </p>

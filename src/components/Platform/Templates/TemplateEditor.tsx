@@ -1,5 +1,6 @@
 "use client";
 
+import { fileUploadLabel, fileUploadRequirement } from "@/components/Teacher/Assignments/interactionModes";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -449,8 +450,8 @@ export function TemplateEditor({
           </div>
           <label className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-sm">
-              Require file submission
-              <InfoTooltip text="Learners must upload a file (e.g. code, a document) before they can submit their answer." />
+              {fileUploadLabel(def.defaults.interactionType !== "static_text")}
+              <InfoTooltip text={fileUploadRequirement} />
             </span>
             <Switch
               checked={def.defaults.fileSubmission.required}
@@ -496,7 +497,7 @@ export function TemplateEditor({
           </h2>
           <p className="text-sm text-muted-foreground">
             The prompts and copy that drive the AI conversation, evaluation, and
-            question-generation features for this activity type.
+            question-generation features for this activity template.
           </p>
         </div>
 
@@ -736,7 +737,7 @@ export function TemplateEditor({
           <SectionHeading
             icon={Tag}
             title="Field Labels"
-            tooltip="Renames the Question/Rubric/Expected-answer fields and their placeholder text as shown to teachers building an assignment with this activity type."
+            tooltip="Renames the Question/Rubric/Expected-answer fields and their placeholder text as shown to teachers building an assignment with this activity template."
           />
           <div className="grid gap-4 sm:grid-cols-2">
             {PRIMARY_LABEL_FIELDS.map(({ key, label }) => (

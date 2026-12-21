@@ -248,13 +248,13 @@ export default function AddFromLibraryDialog({
           <DialogDescription>
             {isInstitutionMode ? (
               <>
-                Choose which platform activity types are default-listed for
+                Choose which platform activity templates are default-listed for
                 every class in this institution. Everything else stays
                 findable via each class&apos;s own Add from Library.
               </>
             ) : (
               <>
-                Add an activity type to this class. <strong>Add</strong> makes
+                Add an activity template to this class. <strong>Add</strong> makes
                 it selectable here (still owned by the source, read-only).{" "}
                 <strong>Clone</strong> makes an editable copy owned by this
                 class.

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { lockedActivityLanguage } from "../src/lib/activityAuthoring";
 import { activityAuthoringContext, applyQuestionChanges, authoringResponse, initialActivityResponse, questionsForAuthoring } from "../src/lib/activityAuthoring";
 import { registryToDefinition } from "../src/lib/activityTypes/templates";
 import { assignmentHasDynamicQuestionParts, stripDynamicFlagsFromQuestions } from "../src/types/assignment";
@@ -8,6 +9,15 @@ const content = {
   prompt: "What is one half of eight?", expected_answer: "Four", supporting_content: "",
   rubric: [{ item: "Correct answer", points: 2 }, { item: "Explains reasoning", points: 1 }],
 };
+
+test("class lock takes precedence over saved activity language only on the next write", () => {
+  const saved = { preferredLanguage: "de", lockLanguage: false };
+  const data = { preferred_language: "hi", language_config: { lockPrimaryLanguage: true } };
+  assert.deepEqual(lockedActivityLanguage(data) ?? saved, { preferredLanguage: "hi", lockLanguage: true });
+  assert.equal(lockedActivityLanguage({ ...data, language_config: null }) ?? saved, saved);
+  assert.equal(lockedActivityLanguage({ ...data, language_config: { lockPrimaryLanguage: false } }), null);
+  assert.deepEqual(saved, { preferredLanguage: "de", lockLanguage: false });
+});
 
 test("Magic Create derives criteria from template context without generation fields", () => {
   const def = registryToDefinition("speaking_practice");

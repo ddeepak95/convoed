@@ -5,7 +5,7 @@ import { ClassTemplateEditor } from "@/components/Teacher/Classes/Settings/Class
 import { requireInstitutionAdminOrSuper } from "@/lib/dal";
 
 export const metadata = {
-  title: "Create Activity Type",
+  title: "Create Activity Template",
 };
 
 /** Create a new class-owned activity template, from the institution-admin surface. */

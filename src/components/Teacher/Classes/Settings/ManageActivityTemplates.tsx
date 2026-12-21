@@ -124,7 +124,7 @@ export default function ManageActivityTemplates({
           <div>
             <h1 className="text-2xl font-semibold">Manage Activity Templates</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              The activity types teachers can pick when building an assignment in{" "}
+              The activity templates teachers can pick when building an assignment in{" "}
               {classDisplayName}.
             </p>
           </div>
@@ -140,11 +140,11 @@ export default function ManageActivityTemplates({
 
         {availableQuery.isLoading ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            Loading activity types…
+            Loading activity templates…
           </div>
         ) : available.length === 0 ? (
           <div className="rounded-lg border border-dashed bg-muted/30 px-6 py-12 text-center text-sm text-muted-foreground">
-            No activity types are available in this class yet. Use{" "}
+            No activity templates are available in this class yet. Use{" "}
             <span className="font-medium">Add from Library</span> or{" "}
             <span className="font-medium">Create</span> to add one.
           </div>
@@ -209,7 +209,7 @@ export default function ManageActivityTemplates({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Trash2 className="h-5 w-5 text-destructive" />
-              Remove class activity type?
+              Remove class activity template?
             </DialogTitle>
             <DialogDescription>
               &quot;{pendingArchive?.name}&quot; will be archived and removed

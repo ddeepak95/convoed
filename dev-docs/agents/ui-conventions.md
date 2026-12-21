@@ -16,10 +16,10 @@ Pair a `DisplayField` label with `DisplayText` for short values, `DisplayBlock` 
 long prompts, `DisplayBoolean` for status or `DisplayList` for short lists.
 Use `emptyText` for a specific fallback when “Not set” or “None” needs context.
 Use `inline` on `DisplayField` for short label and value pairs that can wrap on narrow screens.
-Keep domain rules in the view, as in the [template configuration](../../src/components/Teacher/Templates/TemplateConfiguration.tsx).
+Keep domain rules in the view, as in the [template configuration](../../src/components/Teacher/Templates/TemplateConfiguration.tsx) and [activity details](../../src/components/Teacher/Assignments/ActivityDetails.tsx).
 
 ```tsx
-<DisplayField inline label="File submission required">
+<DisplayField inline label="File upload required">
   <DisplayBoolean value={required} trueLabel="Yes" falseLabel="No" />
 </DisplayField>
 ```

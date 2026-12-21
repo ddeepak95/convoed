@@ -17,7 +17,7 @@ import {
   fetchSubmissionForSessionRestoreTracked,
   fetchTranscriptsForSubmissionTracked,
 } from "@/lib/swr/imperativeReads";
-import { Assignment } from "@/types/assignment";
+import { Assignment, defaultResponderFields } from "@/types/assignment";
 import { SubmissionFile } from "@/types/submission";
 import AssignmentResponseCore from "@/components/Shared/AssignmentResponseCore";
 import ResponderDetailsForm from "./ResponderDetailsForm";
@@ -111,15 +111,7 @@ const PublicAssignmentResponse = forwardRef<
 
 
   // Get responder fields config or default to name field
-  const responderFields = assignmentData.responder_fields_config || [
-    {
-      field: "name",
-      type: "text" as const,
-      label: "Your Name",
-      required: true,
-      placeholder: "Enter your name",
-    },
-  ];
+  const responderFields = assignmentData.responder_fields_config ?? defaultResponderFields();
 
   // Notify parent of submission state changes
   useEffect(() => {

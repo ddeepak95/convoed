@@ -20,7 +20,6 @@ import {
   AssignmentIntegritySettings,
   type AssignmentIntegritySettingsValues,
 } from "@/components/Shared/Integrity/AssignmentIntegritySettings";
-import { FileSubmissionSection } from "@/components/Teacher/Assignments/FileSubmissionSection";
 import { ResponderFieldConfig } from "@/types/assignment";
 import { Trash2, Plus } from "lucide-react";
 
@@ -54,14 +53,6 @@ interface MoreOptionsGeneralProps {
   setIsPublic: (isPublic: boolean) => void;
   responderFieldsConfig: ResponderFieldConfig[];
   setResponderFieldsConfig: (config: ResponderFieldConfig[]) => void;
-  fileSubmissionEnabled: boolean;
-  setFileSubmissionEnabled: (enabled: boolean) => void;
-  fileAllowMultiple: boolean;
-  setFileAllowMultiple: (allow: boolean) => void;
-  fileAllowedTypes: string[];
-  onToggleAllowedFileType: (ext: string, selected: boolean) => void;
-  fileInstructions: string;
-  setFileInstructions: (instructions: string) => void;
   loading: boolean;
   /** Hides add/remove-field actions entirely (view mode) rather than just disabling them. */
   readOnly?: boolean;
@@ -97,34 +88,12 @@ export function MoreOptionsGeneral({
   setIsPublic,
   responderFieldsConfig,
   setResponderFieldsConfig,
-  fileSubmissionEnabled,
-  setFileSubmissionEnabled,
-  fileAllowMultiple,
-  setFileAllowMultiple,
-  fileAllowedTypes,
-  onToggleAllowedFileType,
-  fileInstructions,
-  setFileInstructions,
   loading,
   readOnly = false,
 }: MoreOptionsGeneralProps) {
   const effectiveDisabled = loading || readOnly;
   return (
     <div className="space-y-4">
-      {/* Require File Submission */}
-      <FileSubmissionSection
-        fileSubmissionEnabled={fileSubmissionEnabled}
-        setFileSubmissionEnabled={setFileSubmissionEnabled}
-        fileAllowMultiple={fileAllowMultiple}
-        setFileAllowMultiple={setFileAllowMultiple}
-        fileAllowedTypes={fileAllowedTypes}
-        onToggleAllowedFileType={onToggleAllowedFileType}
-        fileInstructions={fileInstructions}
-        setFileInstructions={setFileInstructions}
-        loading={effectiveDisabled}
-        readOnly={readOnly}
-      />
-
       {/* Attempts & Completion */}
       <SettingsCard className="space-y-3">
         <div className="space-y-2">
@@ -169,6 +138,137 @@ export function MoreOptionsGeneral({
           </div>
         </div>
       </SettingsCard>
+
+      {/* Student Experience */}
+      <SettingsCard className="space-y-3">
+        <Label className="text-sm font-medium">Student Experience</Label>
+
+        <div className="grid gap-4 md:grid-cols-2 md:items-start">
+        {conversationFeedbackEnabled !== undefined && (
+          <div className="flex items-center space-x-2 p-3 border rounded-md bg-muted/30">
+            <Checkbox
+              id="conversationFeedbackEnabled"
+              checked={conversationFeedbackEnabled}
+              onCheckedChange={(checked) => setConversationFeedbackEnabled(checked === true)}
+              disabled={effectiveDisabled}
+            />
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="conversationFeedbackEnabled" className="text-sm font-medium cursor-pointer">
+                Generate feedback and scores
+              </Label>
+              <InfoTooltip text="Turn off to save completed conversations without AI grading. Attempts still count toward completion." />
+            </div>
+          </div>
+        )}
+
+        {conversationFeedbackEnabled !== false && (
+        <div className="space-y-3 p-3 border rounded-md bg-muted/30">
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="feedbackRequiresApproval"
+              checked={feedbackRequiresApproval}
+              onCheckedChange={(checked) =>
+                setFeedbackRequiresApproval(checked === true)
+              }
+              disabled={effectiveDisabled}
+            />
+            <div className="flex items-center gap-1.5">
+              <Label
+                htmlFor="feedbackRequiresApproval"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+              >
+                Require teacher review before releasing final scores
+              </Label>
+              <InfoTooltip text="Students see their AI score and feedback right away. The score stays tentative until you review and release it." />
+            </div>
+          </div>
+
+          {feedbackRequiresApproval && (
+            <div className="ml-6 space-y-2">
+              <div className="flex items-center gap-1.5">
+                <Label className="text-sm">Release timing</Label>
+                <InfoTooltip text="Choose whether to release each final score after review or release all final scores together." />
+              </div>
+              <Select
+                value={batchGradeRelease ? "batch" : "per_submission"}
+                onValueChange={(value) =>
+                  setBatchGradeRelease(value === "batch")
+                }
+                disabled={effectiveDisabled}
+              >
+                <SelectTrigger readOnly={readOnly}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="per_submission">
+                    Release each score after review
+                  </SelectItem>
+                  <SelectItem value="batch">
+                    Release all scores together
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+        )}
+
+        {/* Experience Rating */}
+        <div className="space-y-3 p-3 border rounded-md bg-muted/30">
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="experienceRatingEnabled"
+              checked={experienceRatingEnabled}
+              onCheckedChange={(checked) => {
+                setExperienceRatingEnabled(checked === true);
+                if (!checked) setExperienceRatingRequired(false);
+              }}
+              disabled={effectiveDisabled}
+            />
+            <div className="flex items-center gap-1.5">
+              <Label
+                htmlFor="experienceRatingEnabled"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+              >
+                Enable Experience Rating
+              </Label>
+              <InfoTooltip text="Ask students to rate their experience on a 5-point scale when completing the assessment." />
+            </div>
+          </div>
+
+          {experienceRatingEnabled && (
+            <div className="flex items-center space-x-2 ml-6">
+              <Checkbox
+                id="experienceRatingRequired"
+                checked={experienceRatingRequired}
+                onCheckedChange={(checked) =>
+                  setExperienceRatingRequired(checked === true)
+                }
+                disabled={effectiveDisabled}
+              />
+              <div className="flex items-center gap-1.5">
+                <Label
+                  htmlFor="experienceRatingRequired"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                >
+                  Require rating
+                </Label>
+                <InfoTooltip text="Students must provide a rating before completing (otherwise they can skip)." />
+              </div>
+            </div>
+          )}
+        </div>
+
+        </div>
+      </SettingsCard>
+
+      {/* Activity Integrity */}
+      <AssignmentIntegritySettings
+        values={integritySettings}
+        onChange={setIntegritySettings}
+        disabled={effectiveDisabled}
+        readOnly={readOnly}
+      />
 
       {/* Display Settings */}
       <SettingsCard className="space-y-3">
@@ -270,136 +370,6 @@ export function MoreOptionsGeneral({
         )}
         </div>
       </SettingsCard>
-
-      {/* Student Experience */}
-      <SettingsCard className="space-y-3">
-        <Label className="text-sm font-medium">Student Experience</Label>
-
-        <div className="grid gap-4 md:grid-cols-2 md:items-start">
-        {/* Experience Rating */}
-        <div className="space-y-3 p-3 border rounded-md bg-muted/30">
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="experienceRatingEnabled"
-              checked={experienceRatingEnabled}
-              onCheckedChange={(checked) => {
-                setExperienceRatingEnabled(checked === true);
-                if (!checked) setExperienceRatingRequired(false);
-              }}
-              disabled={effectiveDisabled}
-            />
-            <div className="flex items-center gap-1.5">
-              <Label
-                htmlFor="experienceRatingEnabled"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-              >
-                Enable Experience Rating
-              </Label>
-              <InfoTooltip text="Ask students to rate their experience on a 5-point scale when completing the assessment." />
-            </div>
-          </div>
-
-          {experienceRatingEnabled && (
-            <div className="flex items-center space-x-2 ml-6">
-              <Checkbox
-                id="experienceRatingRequired"
-                checked={experienceRatingRequired}
-                onCheckedChange={(checked) =>
-                  setExperienceRatingRequired(checked === true)
-                }
-                disabled={effectiveDisabled}
-              />
-              <div className="flex items-center gap-1.5">
-                <Label
-                  htmlFor="experienceRatingRequired"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                >
-                  Require rating
-                </Label>
-                <InfoTooltip text="Students must provide a rating before completing (otherwise they can skip)." />
-              </div>
-            </div>
-          )}
-        </div>
-
-        {conversationFeedbackEnabled !== undefined && (
-          <div className="flex items-center space-x-2 p-3 border rounded-md bg-muted/30">
-            <Checkbox
-              id="conversationFeedbackEnabled"
-              checked={conversationFeedbackEnabled}
-              onCheckedChange={(checked) => setConversationFeedbackEnabled(checked === true)}
-              disabled={effectiveDisabled}
-            />
-            <div className="flex items-center gap-1.5">
-              <Label htmlFor="conversationFeedbackEnabled" className="text-sm font-medium cursor-pointer">
-                Generate feedback and scores
-              </Label>
-              <InfoTooltip text="Turn off to save completed conversations without AI grading. Attempts still count toward completion." />
-            </div>
-          </div>
-        )}
-
-        {conversationFeedbackEnabled !== false && (
-        <div className="space-y-3 p-3 border rounded-md bg-muted/30">
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="feedbackRequiresApproval"
-              checked={feedbackRequiresApproval}
-              onCheckedChange={(checked) =>
-                setFeedbackRequiresApproval(checked === true)
-              }
-              disabled={effectiveDisabled}
-            />
-            <div className="flex items-center gap-1.5">
-              <Label
-                htmlFor="feedbackRequiresApproval"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-              >
-                Require teacher review before releasing final grades
-              </Label>
-              <InfoTooltip text="When enabled, grades stay tentative — students see the AI score and feedback right away, but it isn't final until you review and release it." />
-            </div>
-          </div>
-
-          {feedbackRequiresApproval && (
-            <div className="ml-6 space-y-2">
-              <div className="flex items-center gap-1.5">
-                <Label className="text-sm">Release timing</Label>
-                <InfoTooltip text="Choose whether each student sees their grade as soon as you finish grading it, or whether all grades stay hidden until you release the whole assignment at once." />
-              </div>
-              <Select
-                value={batchGradeRelease ? "batch" : "per_submission"}
-                onValueChange={(value) =>
-                  setBatchGradeRelease(value === "batch")
-                }
-                disabled={effectiveDisabled}
-              >
-                <SelectTrigger readOnly={readOnly}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="per_submission">
-                    Release each student as I finish grading
-                  </SelectItem>
-                  <SelectItem value="batch">
-                    Hold all grades, release together
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-        </div>
-        )}
-        </div>
-      </SettingsCard>
-
-      {/* Assessment Integrity */}
-      <AssignmentIntegritySettings
-        values={integritySettings}
-        onChange={setIntegritySettings}
-        disabled={effectiveDisabled}
-        readOnly={readOnly}
-      />
 
       {/* Public Access Toggle */}
       <SettingsCard className="space-y-4">

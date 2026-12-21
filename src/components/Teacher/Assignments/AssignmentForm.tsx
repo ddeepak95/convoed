@@ -4,7 +4,7 @@ import { ContentEditorTabs } from "@/components/Shared/ContentEditorTabs";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MagicCreate } from "./MagicCreate";
-import { applyQuestionChanges, questionsForAuthoring, type AuthoringTurn, type AuthoringChanges } from "@/lib/activityAuthoring";
+import { lockedActivityLanguage, applyQuestionChanges, questionsForAuthoring, type AuthoringTurn, type AuthoringChanges } from "@/lib/activityAuthoring";
 import { useActivityAuthoringHistory } from "@/hooks/swr/useActivityAuthoringHistory";
 import Link from "next/link";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
@@ -32,7 +32,8 @@ import { copyPublicLink, type PublicActivityState } from "./activitySharing";
 import { SharedContextSection } from "@/components/Teacher/Assignments/SharedContextSection";
 import { AssignmentLanguageSection } from "@/components/Teacher/Assignments/AssignmentLanguageSection";
 import { InteractionSettingDialog } from "@/components/Teacher/Assignments/InteractionSettingDialog";
-import { CollapsibleSection } from "@/components/Teacher/Assignments/CollapsibleSection";
+import { FileSubmissionSection } from "./FileSubmissionSection";
+import { useClassData } from "@/hooks/swr/useClasses";
 import { AssignmentFormFooter } from "@/components/Teacher/Assignments/AssignmentFormFooter";
 import {
   Assignment,
@@ -41,6 +42,7 @@ import {
   ResponderFieldConfig,
   BotPromptConfig,
   allowedFileTypesFromConfig,
+  defaultResponderFields,
   DEFAULT_FILE_SUBMISSION_ALLOWED_TYPES,
   FileSubmissionConfig,
   orderFileSubmissionExtensions,
@@ -152,9 +154,7 @@ function withActivityTypeMultimodalDefaults(
 }
 
 interface AssignmentFormProps {
-  mode: "create" | "edit" | "view";
-  /** Which internal section to show when `mode === "view"` (ignored otherwise). */
-  viewSection?: "content" | "settings";
+  mode: "create" | "edit";
   classId: string;
   /** Class database id (UUID). Used for template availability and multimodal locale lookups. */
   classDbId?: string | null;
@@ -194,8 +194,7 @@ interface AssignmentFormProps {
   initialDynamicGenerationPrompt?: string;
   initialIsDraft?: boolean;
   initialDocumentIds?: string[];
-  /** Omitted in view mode, where no submit action is rendered. */
-  onSubmit?: (data: AssignmentFormSubmitData) => Promise<void>;
+  onSubmit: (data: AssignmentFormSubmitData) => Promise<void>;
   /**
    * Save-without-navigating for "Save and Preview". Persists the current config
    * and returns the saved assignment row so the form can open the preview overlay.
@@ -252,7 +251,6 @@ export interface AssignmentFormSubmitData {
 
 export default function AssignmentForm({
   mode,
-  viewSection,
   classId,
   classDbId = null,
   authoringAssignmentId,
@@ -320,6 +318,8 @@ export default function AssignmentForm({
   const turns = [...savedTurns, ...newTurns.filter(t => !savedTurns.some(s => s.id === t.id))];
   const [title, setTitle] = useState(initialTitle);
 
+  const classQuery = useClassData(classId);
+  const classLanguage = lockedActivityLanguage(classQuery.data);
   const [preferredLanguage, setPreferredLanguage] = useState(initialLanguage);
   const [lockLanguage, setLockLanguage] = useState(initialLockLanguage);
   const [isPublic, setIsPublic] = useState(initialIsPublic);
@@ -438,23 +438,13 @@ export default function AssignmentForm({
   }, [currentAssessmentMode]);
 
   // Used by the multimodal controls and by Magic Create when revising tutor settings.
-  const audioInputSupportQuery = useAudioInputSupport(
-    currentAssessmentMode === "multimodal" || mode !== "view" ? classDbId : null,
-  );
+  const audioInputSupportQuery = useAudioInputSupport(classDbId);
 
   const [maxAttempts, setMaxAttempts] = useState(initialMaxAttempts);
   const [responderFieldsConfig, setResponderFieldsConfig] = useState<
     ResponderFieldConfig[]
   >(
-    initialResponderFieldsConfig || [
-      {
-        field: "name",
-        type: "text",
-        label: "Your Name",
-        required: true,
-        placeholder: "Enter your name",
-      },
-    ],
+    () => initialResponderFieldsConfig ?? defaultResponderFields(),
   );
   // In create mode, seed the type's own system prompt/conversation start plus
   // its multimodal preselection instead of the generic voice-mode fallback; edit mode always uses
@@ -579,8 +569,6 @@ export default function AssignmentForm({
   );
 
   const [loading, setLoading] = useState(false);
-  const readOnly = mode === "view";
-  const effectiveDisabled = loading || readOnly;
   const [error, setError] = useState<string | null>(null);
 
   // Save and Preview state. `previewAssignment` is the saved row driving the
@@ -789,7 +777,7 @@ export default function AssignmentForm({
   // resolves, re-seed from the DB row for whatever's currently selected â€” the
   // initial default, or a pre-load pick made via the built-in-kind fallback
   // picker â€” so a super admin's DB-only edit to a system template is honored
-  // even when the teacher never touches the Activity Type control. No-op once
+  // even when the teacher never touches the Activity Template control. No-op once
   // `activityDefinition` is set (an explicit template pick already captured
   // the DB row directly, synchronously â€” this only fills the gap before that).
   useEffect(() => {
@@ -878,7 +866,7 @@ export default function AssignmentForm({
     }
 
     if (candidate.fileSubmissionEnabled && candidate.fileAllowedTypes.length === 0) {
-      return "Select at least one acceptable file type.";
+      return "Select at least one file type students can upload.";
     }
 
     for (let i = 0; i < candidate.questions.length; i++) {
@@ -942,8 +930,7 @@ export default function AssignmentForm({
       authoringTurns: newTurns.length ? newTurns : undefined,
       questions: cleanedQuestions,
       totalPoints,
-      preferredLanguage,
-      lockLanguage,
+      ...(classLanguage ?? { preferredLanguage, lockLanguage }),
       isPublic,
       activityType,
       activityTemplateId,
@@ -1046,13 +1033,13 @@ export default function AssignmentForm({
       tabSwitchPolicy: s.tabSwitchPolicy ?? prev.tabSwitchPolicy, tabSwitchMaxLeaves: s.tabSwitchMaxLeaves ?? prev.tabSwitchMaxLeaves }));
     if (s.title != null) setTitle(s.title);
     if (s.studentInstructions != null) setStudentInstructions(s.studentInstructions);
-    if (s.preferredLanguage != null) setPreferredLanguage(s.preferredLanguage);
+    if (!classLanguage && s.preferredLanguage != null) setPreferredLanguage(s.preferredLanguage);
     if (s.maxAttempts != null) setMaxAttempts(s.maxAttempts);
     if (s.starScale != null) setStarScale(s.starScale);
     if (s.sharedContext != null) setSharedContext(s.sharedContext);
     if (s.fileInstructions != null) setFileInstructions(s.fileInstructions);
     if (s.isPublic != null) requestPublicAccess(s.isPublic);
-    if (s.lockLanguage != null) setLockLanguage(s.lockLanguage);
+    if (!classLanguage && s.lockLanguage != null) setLockLanguage(s.lockLanguage);
     if (s.showRubric != null) setShowRubric(s.showRubric);
     if (s.showRubricPoints != null) setShowRubricPoints(s.showRubricPoints);
     if (s.requireAllAttempts != null) setRequireAllAttempts(s.requireAllAttempts);
@@ -1089,7 +1076,7 @@ export default function AssignmentForm({
     setLoading(true);
 
     try {
-      await onSubmit?.(buildSubmitData(draft));
+      await onSubmit(buildSubmitData(draft));
       setPublicActivity({ id: assignmentId, draft, savedPublic: isPublic });
 
       if (authoringAssignmentId && newTurns.length) void history.mutate();
@@ -1172,13 +1159,14 @@ export default function AssignmentForm({
     void doSaveAndPreview();
   };
 
-  const tabsControlProps =
-    mode === "view"
-      ? { value: viewSection ?? "content", onValueChange: () => {} }
-      : { defaultValue: "content" as const };
+  if (!classQuery.data || classQuery.error || (classDbId && classQuery.data.id !== classDbId)) {
+    return classQuery.isLoading ? null : (
+      <p role="alert" className="text-destructive">Could not load class language settings. Refresh to try again.</p>
+    );
+  }
 
-  const magicCreate = classDbId && mode !== "view" && (
-    <MagicCreate classId={classDbId} mode={mode} getForm={() => ({ ...buildSubmitData(mode === "create" || initialIsDraft), authoringTurns: undefined, sharedContext, questions: questionsForAuthoring(questions, mode), audioCapabilities: audioInputSupportQuery.data, supportedLocales })}
+  const magicCreate = classDbId && (
+    <MagicCreate classId={classDbId} mode={mode} getForm={() => ({ ...buildSubmitData(mode === "create" || initialIsDraft), authoringTurns: undefined, classLanguageLocked: !!classLanguage, sharedContext, questions: questionsForAuthoring(questions, mode), audioCapabilities: audioInputSupportQuery.data, supportedLocales })}
       pending={authoringPending} setPending={setAuthoringPending} turns={turns} disabled={loading || !templatesLoaded || (!!authoringAssignmentId && !history.data)}
       unavailableMessage={mode !== "create" ? undefined : showNoActivityTypes
         ? "Enable an activity template for this class before creating with AI."
@@ -1188,68 +1176,62 @@ export default function AssignmentForm({
 
   return (
     <>
-      {mode !== "view" && (
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold">
-            {mode === "edit" ? "Edit Activity" : "Create Activity"}
-          </h1>
-        </header>
-      )}
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">
+          {mode === "edit" ? "Edit Activity" : "Create Activity"}
+        </h1>
+      </header>
       {history.error && <p role="alert" className="text-destructive">Could not load the authoring conversation. <button type="button" onClick={() => void history.mutate()}>Retry</button></p>}
       <form onSubmit={handleSubmit} className="space-y-6 pb-28">
-        <ContentEditorTabs {...tabsControlProps} hideTabs={mode === "view"}>
+        <ContentEditorTabs>
           <TabsContent
             value="content"
-            className={`space-y-6 ${mode === "view" ? "" : "pt-6"}`}
+            className="space-y-6 pt-6"
           >
-            {mode !== "view" && (
-              <>
-                {/* Assignment Title */}
-                <div className="space-y-2">
-                  <Label htmlFor="title">
-                    Title <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="title"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    disabled={loading}
-                    placeholder="Enter title"
-                  />
-                </div>
+            {/* Assignment Title */}
+            <div className="space-y-2">
+              <Label htmlFor="title">
+                Title <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                disabled={loading}
+                placeholder="Enter title"
+              />
+            </div>
 
-                {/* Instructions (markdown) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <Label htmlFor="studentInstructions">Instructions</Label>
-                      <InfoTooltip text="Enter the instructions for the activity." />
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      Markdown supported
-                    </span>
-                  </div>
-                  <MarkdownEditor
-                    id="studentInstructions"
-                    value={studentInstructions}
-                    onChange={setStudentInstructions}
-                    disabled={loading}
-                    placeholder="Enter instructions for the activity..."
-                    rows={4}
-                  />
+            {/* Instructions (markdown) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <Label htmlFor="studentInstructions">Instructions</Label>
+                  <InfoTooltip text="Enter the instructions for the activity." />
                 </div>
-              </>
-            )}
+                <span className="text-xs text-muted-foreground">
+                  Markdown supported
+                </span>
+              </div>
+              <MarkdownEditor
+                id="studentInstructions"
+                value={studentInstructions}
+                onChange={setStudentInstructions}
+                disabled={loading}
+                placeholder="Enter instructions for the activity..."
+                rows={4}
+              />
+            </div>
 
-            {/* Activity Type & Interaction Type (side by side) */}
-            <SettingsCard className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            {/* Activity Template & Interaction Type (side by side) */}
+            <SettingsCard className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-2">
                 <Label htmlFor="activityType">
-                  Activity Type <span className="text-destructive">*</span>
+                  Activity Template <span className="text-destructive">*</span>
                 </Label>
                 {showNoActivityTypes ? (
                   <div className="rounded-md border border-dashed bg-muted/30 px-3 py-3 text-sm text-muted-foreground">
-                    No activity types are enabled for this class.{" "}
+                    No activity templates are enabled for this class.{" "}
                     <Link
                       href={`/teacher/classes/${classId}/settings/activity-templates`}
                       className="font-medium text-foreground underline underline-offset-2"
@@ -1259,7 +1241,7 @@ export default function AssignmentForm({
                     .
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 p-3">
+                  <div className="flex flex-1 items-center justify-between gap-3 rounded-md border bg-muted/30 p-3">
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium">
                         {currentTemplateItem?.name ?? "Select a template"}
@@ -1270,26 +1252,24 @@ export default function AssignmentForm({
                         </p>
                       )}
                     </div>
-                    {!readOnly && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setTemplateDialogOpen(true)}
-                        disabled={effectiveDisabled}
-                      >
-                        Select
-                      </Button>
-                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTemplateDialogOpen(true)}
+                      disabled={loading}
+                    >
+                      Select
+                    </Button>
                   </div>
                 )}
               </div>
 
-              <div className="space-y-1">
+              <div className="flex min-w-0 flex-col gap-2">
                 <Label htmlFor="assessmentMode">
                   Interaction Type <span className="text-destructive">*</span>
                 </Label>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-1 items-stretch gap-2">
                   <Select
                     value={currentAssessmentMode}
                     onValueChange={(value) => {
@@ -1307,12 +1287,11 @@ export default function AssignmentForm({
                         : buildDefaultBotPromptConfig(activityType, newMode);
                       setBotPromptConfig(baseConfig);
                     }}
-                    disabled={effectiveDisabled}
+                    disabled={loading}
                   >
                     <SelectTrigger
                       id="assessmentMode"
-                      readOnly={readOnly}
-                      className="flex-1"
+                      className="h-auto min-h-9 min-w-0 flex-1"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -1341,10 +1320,11 @@ export default function AssignmentForm({
                       type="button"
                       variant="outline"
                       size="icon"
+                      className="h-auto shrink-0"
                       onClick={() => setInteractionSettingDialogOpen(true)}
                       disabled={loading}
                       aria-label="Multimodal Setting"
-                      title={readOnly ? "View multimodal settings" : "Multimodal Setting"}
+                      title="Multimodal Setting"
                     >
                       <Settings className="h-4 w-4" />
                     </Button>
@@ -1354,26 +1334,37 @@ export default function AssignmentForm({
             </SettingsCard>
 
             {/* Language */}
-            <CollapsibleSection title="Language" disabled={loading}>
+            {!classLanguage && (
               <AssignmentLanguageSection
                 preferredLanguage={preferredLanguage}
                 setPreferredLanguage={setPreferredLanguage}
                 lockLanguage={lockLanguage}
                 setLockLanguage={setLockLanguage}
-                loading={effectiveDisabled}
+                loading={loading}
                 activityType={activityType}
               />
-            </CollapsibleSection>
+            )}
 
             <SharedContextSection
               sharedContextEnabled={sharedContextEnabled}
               setSharedContextEnabled={setSharedContextEnabled}
               sharedContext={sharedContext}
               setSharedContext={setSharedContext}
-              readOnly={readOnly}
-              loading={effectiveDisabled}
+              loading={loading}
             />
 
+            <FileSubmissionSection
+              conversation={currentAssessmentMode !== "static_text"}
+              fileSubmissionEnabled={fileSubmissionEnabled}
+              setFileSubmissionEnabled={changeFileSubmission}
+              fileAllowMultiple={fileAllowMultiple}
+              setFileAllowMultiple={setFileAllowMultiple}
+              fileAllowedTypes={fileAllowedTypes}
+              onToggleAllowedFileType={handleToggleAllowedFileType}
+              fileInstructions={fileInstructions}
+              setFileInstructions={setFileInstructions}
+              loading={loading}
+            />
 
             <div className="space-y-4">
               {questions.map((question, index) => (
@@ -1389,9 +1380,9 @@ export default function AssignmentForm({
                   onMoveUp={handleMoveQuestionUp}
                   onMoveDown={handleMoveQuestionDown}
                   onDelete={handleDeleteQuestion}
-                  disabled={effectiveDisabled}
-                  readOnly={readOnly}
+                  disabled={loading}
                   fileSubmissionEnabled={fileSubmissionEnabled}
+                  conversation={currentAssessmentMode !== "static_text"}
                   showBotOverride={currentAssessmentMode === "voice"}
                   questionOverride={
                     botPromptConfig.question_overrides?.[question.id]
@@ -1407,23 +1398,21 @@ export default function AssignmentForm({
               ))}
             </div>
 
-            {!readOnly && (
-              <div className="flex justify-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleAddQuestion}
-                  disabled={loading}
-                >
-                  + Add {activityLabels.question}
-                </Button>
-              </div>
-            )}
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleAddQuestion}
+                disabled={loading}
+              >
+                + Add {activityLabels.question}
+              </Button>
+            </div>
           </TabsContent>
 
           <TabsContent
             value="settings"
-            className={mode === "view" ? "" : "pt-6"}
+            className="pt-6"
           >
             <MoreOptionsGeneral
               conversationFeedbackEnabled={currentAssessmentMode === "multimodal" ? conversationFeedbackEnabled : undefined}
@@ -1455,34 +1444,23 @@ export default function AssignmentForm({
               setIsPublic={requestPublicAccess}
               responderFieldsConfig={responderFieldsConfig}
               setResponderFieldsConfig={setResponderFieldsConfig}
-              fileSubmissionEnabled={fileSubmissionEnabled}
-              setFileSubmissionEnabled={changeFileSubmission}
-              fileAllowMultiple={fileAllowMultiple}
-              setFileAllowMultiple={setFileAllowMultiple}
-              fileAllowedTypes={fileAllowedTypes}
-              onToggleAllowedFileType={handleToggleAllowedFileType}
-              fileInstructions={fileInstructions}
-              setFileInstructions={setFileInstructions}
-              loading={effectiveDisabled}
-              readOnly={readOnly}
+              loading={loading}
             />
           </TabsContent>
         </ContentEditorTabs>
 
-        {mode !== "view" && (
-          <AssignmentFormFooter
-            activityActions={{ magic: magicCreate }}
-            mode={mode}
-            initialIsDraft={initialIsDraft}
-            loading={loading || authoringPending}
-            error={error}
-            onCancel={onCancel}
-            onSaveDraft={(e) => handleSubmit(e, true)}
-            onSaveAndPreview={
-              onSaveForPreview ? handleSaveAndPreview : undefined
-            }
-          />
-        )}
+        <AssignmentFormFooter
+          activityActions={{ magic: magicCreate }}
+          mode={mode}
+          initialIsDraft={initialIsDraft}
+          loading={loading || authoringPending}
+          error={error}
+          onCancel={onCancel}
+          onSaveDraft={(e) => handleSubmit(e, true)}
+          onSaveAndPreview={
+            onSaveForPreview ? handleSaveAndPreview : undefined
+          }
+        />
       </form>
 
       <Dialog open={confirmPublic} onOpenChange={setConfirmPublic}>
@@ -1568,7 +1546,6 @@ export default function AssignmentForm({
         }
         audioInputAvailable={audioInputSupportQuery.data?.audioInputAvailable}
         disabled={loading}
-        readOnly={readOnly}
       />
     </>
   );

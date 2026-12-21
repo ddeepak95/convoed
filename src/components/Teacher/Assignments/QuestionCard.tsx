@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { dynamicQuestionHelp, dynamicRubricHelp } from "@/components/Shared/dynamicQuestionHelp";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,9 @@ import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
+  DialogTrigger,
+  DialogClose,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -23,6 +27,7 @@ import {
 import { getActivityTypeLabels } from "@/lib/activityTypes/registry";
 import type { TemplateDefinition } from "@/lib/activityTypes/templates";
 import type { ActivityType } from "@/lib/promptTemplates";
+import { fileUploadLabel } from "./interactionModes";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import {
   ArrowUp,
@@ -56,6 +61,7 @@ interface QuestionCardProps {
   readOnly?: boolean;
   /** When true, per-question dynamic toggles are enabled. */
   fileSubmissionEnabled?: boolean;
+  conversation: boolean;
   // Bot prompt override props (optional - only shown when bot config is enabled)
   showBotOverride?: boolean;
   questionOverride?: QuestionPromptOverride;
@@ -69,12 +75,6 @@ interface QuestionCardProps {
   activityType?: ActivityType;
   templateDefinition?: TemplateDefinition | null;
 }
-
-const DYNAMIC_PROMPT_INFO_TOOLTIP =
-  "Dynamic question: When on, each student's question is generated from their uploaded files and your guidelines for the question. Turn it off to write the exact question shown to everyone.";
-
-const DYNAMIC_RUBRIC_INFO_TOOLTIP =
-  "Dynamic rubric: When on, the rubric and expected answer are generated per student from their files when they continue past the upload step, instead of the fixed rubric you edit here.";
 
 export default function QuestionCard({
   question,
@@ -90,6 +90,7 @@ export default function QuestionCard({
   disabled = false,
   readOnly = false,
   fileSubmissionEnabled = false,
+  conversation,
   showBotOverride = false,
   questionOverride,
   onQuestionOverrideChange,
@@ -103,7 +104,55 @@ export default function QuestionCard({
 
   const dynamicPrompt = fileSubmissionEnabled && question.dynamic_prompt === true;
   const dynamicRubric = fileSubmissionEnabled && question.dynamic_rubric === true;
-  const togglesActive = fileSubmissionEnabled && !disabled;
+
+  function renderDynamicToggle(field: "dynamic_prompt" | "dynamic_rubric") {
+    const isPrompt = field === "dynamic_prompt";
+    const name = isPrompt ? "Dynamic question" : "Dynamic rubric";
+    const id = `dynamic-${isPrompt ? "prompt" : "rubric"}-${index}`;
+    const needsUpload = !fileSubmissionEnabled && !disabled && !readOnly;
+
+    return (
+      <div className="flex items-center gap-2 shrink-0">
+        <InfoTooltip text={isPrompt ? dynamicQuestionHelp : dynamicRubricHelp} />
+        <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">Dynamic</Label>
+        {needsUpload ? (
+          <Dialog>
+            <DialogTrigger asChild>
+              <Switch
+                id={id}
+                checked={false}
+                aria-disabled="true"
+                aria-label={name}
+                className="opacity-50"
+              />
+            </DialogTrigger>
+            <DialogContent className="max-w-sm">
+              <DialogHeader>
+                <DialogTitle>Enable file uploads first</DialogTitle>
+                <DialogDescription>
+                  To turn on {isPrompt ? "dynamic questions" : "dynamic rubrics"}, check
+                  {" "}<strong>{fileUploadLabel(conversation)}</strong> above on the Content tab.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button">Got it</Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        ) : (
+          <Switch
+            id={id}
+            aria-label={name}
+            checked={isPrompt ? dynamicPrompt : dynamicRubric}
+            onCheckedChange={(checked) => onChange(index, field, checked)}
+            disabled={disabled || readOnly}
+          />
+        )}
+      </div>
+    );
+  }
 
   // Validate rubric points match total points (skip when rubric is generated later)
   const validateRubricPoints = () => {
@@ -214,18 +263,7 @@ export default function QuestionCard({
             {dynamicPrompt ? "Guidelines for the question" : labels.question}{" "}
             <span className="text-destructive">*</span>
           </Label>
-          <div className="flex items-center gap-2 shrink-0">
-            <InfoTooltip text={DYNAMIC_PROMPT_INFO_TOOLTIP} />
-            <span className="text-xs text-muted-foreground">Dynamic</span>
-            <Switch
-              id={`dynamic-prompt-${index}`}
-              checked={dynamicPrompt}
-              onCheckedChange={(checked) => {
-                onChange(index, "dynamic_prompt", checked);
-              }}
-              disabled={!togglesActive}
-            />
-          </div>
+          {renderDynamicToggle("dynamic_prompt")}
         </div>
         <Textarea
           id={`prompt-${index}`}
@@ -256,18 +294,7 @@ export default function QuestionCard({
             <Label className="text-sm font-medium">
               {labels.rubric} <span className="text-destructive">*</span>
             </Label>
-            <div className="flex items-center gap-2 shrink-0">
-              <InfoTooltip text={DYNAMIC_RUBRIC_INFO_TOOLTIP} />
-              <span className="text-xs text-muted-foreground">Dynamic</span>
-              <Switch
-                id={`dynamic-rubric-${index}`}
-                checked={dynamicRubric}
-                onCheckedChange={(checked) => {
-                  onChange(index, "dynamic_rubric", checked);
-                }}
-                disabled={!togglesActive}
-              />
-            </div>
+            {renderDynamicToggle("dynamic_rubric")}
           </div>
           <div className="flex gap-8 mt-2 text-sm text-muted-foreground">
             <span>{labels.rubricItemNoun}</span>
@@ -312,18 +339,7 @@ export default function QuestionCard({
         <div className="space-y-2 rounded-md border border-dashed p-4 bg-muted/20">
           <div className="flex items-center justify-between gap-3">
             <Label className="text-sm font-medium">{labels.rubric}</Label>
-            <div className="flex items-center gap-2 shrink-0">
-              <InfoTooltip text={DYNAMIC_RUBRIC_INFO_TOOLTIP} />
-              <span className="text-xs text-muted-foreground">Dynamic</span>
-              <Switch
-                id={`dynamic-rubric-on-${index}`}
-                checked={dynamicRubric}
-                onCheckedChange={(checked) => {
-                  onChange(index, "dynamic_rubric", checked);
-                }}
-                disabled={!togglesActive}
-              />
-            </div>
+            {renderDynamicToggle("dynamic_rubric")}
           </div>
           <p className="text-xs text-muted-foreground">
             Rubric and expected answer will be generated from each

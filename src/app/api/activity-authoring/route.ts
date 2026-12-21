@@ -54,7 +54,7 @@ Use settings.studentInstructions for directions to learners. The selected activi
 
 For revisions, start from the supplied form and change only what the teacher requests. Omit unchanged settings and inherited template defaults. When editing questions, return the full list in order. For an unchanged question, return its existing id with null content. For a revised question, return its id and only the changed content fields. For a new question, return a null id with prompt, expected_answer, and rubric. Omit questions on settings-only revisions.
 
-Use the supplied language codes and class audio capabilities. File-based dynamic questions require file submissions. If requirements conflict or cannot be supported, ask a focused question with null changes. Otherwise summarize the changes applied to the form.` + learnerPrompt },
+Use the supplied language codes and class audio capabilities. When form.classLanguageLocked is true, keep the class language and lock unchanged. Explain the class restriction if asked to change either. File-based dynamic questions require students to upload files. If requirements conflict or cannot be supported, ask a focused question with null changes. Otherwise summarize the changes applied to the form.` + learnerPrompt },
         { role: "user", content: JSON.stringify({
           templates: templates.map(({ id, name, description, definition }) => ({
             id, name, description, ...activityAuthoringContext(definition),

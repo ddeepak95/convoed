@@ -142,7 +142,7 @@ export default function GeneralSettingsSection({
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
             <Label htmlFor="preferredLanguage">Primary Language</Label>
-            <InfoTooltip text="The default language new assignments in this class start with. Teachers can still change it per assignment." />
+            <InfoTooltip text="New activities start in this language. Teachers can choose another language unless you lock it." />
           </div>
           <Select
             value={preferredLanguage}
@@ -177,7 +177,7 @@ export default function GeneralSettingsSection({
               >
                 Lock primary language for students
               </Label>
-              <InfoTooltip text="When enabled, students cannot change the primary language during the activity. New assignments inherit this lock." />
+              <InfoTooltip text="Hide language settings in the activity editor and prevent students from changing the language. Existing activities use the class language the next time they are saved." />
             </div>
           </div>
         </div>
