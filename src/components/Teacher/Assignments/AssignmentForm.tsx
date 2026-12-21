@@ -70,7 +70,7 @@ import {
   type TemplateDefinition,
 } from "@/lib/activityTypes/templates";
 import { DOCUMENT_GUIDED_TEMPLATE_ID } from "@/lib/activityTypes/templates";
-import type { ActivityTypeDefaults } from "@/lib/activityTypes/types";
+import { templateFeedbackEnabled, type ActivityTypeDefaults } from "@/lib/activityTypes/types";
 import { useAvailableTemplatesForClass } from "@/hooks/swr";
 import { useAudioInputSupport, useMultimodalSupportedLocales } from "@/hooks/swr/useAudioInputSupport";
 import {
@@ -577,7 +577,12 @@ export default function AssignmentForm({
   const [experienceRatingRequired, setExperienceRatingRequired] = useState(
     initialExperienceRatingRequired,
   );
-  const [conversationFeedbackEnabled, setConversationFeedbackEnabled] = useState(initialConversationFeedbackEnabled);
+  const [feedbackOverride, setFeedbackOverride] = useState<boolean | undefined>(
+    mode === "create" ? undefined : initialConversationFeedbackEnabled,
+  );
+  const conversationFeedbackEnabled = feedbackOverride ?? templateFeedbackEnabled(
+    activityDefinition?.defaults ?? getActivityTypeDefinition(activityType).defaults,
+  );
   const [feedbackRequiresApproval, setFeedbackRequiresApproval] = useState(
     initialFeedbackRequiresApproval,
   );
@@ -863,6 +868,7 @@ export default function AssignmentForm({
   const handleTemplateChange = (templateId: string) => {
     const row = availableTemplates.find((t) => t.id === templateId);
     if (!row) return;
+    if (row.id !== activityTemplateId) setFeedbackOverride(undefined);
     setActivityTemplateId(row.id);
     setActivityDefinition(row.definition);
     setActivityType(SYSTEM_TEMPLATE_ID_TO_KIND[row.id] ?? activityType);
@@ -871,6 +877,7 @@ export default function AssignmentForm({
 
   const handleActivityTypeChange = (value: string) => {
     const newType = value as ActivityType;
+    if (newType !== activityType) setFeedbackOverride(undefined);
     setActivityType(newType);
     // Use registry defaults until the class palette supplies the live definition.
     setActivityTemplateId(SYSTEM_TEMPLATE_IDS[newType] ?? null);
@@ -1490,7 +1497,7 @@ export default function AssignmentForm({
           >
             <MoreOptionsGeneral
               conversationFeedbackEnabled={currentAssessmentMode === "multimodal" ? conversationFeedbackEnabled : undefined}
-              setConversationFeedbackEnabled={setConversationFeedbackEnabled}
+              setConversationFeedbackEnabled={setFeedbackOverride}
               maxAttempts={maxAttempts}
               setMaxAttempts={setMaxAttempts}
               requireAllAttempts={requireAllAttempts}

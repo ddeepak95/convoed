@@ -7,6 +7,7 @@ import { SettingsCard } from "@/components/ui/settings-card";
 import {
   ADVANCED_LABEL_FIELDS, PRIMARY_LABEL_FIELDS, dynamicQuestionField,
 } from "@/components/Platform/Templates/templateFields";
+import { templateFeedbackEnabled } from "@/lib/activityTypes/types";
 import type { TemplateDefinition } from "@/components/Platform/Templates/types";
 import { ASSESSMENT_MODE_OPTIONS } from "@/lib/settings/registry";
 import { listImplementedActions } from "@/lib/multimodal/actions/registry";
@@ -91,6 +92,7 @@ function MultimodalDetails({ config }: {
 
 export function TemplateConfiguration({ definition: def }: { definition: TemplateDefinition }) {
   const { interactionType, multimodal, fileSubmission, display } = def.defaults;
+  const feedbackEnabled = templateFeedbackEnabled(def.defaults);
   const mode = ASSESSMENT_MODE_OPTIONS.find(option => option.value === interactionType);
   const labels = ({ key, label }: { key: keyof TemplateDefinition["labels"]; label: string }) => (
     <DisplayField inline className={item} key={key} label={label}>
@@ -109,9 +111,11 @@ export function TemplateConfiguration({ definition: def }: { definition: Templat
         <DisplayField inline className={item} label="File submission required">
           <DisplayBoolean value={fileSubmission.required} trueLabel="Yes" falseLabel="No" />
         </DisplayField>
-        <DisplayField inline className={item} label="Star rating display">
-          <DisplayBoolean value={display.useStarDisplay} />
-        </DisplayField>
+        {feedbackEnabled && (
+          <DisplayField inline className={item} label="Star rating display">
+            <DisplayBoolean value={display.useStarDisplay} />
+          </DisplayField>
+        )}
       </Section>
       <Section title="Conversation">
         <Prompt label="Conversation system prompt" value={def.systemPrompt} />
@@ -147,20 +151,29 @@ export function TemplateConfiguration({ definition: def }: { definition: Templat
         <Prompt label="Conversation end condition" value={def.endConditionInstruction} />
       </Section>
       <Section title="Evaluation & feedback">
-        <DisplayField className="pt-1" label="Feedback focus">
-          {def.defaultFeedbackFocusAreas.length ? (
-            <ol className="list-inside list-decimal space-y-2 marker:text-muted-foreground">
-              {def.defaultFeedbackFocusAreas.map((area, i) => (
-                <li key={i} className={item}>
-                  <DisplayText className="font-medium" value={area.title} />
-                  <DisplayText className="mt-1 block text-foreground/80" value={area.description} />
-                </li>
-              ))}
-            </ol>
-          ) : <DisplayText value={null} emptyText="No feedback criteria" />}
-        </DisplayField>
-        <Prompt label="Evaluator persona (system)" value={def.evaluationSystemPersona} />
-        <Prompt label="Evaluation prompt (user)" value={def.evaluationPrompt} />
+        {interactionType === "multimodal" && (
+          <DisplayField inline className={item} label="Generate feedback and scores">
+            <DisplayBoolean value={feedbackEnabled} />
+          </DisplayField>
+        )}
+        {feedbackEnabled && (
+          <>
+            <DisplayField className="pt-1" label="Feedback focus">
+              {def.defaultFeedbackFocusAreas.length ? (
+                <ol className="list-inside list-decimal space-y-2 marker:text-muted-foreground">
+                  {def.defaultFeedbackFocusAreas.map((area, i) => (
+                    <li key={i} className={item}>
+                      <DisplayText className="font-medium" value={area.title} />
+                      <DisplayText className="mt-1 block text-foreground/80" value={area.description} />
+                    </li>
+                  ))}
+                </ol>
+              ) : <DisplayText value={null} emptyText="No feedback criteria" />}
+            </DisplayField>
+            <Prompt label="Evaluator persona (system)" value={def.evaluationSystemPersona} />
+            <Prompt label="Evaluation prompt (user)" value={def.evaluationPrompt} />
+          </>
+        )}
       </Section>
       {fileSubmission.required && (
         <Section title="Dynamic question generation">

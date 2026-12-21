@@ -21,6 +21,8 @@ specific question, or edit either manually. The model uses template descriptions
 tutor and evaluation prompts, feedback criteria and field labels. Legacy generation
 instructions are retained for compatibility and excluded from model context.
 
+Multimodal templates default to grading unless `defaults.multimodal.feedbackEnabled` is false. Magic Create preserves inactive grading fields during template edits. Selecting a different template manually or through Magic Create applies its feedback default. The activity saves its own choice in `conversation_feedback_enabled`, so later template edits leave existing activities unchanged. Template previews use the same default in `start_template_student_preview`.
+
 Dynamic generation uses a learner's files at runtime. Require file submission
 before enabling dynamic questions or rubrics. Turning uploads off clears both
 flags. Saved template instructions remain available when uploads are enabled again.

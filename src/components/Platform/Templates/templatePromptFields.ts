@@ -1,3 +1,4 @@
+import { templateFeedbackEnabled } from "@/lib/activityTypes/types";
 import { dynamicQuestionField } from "./templateFields";
 import { listImplementedActions } from "@/lib/multimodal/actions/registry";
 import type { TemplateDefinition } from "./types";
@@ -67,17 +68,19 @@ export function buildValidatableFields(
       value: def.endConditionInstruction,
       required: true,
     },
-    {
-      id: "evaluationSystemPersona",
-      label: "Evaluator persona (system)",
-      value: def.evaluationSystemPersona,
-    },
-    {
-      id: "evaluationPrompt",
-      label: "Evaluation prompt (user)",
-      value: def.evaluationPrompt,
-      knownVars: EVAL_VAR_NAMES,
-    },
+    ...(templateFeedbackEnabled(def.defaults) ? [
+      {
+        id: "evaluationSystemPersona",
+        label: "Evaluator persona (system)",
+        value: def.evaluationSystemPersona,
+      },
+      {
+        id: "evaluationPrompt",
+        label: "Evaluation prompt (user)",
+        value: def.evaluationPrompt,
+        knownVars: EVAL_VAR_NAMES,
+      },
+    ] : []),
     ...(def.defaults.fileSubmission.required ? [{
       id: "generation.dynamicGenerationGuidance",
       label: dynamicQuestionField.label,

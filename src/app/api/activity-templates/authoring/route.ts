@@ -93,6 +93,7 @@ export async function POST(request: Request) {
                   : "Revise the supplied draft. Return only the requested fields and changes needed for consistency. Keep unrelated fields and the preview exactly as authored. For a preview-only edit return only previewExample changes.",
                 "Keep template prompts reusable across assignments. Use a requested example topic in the preview. Specialize the template itself to that topic only when explicitly requested.",
                 "For a new template or a broad change, adapt the tutor system prompt, both greetings, ending condition, evaluator persona and grading prompt, feedback focus areas, language support, and relevant implemented action guidance. Align the preview with the learning goal, student level, and feedback criteria. Retain the runtime variables for the question, rubric, learner answer, language and relevant optional assignment details. Use the supplied field-specific placeholders and balanced {{#if variable}}...{{/if}} blocks.",
+                "When defaults.interactionType is multimodal and defaults.multimodal.feedbackEnabled is false, leave the evaluator persona, evaluation prompt and feedback focus unchanged.",
                 form.definition.defaults.fileSubmission?.required
                   ? "Use generation.dynamicGenerationGuidance for instructions about generating questions from learner uploads."
                   : "Omit dynamic question instructions because file submission is off.",

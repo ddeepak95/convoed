@@ -93,6 +93,7 @@ const defaultsSchema = z.object({
   fileSubmission: z.object({ required: z.boolean().optional() }).optional(),
   multimodal: z
     .object({
+      feedbackEnabled: z.boolean().optional(),
       languageSupportEnabled: z.boolean().optional(),
       availableActions: z.array(actionKindSchema).optional(),
       interactionConfig: z

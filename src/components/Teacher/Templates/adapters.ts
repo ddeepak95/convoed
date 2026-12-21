@@ -50,6 +50,7 @@ export function toEditorDefinition(real: RealDefinition): EditorDefinition {
         required: real.defaults?.fileSubmission?.required ?? false,
       },
       multimodal: {
+        feedbackEnabled: real.defaults?.multimodal?.feedbackEnabled ?? true,
         languageSupportEnabled:
           real.defaults?.multimodal?.languageSupportEnabled ?? false,
         availableActions: (real.defaults?.multimodal?.availableActions ??
@@ -101,6 +102,7 @@ export function fromEditorDefinition(
       display: { useStarDisplay: editor.defaults.display.useStarDisplay },
       fileSubmission: { required: editor.defaults.fileSubmission.required },
       multimodal: {
+        feedbackEnabled: editor.defaults.multimodal.feedbackEnabled,
         languageSupportEnabled:
           editor.defaults.multimodal.languageSupportEnabled,
         availableActions: [...editor.defaults.multimodal.availableActions],

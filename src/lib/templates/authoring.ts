@@ -1,3 +1,4 @@
+import { templateFeedbackEnabled } from "@/lib/activityTypes/types";
 import { z } from "zod";
 import {
   actionKindSchema,
@@ -130,6 +131,11 @@ export function applyTemplateEdits(
   const definition = templateDefinitionSchema.parse({
     ...current,
     ...prompts,
+    ...(!templateFeedbackEnabled(current.defaults) && {
+      evaluationPrompt: current.evaluationPrompt,
+      evaluationSystemPersona: current.evaluationSystemPersona,
+      defaultFeedbackFocusAreas: current.defaultFeedbackFocusAreas,
+    }),
     conversationStart: { ...current.conversationStart, ...conversationStart },
     labels: { ...current.labels, ...labels },
     generation: current.defaults.fileSubmission?.required
