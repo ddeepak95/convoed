@@ -1,3 +1,4 @@
+import { hasClassTeachingAccess } from "@/lib/classTeachingAccess";
 import { notFound } from "next/navigation";
 
 import PageLayout from "@/components/PageLayout";
@@ -15,7 +16,7 @@ export default async function NewClassTemplatePage({
   params: Promise<{ classId: string }>;
 }) {
   const { classId } = await params;
-  const { user, supabase } = await verifySession("/teacher/login");
+  const { supabase } = await verifySession("/teacher/login");
 
   const { data: classData } = await supabase
     .from("classes")
@@ -25,13 +26,7 @@ export default async function NewClassTemplatePage({
     .single();
   if (!classData) notFound();
 
-  const { data: membership } = await supabase
-    .from("class_teachers")
-    .select("teacher_id")
-    .eq("class_id", classData.id)
-    .eq("teacher_id", user.id)
-    .maybeSingle();
-  if (!membership) notFound();
+  if (!(await hasClassTeachingAccess(supabase, classData.id))) notFound();
 
   return (
     <PageLayout>

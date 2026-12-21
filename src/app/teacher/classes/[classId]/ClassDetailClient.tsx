@@ -37,6 +37,8 @@ export default function ClassDetailClient({
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const { data: myRole } = useMyClassTeacherRole(classData.id, user?.id ?? null);
+  const fromPlatform = myRole === "super_admin" && classData.institution_id &&
+    searchParams.get("from") === "platform";
   const showSettingsLink = canConfigureClassSettings(myRole ?? null);
 
   const activeTab = useMemo(() => {
@@ -96,7 +98,11 @@ export default function ClassDetailClient({
         <div>
           <div className="mb-4">
             <Button variant="link" asChild className="p-0">
-              <Link href="/teacher/classes">&larr; All Classes</Link>
+              {fromPlatform ? (
+                <Link href={`/platform/institutions/${classData.institution_id}?tab=classes`}>&larr; Back to Institution</Link>
+              ) : (
+                <Link href="/teacher/classes">&larr; All Classes</Link>
+              )}
             </Button>
           </div>
           <div className="flex items-center justify-between mb-6">

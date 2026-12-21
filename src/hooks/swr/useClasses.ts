@@ -2,6 +2,7 @@ import useSWR from "swr";
 import {
   getClassByClassId,
   getClassesByUser,
+  getContentDestinations,
   getArchivedClassesByUser,
   getClassesByStudent,
   getProgressViewConfig,
@@ -25,6 +26,13 @@ export function useClassesByUser(userId: string | null) {
   return useSWR<Class[]>(
     userId ? ["classesByUser", userId] : null,
     () => getClassesByUser(userId!)
+  );
+}
+
+export function useContentDestinations(userId: string | null) {
+  return useSWR(
+    userId ? ["contentDestinations", userId] : null,
+    () => getContentDestinations(userId!)
   );
 }
 

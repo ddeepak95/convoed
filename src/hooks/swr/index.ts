@@ -52,7 +52,6 @@ export { useClassStudents } from "./useStudents";
 export {
   invalidateClassTeachersCache,
   useClassTeachers,
-  useIsCoTeacherForClass,
   useMyClassTeacherRole,
 } from "./useClassTeachers";
 export {

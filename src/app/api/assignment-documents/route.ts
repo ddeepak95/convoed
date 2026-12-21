@@ -1,3 +1,4 @@
+import { hasClassTeachingAccess } from "@/lib/classTeachingAccess";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 
@@ -7,8 +8,7 @@ async function assignmentAccess(id: string) {
   if (!user) return null;
   const { data: assignment } = await db.from("assignments").select("id, class_id").eq("id", id).maybeSingle();
   if (!assignment) return null;
-  const { data: member } = await db.from("class_teachers").select("class_id").eq("class_id", assignment.class_id).eq("teacher_id", user.id).maybeSingle();
-  return member ? { db, assignment } : null;
+  return (await hasClassTeachingAccess(db, assignment.class_id)) ? { db, assignment } : null;
 }
 
 export async function GET(request: NextRequest) {

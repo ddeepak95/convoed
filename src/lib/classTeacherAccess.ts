@@ -1,21 +1,19 @@
 import type { ClassTeacherRole } from "@/types/class";
 
-export function canConfigureClassSettings(role: ClassTeacherRole | null): boolean {
-  return (
-    role === "owner" ||
-    role === "co-owner" ||
-    role === "admin"
-  );
+export type ClassAccessRole = ClassTeacherRole | "super_admin";
+
+export function canConfigureClassSettings(role: ClassAccessRole | null): boolean {
+  return hasFullClassControl(role) || role === "admin";
 }
 
-export function hasFullClassControl(role: ClassTeacherRole | null): boolean {
-  return role === "owner" || role === "co-owner";
+export function hasFullClassControl(role: ClassAccessRole | null): boolean {
+  return role === "super_admin" || role === "owner" || role === "co-owner";
 }
 
-export function canManageClassRoster(role: ClassTeacherRole | null): boolean {
+export function canManageClassRoster(role: ClassAccessRole | null): boolean {
   return canConfigureClassSettings(role);
 }
 
-export function canPromoteCoOwner(role: ClassTeacherRole | null): boolean {
+export function canPromoteCoOwner(role: ClassAccessRole | null): boolean {
   return hasFullClassControl(role);
 }

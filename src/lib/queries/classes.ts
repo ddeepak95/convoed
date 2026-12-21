@@ -64,6 +64,25 @@ export async function getClassesByUser(userId: string): Promise<Class[]> {
   return merged;
 }
 
+/** Platform admins can copy materials to classes outside their personal roster. */
+export async function getContentDestinations(userId: string): Promise<Pick<Class, "id" | "name" | "class_id">[]> {
+  const db = createClient();
+  const { data: isAdmin, error } = await db.rpc("is_platform_super_admin");
+  if (error) throw error;
+  if (!isAdmin) return getClassesByUser(userId);
+
+  const classes: Pick<Class, "id" | "name" | "class_id">[] = [];
+  const pageSize = 500;
+  for (let start = 0; ; start += pageSize) {
+    const result = await db.from("classes").select("id, name, class_id")
+      .eq("status", "active").order("name").order("id")
+      .range(start, start + pageSize - 1);
+    if (result.error) throw result.error;
+    classes.push(...result.data);
+    if (result.data.length < pageSize) return classes;
+  }
+}
+
 /**
  * Get all archived classes for a specific user (created by them or co-teaching).
  * Mirrors getClassesByUser but filters to status = 'archived'.

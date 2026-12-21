@@ -22,7 +22,7 @@ import {
 import AssignmentPreviewResponse from "@/components/Teacher/Assignments/AssignmentPreviewResponse";
 import { ClassDocumentPicker } from "@/components/Teacher/Assignments/ClassDocumentPicker";
 import { useAuth } from "@/contexts/AuthContext";
-import { useClassesByUser } from "@/hooks/swr/useClasses";
+import { useContentDestinations } from "@/hooks/swr/useClasses";
 import type { Assignment } from "@/types/assignment";
 import {
   DOCUMENT_GUIDED_TEMPLATE_ID,
@@ -64,7 +64,7 @@ export function TemplateTrial({
   const [documentClass, setDocumentClass] = useState("");
   const needsDocuments = templateId === DOCUMENT_GUIDED_TEMPLATE_ID;
   const { user } = useAuth();
-  const classes = useClassesByUser(
+  const classes = useContentDestinations(
     open && needsDocuments && !classDbId ? (user?.id ?? null) : null,
   );
   const valid =
@@ -274,7 +274,7 @@ export function TemplateTrial({
                     <SelectContent>
                       {classes.data?.map((c) => (
                         <SelectItem key={c.id} value={c.id}>
-                          {c.name}
+                          {c.name} ({c.class_id})
                         </SelectItem>
                       ))}
                     </SelectContent>

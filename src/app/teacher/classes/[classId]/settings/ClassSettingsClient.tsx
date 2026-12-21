@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import ViewClassContentButton from "@/components/Platform/ViewClassContentButton";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 import PageLayout from "@/components/PageLayout";
 import BackButton from "@/components/ui/back-button";
@@ -178,7 +179,12 @@ export default function ClassSettingsClient({
             <BackButton />
           )}
         </div>
-        <h1 className="text-3xl font-bold mb-2">{initialClassData.name}</h1>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">{initialClassData.name}</h1>
+          {viewerRole === "super_admin" && initialClassData.status !== "deleted" && (
+            <ViewClassContentButton classId={classId} />
+          )}
+        </div>
         <p className="text-muted-foreground mb-8">
           Manage settings for this class.
         </p>

@@ -1,3 +1,4 @@
+import type { ClassAccessRole } from "@/lib/classTeacherAccess";
 import { createClient } from "@/lib/supabase";
 import { ClassTeacher, type ClassTeacherRole } from "@/types/class";
 
@@ -31,51 +32,12 @@ export async function listClassTeachers(classDbId: string): Promise<ClassTeacher
   return (data || []) as ClassTeacherWithUserInfo[];
 }
 
-export async function getMyClassTeacherRole(params: {
-  classDbId: string;
-  teacherId: string;
-}): Promise<ClassTeacherRole | null> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("class_teachers")
-    .select("role")
-    .eq("class_id", params.classDbId)
-    .eq("teacher_id", params.teacherId)
-    .maybeSingle();
-
+export async function getMyClassTeacherRole(classDbId: string): Promise<ClassAccessRole | null> {
+  const { data, error } = await createClient().rpc("class_teaching_role", {
+    p_class_id: classDbId,
+  });
   if (error) throw error;
-  const r = data?.role;
-  if (
-    r === "owner" ||
-    r === "co-owner" ||
-    r === "admin" ||
-    r === "co-teacher"
-  ) {
-    return r;
-  }
-  return null;
-}
-
-/**
- * Returns true when the user has any `class_teachers` row for the class
- * (owner, co-owner, admin, or co-teacher).
- */
-export async function isCoTeacherForClass(params: {
-  classDbId: string;
-  teacherId: string;
-}): Promise<boolean> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("class_teachers")
-    .select("id")
-    .eq("class_id", params.classDbId)
-    .eq("teacher_id", params.teacherId)
-    .maybeSingle();
-
-  if (error) {
-    return false;
-  }
-  return data !== null;
+  return data;
 }
 
 export async function updateClassTeacherRole(params: {

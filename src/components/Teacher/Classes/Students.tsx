@@ -6,7 +6,7 @@ import { Download } from "lucide-react";
 import { Class, ProgressViewConfig } from "@/types/class";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { useIsCoTeacherForClass } from "@/hooks/swr";
+import { useMyClassTeacherRole } from "@/hooks/swr";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
@@ -80,11 +80,11 @@ export default function Students({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { user } = useAuth();
-  const { data: isTeacher } = useIsCoTeacherForClass(
+  const { data: teachingRole } = useMyClassTeacherRole(
     user?.id ? classData.id : null,
     user?.id ?? null,
   );
-  const isStaffTeacher = isTeacher === true;
+  const isStaffTeacher = !!teachingRole;
   const [manageDialogOpen, setManageDialogOpen] = useState(false);
 
   // Change group dialog state

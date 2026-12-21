@@ -322,7 +322,8 @@ export default function InstitutionDetailView({
                     key={c.id}
                     classData={c}
                     detailHrefBase={classOverrideHrefBase}
-                    canMove={viewerRole === "super_admin"}
+                    canMove={isSuper}
+                    canViewContent={isSuper}
                     currentInstitutionId={institution.id}
                     institutions={institutionNameEntries}
                   />

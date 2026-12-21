@@ -3,6 +3,7 @@
 import { useState, type MouseEvent } from "react";
 import { ArrowRightLeft, MoreVertical } from "lucide-react";
 
+import ViewClassContentButton from "@/components/Platform/ViewClassContentButton";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +30,7 @@ interface InstitutionClassCardProps {
    * super admins should pass `true` (the RPC enforces it server-side).
    */
   canMove?: boolean;
+  canViewContent?: boolean;
   /** UUID of the institution that currently owns this class. */
   currentInstitutionId?: string;
   /** `[id, name]` entries for the move target dropdown. */
@@ -46,6 +48,7 @@ export default function InstitutionClassCard({
   classData,
   detailHrefBase,
   canMove = false,
+  canViewContent = false,
   currentInstitutionId,
   institutions,
   defaultInstitutionId = null,
@@ -123,6 +126,11 @@ export default function InstitutionClassCard({
           <span aria-hidden>·</span>
           <span>created {classData.created_at.slice(0, 10)}</span>
         </div>
+        {canViewContent && classData.status !== "deleted" && (
+          <div className="mt-4">
+            <ViewClassContentButton classId={classData.class_id} />
+          </div>
+        )}
       </CardContent>
 
       {showMenu && (

@@ -25,7 +25,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { duplicateContentItem } from "@/lib/queries/duplicateContent";
-import { useClassesByUser, useClassGroups, invalidateContentItemsByGroup } from "@/hooks/swr";
+import { useContentDestinations } from "@/hooks/swr/useClasses";
+import { useClassGroups, invalidateContentItemsByGroup } from "@/hooks/swr";
 import { DuplicateContentModeSelect } from "@/components/Teacher/Classes/DuplicateContentModeSelect";
 import { showErrorToast } from "@/lib/toast";
 
@@ -42,7 +43,7 @@ export default function DuplicateContentDialog({
 }) {
   const { user } = useAuth();
 
-  const classesQuery = useClassesByUser(open ? user?.id ?? null : null);
+  const classesQuery = useContentDestinations(open ? user?.id ?? null : null);
   const classes = useMemo(
     () => classesQuery.data ?? [],
     [classesQuery.data]
@@ -191,7 +192,7 @@ export default function DuplicateContentDialog({
               <SelectContent>
                 {classes.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
-                    {c.name}
+                    {c.name} ({c.class_id})
                   </SelectItem>
                 ))}
               </SelectContent>

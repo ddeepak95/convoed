@@ -1,5 +1,13 @@
 # Project conventions
 
+## Class authorization
+
+Platform super admins have class-owner capabilities across active and archived classes.
+Use the signed-in user's class_teaching_role RPC for teacher access, useMyClassTeacherRole
+in client components and hasClassTeachingAccess on the server. Enforce permissions in
+RLS and privileged functions as well. Keep actual ownership, roster membership, and
+the personal teacher dashboard separate. Never auto-enroll a platform admin.
+
 ## UI consistency
 
 - Before changing a screen, inspect a comparable control on that screen or in the same workflow. Reuse its shared components, spacing, and interaction patterns.

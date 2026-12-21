@@ -1,3 +1,4 @@
+import { hasClassTeachingAccess } from "@/lib/classTeachingAccess";
 import { notFound } from "next/navigation";
 
 import ManageActivityTemplates from "@/components/Teacher/Classes/Settings/ManageActivityTemplates";
@@ -29,13 +30,7 @@ export default async function ManageActivityTemplatesPage({
     .single();
   if (!classData) notFound();
 
-  const { data: membership } = await supabase
-    .from("class_teachers")
-    .select("teacher_id")
-    .eq("class_id", classData.id)
-    .eq("teacher_id", user.id)
-    .maybeSingle();
-  if (!membership) notFound();
+  if (!(await hasClassTeachingAccess(supabase, classData.id))) notFound();
 
   return (
     <ManageActivityTemplates
