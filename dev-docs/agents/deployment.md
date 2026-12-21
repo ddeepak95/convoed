@@ -9,22 +9,25 @@ Use this guide for delivery, reviews and database releases.
 
 ## Owner auto-merge
 
-For a same-repository PR by `ddeepak95`, follow steps 1–3 above. After
-the owner authorizes the merge and `npm run check:merge` passes on the
-clean PR head, use the owner's GitHub account to record that result and
-enable native auto-merge. With GitHub CLI in PowerShell, set `$pr` to the PR number.
+This optional [workflow](../../.github/workflows/owner-review.yml) uses
+the current repository's personal owner and default branch. Organization
+repositories, other authors and PRs from forks need independent review.
 
-```powershell
-$sha = git rev-parse HEAD
-gh api --method POST "repos/ddeepak95/convoed/statuses/$sha" -f state=success -f context="local/check-merge/$pr"
-if ($LASTEXITCODE -eq 0) { gh pr merge $pr --auto --squash --match-head-commit $sha }
-```
+To use it in your own fork, enable Actions, allow Actions to approve PRs,
+enable native auto-merge and protect your default branch with a required
+review. Target the fork explicitly. GitHub CLI may default to the upstream
+repository.
 
-The [review workflow](../../.github/workflows/owner-review.yml) checks the
-owner, PR and SHA before submitting a review. Disable auto-merge before
-updating a pending PR and repeat verification for the new head. Confirm
-GitHub accepted the review and merged the expected commit. If blocked,
-wait for an eligible reviewer. Other authors require independent review.
+After steps 1?3, confirm the PR targets the intended repository and its
+head matches the tested commit. As the owner, publish a successful commit
+status named `local/check-merge/<PR number>` on that SHA, then enable
+auto-merge for the same SHA. The workflow trusts this status as the
+owner's confirmation that the local suite passed.
+
+Disable auto-merge before updating a pending PR and repeat verification
+for the new head. If GitHub accepts the approval but leaves the PR open,
+check the remaining requirements and use the normal PR merge action when
+allowed. Never override protection. Verify the merged revision.
 
 ## Production database
 
