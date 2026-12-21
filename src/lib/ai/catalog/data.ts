@@ -502,13 +502,6 @@ export const CATALOG_FUNCTIONS: AppFunctionCatalogEntry[] = [
         consumers: ["Assignment editor", "Activity template editor"],
       },
       {
-        key: "rubric_generation",
-        label: "Rubric generation",
-        description:
-          "Generate rubrics and expected-answer keys in the assignment editor.",
-        consumers: ["Assignment editor", "Rubric and expected answer AI"],
-      },
-      {
         key: "mcq_generation",
         label: "MCQ generation",
         description:

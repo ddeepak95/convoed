@@ -5,25 +5,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { AI_NOT_CONFIGURED_ERROR_CODE } from "@/lib/ai/credentials/constants";
-import { QUOTA_EXCEEDED_ERROR_CODE } from "@/lib/ai/metering/constants";
 import RubricItemRow from "@/components/Teacher/Assignments/RubricItemRow";
 import { QuestionPromptOverrideEditor } from "@/components/Teacher/Assignments/QuestionPromptOverrideEditor";
 import {
   Question,
   RubricItem,
   QuestionPromptOverride,
-  teacherPromptOrFocus,
 } from "@/types/assignment";
 import { getActivityTypeLabels } from "@/lib/activityTypes/registry";
 import type { TemplateDefinition } from "@/lib/activityTypes/templates";
@@ -33,8 +28,6 @@ import {
   ArrowUp,
   ArrowDown,
   Trash2,
-  Sparkles,
-  Loader2,
   Bot,
 } from "lucide-react";
 
@@ -59,14 +52,10 @@ interface QuestionCardProps {
   onMoveDown: (index: number) => void;
   onDelete: (index: number) => void;
   disabled?: boolean;
-  /** Hides add/remove/reorder/generate/override actions entirely (view mode) rather than just disabling them. */
+  /** Hides add/remove/reorder/override actions entirely (view mode) rather than just disabling them. */
   readOnly?: boolean;
   /** When true, per-question dynamic toggles are enabled. */
   fileSubmissionEnabled?: boolean;
-  // Assignment-level context passed to AI generation
-  title?: string;
-  studentInstructions?: string;
-  contextForAI?: string;
   // Bot prompt override props (optional - only shown when bot config is enabled)
   showBotOverride?: boolean;
   questionOverride?: QuestionPromptOverride;
@@ -76,8 +65,6 @@ interface QuestionCardProps {
   ) => void;
   defaultSystemPrompt?: string;
   defaultConversationStart?: string;
-  /** Class DB id for catalog-backed rubric generation. */
-  classDbId?: string | null;
   /** Activity type — drives field labels (e.g. Question → Scenario). */
   activityType?: ActivityType;
   templateDefinition?: TemplateDefinition | null;
@@ -103,29 +90,19 @@ export default function QuestionCard({
   disabled = false,
   readOnly = false,
   fileSubmissionEnabled = false,
-  title,
-  studentInstructions,
-  contextForAI,
   showBotOverride = false,
   questionOverride,
   onQuestionOverrideChange,
   defaultSystemPrompt = "",
   defaultConversationStart = "",
-  classDbId = null,
   activityType = "learning",
   templateDefinition,
 }: QuestionCardProps) {
   const labels = templateDefinition?.labels ?? getActivityTypeLabels(activityType);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generationError, setGenerationError] = useState<string | null>(null);
   const [isBotOverrideOpen, setIsBotOverrideOpen] = useState(false);
-  const [showGenerateDialog, setShowGenerateDialog] = useState(false);
-  const [focusGuidance, setFocusGuidance] = useState("");
-  const [genRubric, setGenRubric] = useState(true);
-  const [genExpected, setGenExpected] = useState(true);
 
-  const dynamicPrompt = question.dynamic_prompt === true;
-  const dynamicRubric = question.dynamic_rubric === true;
+  const dynamicPrompt = fileSubmissionEnabled && question.dynamic_prompt === true;
+  const dynamicRubric = fileSubmissionEnabled && question.dynamic_rubric === true;
   const togglesActive = fileSubmissionEnabled && !disabled;
 
   // Validate rubric points match total points (skip when rubric is generated later)
@@ -147,165 +124,6 @@ export default function QuestionCard({
   };
 
   const rubricValidationError = validateRubricPoints();
-
-  const handleGenerateWithAI = async () => {
-    if (!genRubric && !genExpected) {
-      setGenerationError(
-        `Select at least one: generate ${labels.rubric.toLowerCase()} or ${labels.expectedAnswer.toLowerCase()}`,
-      );
-      return;
-    }
-
-    if (!teacherPromptOrFocus(question).trim()) {
-      setGenerationError(
-        dynamicPrompt
-          ? `Please enter guidelines for the ${labels.questionNoun} first`
-          : `Please enter a ${labels.questionNoun} first`,
-      );
-      return;
-    }
-
-    if (!question.total_points || question.total_points <= 0) {
-      setGenerationError(
-        `Please enter total points for this ${labels.questionNoun} first`,
-      );
-      return;
-    }
-
-    setIsGenerating(true);
-    setGenerationError(null);
-
-    try {
-      const response = await fetch("/api/generate-rubric-and-answer", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          questionPrompt: teacherPromptOrFocus(question),
-          supportingContent: question.supporting_content || undefined,
-          title: title || undefined,
-          instructions: studentInstructions || undefined,
-          contextForAI: contextForAI || undefined,
-          focusGuidance: focusGuidance.trim() || undefined,
-          generateRubric: genRubric,
-          generateExpectedAnswer: genExpected,
-          classDbId: classDbId ?? undefined,
-          activityType,
-          generation: templateDefinition?.generation,
-          labels: templateDefinition?.labels,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        if (
-          response.status === 503 &&
-          errorData.code === AI_NOT_CONFIGURED_ERROR_CODE
-        ) {
-          throw new Error(
-            "AI is not configured for this class. Set up providers and the Rubric generation app function in AI settings.",
-          );
-        }
-        if (
-          response.status === 402 &&
-          errorData.code === QUOTA_EXCEEDED_ERROR_CODE
-        ) {
-          throw new Error(
-            errorData.error ||
-              "This class is out of AI credits. Contact your institution admin to add more.",
-          );
-        }
-        throw new Error(
-          errorData.error || "Failed to generate rubric and answer",
-        );
-      }
-
-      const data = await response.json();
-
-      if (genExpected) {
-        onChange(index, "expected_answer", data.expectedAnswer || "");
-      }
-
-      if (!genRubric) {
-        return;
-      }
-
-      const newRubric = data.rubric.map((item: RubricItem) => ({ ...item }));
-
-      let finalRubric: RubricItem[];
-      let finalTotalPoints: number;
-
-      if (question.total_points > 0) {
-        const totalPoints = question.total_points;
-        const totalAIPoints = newRubric.reduce(
-          (sum: number, item: RubricItem) => sum + item.points,
-          0,
-        );
-
-        if (totalAIPoints > 0) {
-          let distributedSum = 0;
-          const distributedRubric = newRubric.map(
-            (item: RubricItem, idx: number) => {
-              if (idx === newRubric.length - 1) {
-                const points = totalPoints - distributedSum;
-                distributedSum += points;
-                return { ...item, points };
-              } else {
-                const points = Math.round(
-                  (item.points / totalAIPoints) * totalPoints,
-                );
-                distributedSum += points;
-                return { ...item, points };
-              }
-            },
-          );
-          finalRubric = distributedRubric.map((item: RubricItem) => ({
-            ...item,
-          }));
-          finalTotalPoints = totalPoints;
-        } else {
-          const pointsPerItem = Math.floor(totalPoints / newRubric.length);
-          const remainder = totalPoints % newRubric.length;
-          const distributedRubric = newRubric.map(
-            (item: RubricItem, idx: number) => ({
-              ...item,
-              points: pointsPerItem + (idx < remainder ? 1 : 0),
-            }),
-          );
-          finalRubric = distributedRubric.map((item: RubricItem) => ({
-            ...item,
-          }));
-          finalTotalPoints = totalPoints;
-        }
-      } else {
-        finalTotalPoints = newRubric.reduce(
-          (sum: number, item: RubricItem) => sum + item.points,
-          0,
-        );
-        finalRubric = newRubric.map((item: RubricItem) => ({ ...item }));
-      }
-
-      const rubricCopy = finalRubric.map((item: RubricItem) => ({
-        item: String(item.item || ""),
-        points: Number(item.points || 0),
-      }));
-
-      onChange(index, "rubric", rubricCopy);
-
-      if (question.total_points !== finalTotalPoints) {
-        onChange(index, "total_points", finalTotalPoints);
-      }
-    } catch (error) {
-      console.error("Error generating rubric and answer:", error);
-      setGenerationError(
-        error instanceof Error ? error.message : "Failed to generate content",
-      );
-    } finally {
-      setIsGenerating(false);
-      setFocusGuidance("");
-    }
-  };
 
   return (
     <div className="border rounded-lg p-6 space-y-4 bg-card">
@@ -431,133 +249,6 @@ export default function QuestionCard({
           rows={4}
         />
       </div>
-
-      {!readOnly && (
-        <>
-      <div className="space-y-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setShowGenerateDialog(true)}
-          disabled={
-            disabled ||
-            isGenerating ||
-            dynamicRubric ||
-            !teacherPromptOrFocus(question).trim() ||
-            !question.total_points ||
-            question.total_points <= 0
-          }
-          className="w-full"
-          title={
-            dynamicRubric
-              ? "Turn off dynamic rubric to generate rubric and expected answer here"
-              : undefined
-          }
-        >
-          <Sparkles className="h-4 w-4 mr-2" />
-          {isGenerating
-            ? "Generating..."
-            : `Generate ${labels.rubric} & ${labels.expectedAnswer} with AI`}
-        </Button>
-        {isGenerating && (
-          <div className="flex items-center gap-2 p-4 border rounded-md bg-muted/30">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
-            <div className="text-sm">
-              <p className="font-medium">
-                AI is processing your {labels.questionNoun}...
-              </p>
-              <p className="text-muted-foreground">
-                Detecting language and generating content
-              </p>
-            </div>
-          </div>
-        )}
-        {generationError && (
-          <p className="text-sm text-destructive">{generationError}</p>
-        )}
-      </div>
-
-      <Dialog open={showGenerateDialog} onOpenChange={setShowGenerateDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5" />
-              Generate {labels.rubric} &amp; {labels.expectedAnswer}
-            </DialogTitle>
-            <DialogDescription>
-              Choose what to generate. The model uses your{" "}
-              {dynamicPrompt
-                ? `guidelines for the ${labels.questionNoun}`
-                : labels.questionNoun}{" "}
-              text
-              {focusGuidance.trim()
-                ? " and your extra instructions below."
-                : "."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id={`gen-rubric-${index}`}
-                checked={genRubric}
-                onCheckedChange={(c) => setGenRubric(c === true)}
-              />
-              <Label
-                htmlFor={`gen-rubric-${index}`}
-                className="font-normal cursor-pointer"
-              >
-                Generate {labels.rubric.toLowerCase()}
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id={`gen-expected-${index}`}
-                checked={genExpected}
-                onCheckedChange={(c) => setGenExpected(c === true)}
-              />
-              <Label
-                htmlFor={`gen-expected-${index}`}
-                className="font-normal cursor-pointer"
-              >
-                Generate {labels.expectedAnswer.toLowerCase()}
-              </Label>
-            </div>
-            <Textarea
-              id={`focusGuidance-${index}`}
-              value={focusGuidance}
-              onChange={(e) => setFocusGuidance(e.target.value)}
-              placeholder="Optional: level of students, topic focus, etc."
-              rows={3}
-            />
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setShowGenerateDialog(false);
-                setFocusGuidance("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                if (!genRubric && !genExpected) return;
-                setShowGenerateDialog(false);
-                handleGenerateWithAI();
-              }}
-              disabled={isGenerating || (!genRubric && !genExpected)}
-            >
-              <Sparkles className="h-4 w-4 mr-2" />
-              Generate
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-        </>
-      )}
 
       {!dynamicRubric ? (
         <div className="space-y-2">

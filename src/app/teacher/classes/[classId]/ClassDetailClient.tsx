@@ -12,6 +12,7 @@ import Content from "@/components/Teacher/Classes/Content";
 import Students from "@/components/Teacher/Classes/Students";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ActivityTemplatesButton from "@/components/Teacher/Classes/ActivityTemplatesButton";
 import { Settings } from "lucide-react";
 import { Class } from "@/types/class";
 import { useMyClassTeacherRole } from "@/hooks/swr";
@@ -105,18 +106,23 @@ export default function ClassDetailClient({
               )}
             </Button>
           </div>
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <h1 className="text-3xl font-bold">{classData.name}</h1>
-            <div className="flex gap-2">
-            {showSettingsLink && (
-              <Button variant="outline" className="gap-2" asChild>
-                <Link href={`/teacher/classes/${classId}/settings`}>
-                  <Settings className="h-4 w-4" />
-                  Settings
-                </Link>
-              </Button>
+            {myRole && (
+              <div className="flex flex-wrap gap-2">
+                <ActivityTemplatesButton
+                  href={`/teacher/classes/${classId}/settings/activity-templates`}
+                />
+                {showSettingsLink && (
+                  <Button variant="outline" className="gap-2" asChild>
+                    <Link href={`/teacher/classes/${classId}/settings`}>
+                      <Settings className="h-4 w-4" />
+                      Settings
+                    </Link>
+                  </Button>
+                )}
+              </div>
             )}
-            </div>
           </div>
 
           {classData.status === "archived" && (

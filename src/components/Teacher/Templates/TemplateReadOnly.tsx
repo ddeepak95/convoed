@@ -1,17 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, Link2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { TemplateEditor } from "@/components/Platform/Templates/TemplateEditor";
+import { TemplateViewer } from "./TemplateViewer";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import type {
   ActivityTemplateRow,
   TemplateOwnerScope,
 } from "@/lib/queries/activityTemplates";
-
-import { rowToMockTemplate } from "./adapters";
 
 const SCOPE_LABEL: Record<TemplateOwnerScope, string> = {
   system: "Platform",
@@ -20,22 +18,15 @@ const SCOPE_LABEL: Record<TemplateOwnerScope, string> = {
   user: "Personal",
 };
 
-/**
- * Scope-neutral, read-only rendering of a template. Reuses `TemplateEditor` in
- * `readOnly` mode so a viewed template reads identically to
- * how its author edits it. Shared by the preview page
- * (`/activity-templates/[id]/preview`) and the in-list View dialog — neither
- * carries any library-specific chrome (no "My Templates" back-link or clone
- * actions).
- */
 export function TemplateReadOnly({
   template,
   classDbId,
+  title,
 }: {
   template: ActivityTemplateRow;
   classDbId?: string;
+  title?: ReactNode;
 }) {
-  const mock = rowToMockTemplate(template);
   const [copied, setCopied] = useState(false);
 
   async function copyShareLink() {
@@ -52,8 +43,8 @@ export function TemplateReadOnly({
 
   const header = (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{template.name}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3 pr-6">
+        {title ?? <h1 className="text-2xl font-semibold">{template.name}</h1>}
         {template.visibility === "public" && (
           <Button
             variant="outline"
@@ -73,10 +64,6 @@ export function TemplateReadOnly({
           </Button>
         )}
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        A read-only view of everything this activity type configures for the AI
-        conversation, evaluation, and question-generation behavior.
-      </p>
       <div className="flex flex-wrap items-center gap-2 pt-3">
         <span className="rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
           {SCOPE_LABEL[template.owner_scope]}
@@ -100,15 +87,11 @@ export function TemplateReadOnly({
   );
 
   return (
-    <TemplateEditor
+    <TemplateViewer
       key={template.id}
+      template={template}
       classDbId={classDbId}
-      sourceDefinition={template.definition}
-      template={mock}
-      isNew={false}
-      readOnly
       header={header}
-      ownerLabel={SCOPE_LABEL[template.owner_scope]}
     />
   );
 }

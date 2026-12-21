@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 /**
- * Dedicated surface (reached from the class settings "Activity Types" summary)
+ * Dedicated surface reached from the class homepage
  * for managing which activity types are available in a class: curating system
  * types, creating class-owned types, and adding types from other libraries.
  * Any co-teacher of the class may manage its templates (RLS enforces writes).

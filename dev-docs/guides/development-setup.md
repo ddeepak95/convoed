@@ -37,6 +37,12 @@ For optional local Google sign-in create an OAuth web client with callback `http
 
 ## Optional recording storage
 
+If automatic tutor speech fails in an activity or preview, the written reply
+stays visible. **Retry audio** requests speech for that reply through the
+configured speech service when available. It does not repeat the tutor turn.
+If the service remains unreachable, check outbound HTTPS and WebSocket access.
+Speech sessions that close before returning audio are recorded as failed.
+
 Local and hosted multimodal activities automatically save recordings when both `FIREBASE_STORAGE_BUCKET` and `FIREBASE_SERVICE_ACCOUNT_BASE64` are configured. Set `AUDIO_RECORDING_STORAGE_ENABLED=false` to opt out even when the app uses Firebase for other files. Setting it to `true` requires both values and reports missing configuration. With neither an explicit flag nor complete credentials, uploads stay off.
 
 Conversation bubbles can replay recorded speech in memory even if storage is off or an upload fails. Historical playback requires a successful upload. Transcripts, scores and feedback remain in Supabase. This switch is independent of file uploads, AI logs, native feedback audio and external Pipecat agents.

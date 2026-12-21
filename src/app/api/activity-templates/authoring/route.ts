@@ -92,7 +92,10 @@ export async function POST(request: Request) {
                   ? "Create the requested template from the supplied draft. Supply a name, description and a complete matching previewExample with title, instructions, question, and a scored rubric."
                   : "Revise the supplied draft. Return only the requested fields and changes needed for consistency. Keep unrelated fields and the preview exactly as authored. For a preview-only edit return only previewExample changes.",
                 "Keep template prompts reusable across assignments. Use a requested example topic in the preview. Specialize the template itself to that topic only when explicitly requested.",
-                "For a new template or a broad change, adapt the tutor system prompt, both greetings, ending condition, evaluator persona and grading prompt, feedback focus areas, all generation guidance (rubric, expected answer, general and dynamic), language support, and relevant implemented action guidance. Align the preview with the learning goal, student level, and feedback criteria. Retain the runtime variables for the question, rubric, learner answer, language and relevant optional assignment details. Use the supplied field-specific placeholders and balanced {{#if variable}}...{{/if}} blocks.",
+                "For a new template or a broad change, adapt the tutor system prompt, both greetings, ending condition, evaluator persona and grading prompt, feedback focus areas, language support, and relevant implemented action guidance. Align the preview with the learning goal, student level, and feedback criteria. Retain the runtime variables for the question, rubric, learner answer, language and relevant optional assignment details. Use the supplied field-specific placeholders and balanced {{#if variable}}...{{/if}} blocks.",
+                form.definition.defaults.fileSubmission?.required
+                  ? "Use generation.dynamicGenerationGuidance for instructions about generating questions from learner uploads."
+                  : "Omit dynamic question instructions because file submission is off.",
                 "The preview is an example assignment. Use concrete student-facing prose and positive whole rubric points. Preserve requested scoring. Summarize the actual edits. For an ambiguous or unsupported request, ask a focused question with null changes.",
                 "Return changed text as field/value pairs. Use previewRubric and feedbackFocusAreas for their respective lists, or null to preserve the current list.",
                 learnerContext,
@@ -101,7 +104,15 @@ export async function POST(request: Request) {
             {
               role: "user",
               content: JSON.stringify({
-                form,
+                form: {
+                  ...form,
+                  definition: {
+                    ...form.definition,
+                    generation: form.definition.defaults.fileSubmission?.required
+                      ? { dynamicGenerationGuidance: form.definition.generation.dynamicGenerationGuidance }
+                      : undefined,
+                  },
+                },
                 currentPreview:
                   form.definition.previewExample ?? initialTrialExample,
                 implementedActions: listImplementedActions().map(

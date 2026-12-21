@@ -13,17 +13,25 @@ import type { TtsConfig } from "./ActionCard";
  */
 export function useOnDemandTts(ttsConfig?: TtsConfig) {
   const [isPlaying, setIsPlaying] = React.useState(false);
+  const [played, setPlayed] = React.useState(false);
   const [error, setError] = React.useState(false);
-  const requesting = React.useRef(false);
+  const [loading, setLoading] = React.useState(false);
+  const requesting = React.useRef<AbortController | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
 
   const stop = React.useCallback(() => {
+    requesting.current?.abort();
+    requesting.current = null;
+    setLoading(false);
     if (audioRef.current) {
+      audioRef.current.onended = null;
       audioRef.current.pause();
+      URL.revokeObjectURL(audioRef.current.src);
       audioRef.current = null;
     }
     setIsPlaying(false);
   }, []);
+  React.useEffect(() => stop, [stop]);
 
   const play = React.useCallback(
     async (text: string) => {
@@ -34,29 +42,35 @@ export function useOnDemandTts(ttsConfig?: TtsConfig) {
         return;
       }
 
-      requesting.current = true;
+      const controller = new AbortController();
+      requesting.current = controller;
+      setLoading(true);
       setError(false);
       try {
-        const blob = await requestSpeechAudio(ttsConfig, text);
+        const blob = await requestSpeechAudio(ttsConfig, text, controller.signal);
+        if (controller.signal.aborted) return;
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audioRef.current = audio;
-        audio.onended = () => {
-          setIsPlaying(false);
-          URL.revokeObjectURL(url);
-          audioRef.current = null;
-        };
-        setIsPlaying(true);
+        audio.onended = stop;
         await audio.play();
+        if (!controller.signal.aborted) {
+          setIsPlaying(true);
+          setPlayed(true);
+        }
       } catch {
+        if (controller.signal.aborted) return;
+        stop();
         setError(true);
-        setIsPlaying(false);
       } finally {
-        requesting.current = false;
+        if (requesting.current === controller) {
+          requesting.current = null;
+          setLoading(false);
+        }
       }
     },
     [ttsConfig, stop],
   );
 
-  return { isPlaying, error, play, stop, audio: isPlaying ? audioRef.current : null };
+  return { isPlaying, played, loading, error, play, stop, audio: isPlaying ? audioRef.current : null };
 }

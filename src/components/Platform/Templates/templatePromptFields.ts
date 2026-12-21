@@ -1,3 +1,4 @@
+import { dynamicQuestionField } from "./templateFields";
 import { listImplementedActions } from "@/lib/multimodal/actions/registry";
 import type { TemplateDefinition } from "./types";
 import { bareVarName, type ValidatableField } from "./validateTemplate";
@@ -42,12 +43,12 @@ export function buildValidatableFields(
       label: `${action.label} guidance`,
       value: def.actionGuidance[action.kind] ?? "",
     })),
-    {
+    ...(def.defaults.multimodal.languageSupportEnabled ? [{
       id: "languageSupportDirective",
       label: "Language support directive",
       value: def.languageSupportDirective,
       knownVars: LANGUAGE_SUPPORT_VAR_NAMES,
-    },
+    }] : []),
     {
       id: "conversationStart.first_question",
       label: "First-question greeting",
@@ -77,25 +78,10 @@ export function buildValidatableFields(
       value: def.evaluationPrompt,
       knownVars: EVAL_VAR_NAMES,
     },
-    {
-      id: "generation.rubricCoverage",
-      label: "Rubric coverage",
-      value: def.generation.rubricCoverage,
-    },
-    {
-      id: "generation.expectedAnswerCoverage",
-      label: "Expected-answer coverage",
-      value: def.generation.expectedAnswerCoverage,
-    },
-    {
-      id: "generation.guidance",
-      label: "Generation guidance",
-      value: def.generation.guidance,
-    },
-    {
+    ...(def.defaults.fileSubmission.required ? [{
       id: "generation.dynamicGenerationGuidance",
-      label: "Runtime question-generation guidance",
+      label: dynamicQuestionField.label,
       value: def.generation.dynamicGenerationGuidance,
-    },
+    }] : []),
   ];
 }

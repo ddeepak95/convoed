@@ -29,13 +29,6 @@ interface ActivityTemplatesSummaryCardProps {
   manageLabel?: string;
 }
 
-/**
- * Read-only summary card + "Manage" link-out, shared by the class settings
- * "Activity Types" section and the institution settings "Activity Templates"
- * section. Each caller supplies its own data (via its own hook) and item
- * list; the elaborate create/edit/curate flow lives on the page `manageHref`
- * points to, not here.
- */
 export default function ActivityTemplatesSummaryCard({
   title,
   description,

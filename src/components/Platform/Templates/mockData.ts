@@ -5,7 +5,6 @@
  */
 
 import {
-  getActivityTypeGenerationCopy,
   listActivityTypes,
 } from "@/lib/activityTypes/registry";
 import { DEFAULT_ACTIVITY_TYPE_LABELS } from "@/lib/activityTypes/types";
@@ -88,14 +87,6 @@ function toMockDefinition(def: ActivityTypeDefinition): TemplateDefinition {
     },
     bulbAction: PER_TYPE_BULB[def.kind] ?? "none",
     generation: {
-      // rubricCoverage/expectedAnswerCoverage always resolve to real copy —
-      // the generator falls back to generic wording when a type omits them.
-      rubricCoverage: getActivityTypeGenerationCopy(def.kind).rubricCoverage,
-      expectedAnswerCoverage:
-        getActivityTypeGenerationCopy(def.kind).expectedAnswerCoverage,
-      // guidance/dynamicGenerationGuidance have no generic fallback — "" is
-      // the real runtime value when a type doesn't set them.
-      guidance: def.generation?.guidance ?? "",
       dynamicGenerationGuidance: def.generation?.dynamicGenerationGuidance ?? "",
     },
   };
@@ -182,9 +173,6 @@ export function emptyDefinition(): TemplateDefinition {
     },
     bulbAction: "none",
     generation: {
-      rubricCoverage: "",
-      expectedAnswerCoverage: "",
-      guidance: "",
       dynamicGenerationGuidance: "",
     },
   };

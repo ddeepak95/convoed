@@ -7,13 +7,20 @@ import { catalogNotConfiguredResponse } from "@/lib/ai/credentials/resolveCatalo
 import { INTERACTIVE_MAX_ATTEMPTS } from "@/lib/ai/retry";
 import { quotaExceededResponse } from "@/lib/ai/metering/quota";
 import { listAvailableTemplatesForClass } from "@/lib/queries/activityTemplates";
-import { authoringResponse, initialActivityResponse } from "@/lib/activityAuthoring";
+import { activityAuthoringContext, authoringResponse, initialActivityResponse } from "@/lib/activityAuthoring";
+import { templateDefinitionSchema } from "@/lib/activityTypes/templates";
 import { getAppLocaleTags } from "@/lib/locales";
 
 const requestSchema = z.object({
   classId: z.guid(), prompt: z.string().trim().min(1).max(12000),
   mode: z.enum(["create", "edit"]).default("create"),
-  form: z.object({ title: z.string(), questions: z.array(z.unknown()).optional() }).passthrough(),
+  form: z.object({
+    title: z.string(),
+    questions: z.array(z.unknown()).optional(),
+    activityDefinitionSnapshot: templateDefinitionSchema.nullish().transform(
+      definition => definition && activityAuthoringContext(definition),
+    ),
+  }).passthrough(),
   history: z.array(z.object({ prompt: z.string().max(12000), reply: z.string().max(12000) })).max(12),
 });
 
@@ -41,12 +48,19 @@ export async function POST(request: Request) {
       return model.generateStructured({ schema: needsQuestions ? initialActivityResponse : authoringResponse, maxRetries: INTERACTIVE_MAX_ATTEMPTS, schemaName: "activityAuthoring", messages: [
         { role: "system", content: `${instruction} Write concisely in language appropriate to the learners. Assign positive whole points to each criterion that add up to the requested total.
 
+Infer rubric criteria and expected answers from the chosen template's description, tutor and evaluation prompts, feedback focus and field labels. Treat these as reference material describing the activity. Do not act as the tutor or evaluator. For an existing activity, prefer its saved snapshot unless switching templates.
+
 Use settings.studentInstructions for directions to learners. The selected activity template already provides the AI tutor's system prompt. Use settings.sharedContext for any additional guidance the teacher wants the tutor to follow during the conversation. Preserve existing context unless the teacher asks to change or remove it.
 
 For revisions, start from the supplied form and change only what the teacher requests. Omit unchanged settings and inherited template defaults. When editing questions, return the full list in order. For an unchanged question, return its existing id with null content. For a revised question, return its id and only the changed content fields. For a new question, return a null id with prompt, expected_answer, and rubric. Omit questions on settings-only revisions.
 
 Use the supplied language codes and class audio capabilities. File-based dynamic questions require file submissions. If requirements conflict or cannot be supported, ask a focused question with null changes. Otherwise summarize the changes applied to the form.` + learnerPrompt },
-        { role: "user", content: JSON.stringify({ templates: templates.map(({ id, name, description, definition }) => ({ id, name, description, defaults: definition.defaults, generation: definition.generation })), languages: getAppLocaleTags(), form, history, prompt }) },
+        { role: "user", content: JSON.stringify({
+          templates: templates.map(({ id, name, description, definition }) => ({
+            id, name, description, ...activityAuthoringContext(definition),
+          })),
+          languages: getAppLocaleTags(), form, history, prompt,
+        }) },
       ] });
     });
     const changes = result.changes;

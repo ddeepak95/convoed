@@ -7,6 +7,7 @@ import {
   templateAuthoringResponse,
 } from "../src/lib/templates/authoring";
 import { initialTrialExample } from "../src/lib/templates/trial";
+import { buildValidatableFields } from "../src/components/Platform/Templates/templatePromptFields";
 import {
   fromEditorDefinition,
   toEditorDefinition,
@@ -14,6 +15,42 @@ import {
 
 const definition = registryToDefinition("learning");
 const form = { name: "Socratic discussion", description: "", definition };
+
+test("language support toggles directive validation without discarding the draft", () => {
+  const editor = toEditorDefinition(definition);
+  editor.languageSupportDirective = "Give a brief hint";
+  for (const enabled of [false, true, false, true]) {
+    editor.defaults.multimodal.languageSupportEnabled = enabled;
+    const field = buildValidatableFields(editor).find(f => f.id === "languageSupportDirective");
+    assert.equal(field?.value, enabled ? editor.languageSupportDirective : undefined);
+    assert.equal(fromEditorDefinition(editor, definition).languageSupportDirective, "Give a brief hint");
+  }
+});
+
+test("hidden legacy guidance survives saves and only active dynamic instructions are editable", () => {
+  const generation = {
+    guidance: "legacy", rubricCoverage: "criteria", expectedAnswerCoverage: "answer",
+    dynamicGenerationGuidance: "Existing instructions",
+  };
+  for (const required of [false, true]) {
+    const original = { ...definition, generation, defaults: { fileSubmission: { required } } };
+    const editor = toEditorDefinition(original);
+    assert.deepEqual(Object.keys(editor.generation), ["dynamicGenerationGuidance"]);
+    assert.deepEqual(fromEditorDefinition(editor, original).generation, generation);
+    assert.deepEqual(buildValidatableFields(editor).filter(f => f.id.startsWith("generation.")).map(f => f.id),
+      required ? ["generation.dynamicGenerationGuidance"] : []);
+    const revised = applyTemplateEdits({ ...form, definition: original }, {
+      generation: { dynamicGenerationGuidance: "Changed" },
+    });
+    assert.deepEqual(revised.definition.generation, {
+      ...generation, dynamicGenerationGuidance: required ? "Changed" : "Existing instructions",
+    });
+  }
+  assert.throws(() => decodeTemplateEdits({
+    textFields: [{ field: "generation.guidance", value: "Retired" }],
+    previewRubric: null, feedbackFocusAreas: null,
+  }));
+});
 
 test("a narrow edit preserves the preview, other prompts, and action wiring", () => {
   const original = { ...definition, previewExample: initialTrialExample };

@@ -1,5 +1,17 @@
 import { z } from "zod";
 import type { Question } from "@/types/assignment";
+import type { TemplateDefinition } from "./activityTypes/templates";
+
+export function activityAuthoringContext(definition: TemplateDefinition) {
+  const {
+    defaults, labels, systemPrompt, evaluationSystemPersona, evaluationPrompt,
+    defaultFeedbackFocusAreas,
+  } = definition;
+  return {
+    defaults, labels, systemPrompt, evaluationSystemPersona, evaluationPrompt,
+    defaultFeedbackFocusAreas,
+  };
+}
 
 export interface AuthoringTurn {
   id: string;

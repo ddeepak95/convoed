@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Eye, Library, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Library, Pencil, Plus, Trash2 } from "lucide-react";
 
 import PageLayout from "@/components/PageLayout";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ import {
   setTemplateAvailability,
 } from "@/lib/templates/actions";
 import { TemplateCard, TemplateCardList } from "@/components/Teacher/Templates/TemplateCard";
-import { TemplateViewDialog } from "@/components/Teacher/Templates/TemplateViewDialog";
+import { TemplateViewDialog, useTemplateViewer } from "@/components/Teacher/Templates/TemplateViewDialog";
 
 import AddFromLibraryDialog from "./AddFromLibraryDialog";
 
@@ -43,7 +43,7 @@ interface ManageActivityTemplatesProps {
   institutionId: string | null;
   /** Route prefix for the create/edit subpages. Defaults to the teacher route. */
   basePath?: string;
-  /** Back-link target + label above the header. Defaults to the teacher class settings page. */
+  /** Back-link target + label above the header. Defaults to the teacher class homepage. */
   backHref?: string;
   backLabel?: string;
 }
@@ -62,8 +62,8 @@ export default function ManageActivityTemplates({
   userId,
   institutionId,
   basePath = `/teacher/classes/${classShortId}/settings/activity-templates`,
-  backHref = `/teacher/classes/${classShortId}/settings`,
-  backLabel = "Class settings",
+  backHref = `/teacher/classes/${classShortId}`,
+  backLabel = "Back to class",
 }: ManageActivityTemplatesProps) {
   const router = useTrackedRouter();
   const availableQuery = useAvailableTemplatesForClass(classDbId);
@@ -71,7 +71,7 @@ export default function ManageActivityTemplates({
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [viewTarget, setViewTarget] = useState<ActivityTemplateRow | null>(null);
+  const viewer = useTemplateViewer();
   const [pendingArchive, setPendingArchive] =
     useState<ActivityTemplateRow | null>(null);
 
@@ -158,20 +158,13 @@ export default function ManageActivityTemplates({
                   templateId={t.id}
                   name={t.name}
                   description={t.description}
-                  onOpen={() => setViewTarget(t)}
+                  onOpen={button => viewer.openTemplate(t, button)}
                   badges={
                     <span className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                       {SCOPE_LABEL[t.owner_scope]}
                     </span>
                   }
                 >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setViewTarget(t)}
-                  >
-                    <Eye className="mr-1.5 h-3.5 w-3.5" /> View
-                  </Button>
                   {isClass && (
                     <Button
                       variant="outline"
@@ -198,9 +191,7 @@ export default function ManageActivityTemplates({
 
       <TemplateViewDialog
         classDbId={classDbId}
-        template={viewTarget}
-        open={viewTarget !== null}
-        onOpenChange={(open) => !open && setViewTarget(null)}
+        {...viewer.dialogProps}
       />
 
       <AddFromLibraryDialog

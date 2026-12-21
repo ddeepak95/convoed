@@ -12,7 +12,6 @@ export type AppFunctionKey =
   | "text.evaluation"
   | "text.dynamic_questions"
   | "text.activity_authoring"
-  | "text.rubric_generation"
   | "text.mcq_generation"
   | "text.suggested_response_generation"
   | "text.display_content"

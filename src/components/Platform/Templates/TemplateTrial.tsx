@@ -57,6 +57,7 @@ export function TemplateTrial({
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const previewButton = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
   const active = useRef<string | null>(null);
   const mounted = useRef(true);
@@ -130,6 +131,7 @@ export function TemplateTrial({
     <>
       {!onDismiss && (
         <Button
+          ref={readOnly ? previewButton : undefined}
           type="button"
           variant="outline"
           onClick={() => {
@@ -149,7 +151,14 @@ export function TemplateTrial({
           if (!value) onDismiss?.();
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent
+          className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
+          onCloseAutoFocus={event => {
+            if (!previewButton.current) return;
+            event.preventDefault();
+            if (!active.current) previewButton.current.focus({ preventScroll: true });
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Preview Activity</DialogTitle>
           </DialogHeader>
@@ -311,6 +320,7 @@ export function TemplateTrial({
           onExit={() => {
             closePreview();
             onDismiss?.();
+            requestAnimationFrame(() => previewButton.current?.focus({ preventScroll: true }));
           }}
           onRestartPreview={() => {
             closePreview();

@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-export type InputMode = "text" | "audio";
-export type SpeechMode = "automatic" | "on_demand" | "none";
+import { SPEECH_MODE_OPTIONS, type InputMode, type SpeechMode } from "./interactionModes";
+export type { InputMode, SpeechMode } from "./interactionModes";
 
 interface MultimodalInteractionEditorProps {
   realtimeConversation?: boolean;
@@ -37,25 +37,6 @@ interface MultimodalInteractionEditorProps {
    */
   readOnly?: boolean;
 }
-
-const SPEECH_MODE_OPTIONS: { value: SpeechMode; label: string; hint: string }[] =
-  [
-    {
-      value: "automatic",
-      label: "Auto-play voice",
-      hint: "The tutor speaks every reply aloud automatically (with a waveform).",
-    },
-    {
-      value: "on_demand",
-      label: "Text with tap-to-hear",
-      hint: "Replies show as text; the learner taps a button to hear any reply.",
-    },
-    {
-      value: "none",
-      label: "Text only",
-      hint: "The tutor never speaks; replies are shown as text only.",
-    },
-  ];
 
 export function MultimodalAudioInputEditor({
   realtimeConversation = false,

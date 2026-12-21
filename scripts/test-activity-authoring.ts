@@ -1,11 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyQuestionChanges, authoringResponse, initialActivityResponse, questionsForAuthoring } from "../src/lib/activityAuthoring";
+import { activityAuthoringContext, applyQuestionChanges, authoringResponse, initialActivityResponse, questionsForAuthoring } from "../src/lib/activityAuthoring";
+import { registryToDefinition } from "../src/lib/activityTypes/templates";
+import { assignmentHasDynamicQuestionParts, stripDynamicFlagsFromQuestions } from "../src/types/assignment";
 
 const content = {
   prompt: "What is one half of eight?", expected_answer: "Four", supporting_content: "",
   rubric: [{ item: "Correct answer", points: 2 }, { item: "Explains reasoning", points: 1 }],
 };
+
+test("Magic Create derives criteria from template context without generation fields", () => {
+  const def = registryToDefinition("speaking_practice");
+  const context = activityAuthoringContext(def);
+  assert.equal(context.systemPrompt, def.systemPrompt);
+  assert.equal(context.evaluationPrompt, def.evaluationPrompt);
+  assert.equal(context.evaluationSystemPersona, def.evaluationSystemPersona);
+  assert.deepEqual(context.labels, def.labels);
+  assert.deepEqual(context.defaultFeedbackFocusAreas, def.defaultFeedbackFocusAreas);
+  assert.ok(!("generation" in context));
+});
+
+test("disabling uploads removes both dynamic flags without losing manual content", () => {
+  const questions = applyQuestionChanges([], [{ id: null, content }]);
+  const dynamic = questions.map(q => ({ ...q, dynamic_prompt: true, dynamic_rubric: true }));
+  const fixed = stripDynamicFlagsFromQuestions(dynamic);
+  assert.ok(assignmentHasDynamicQuestionParts(dynamic));
+  assert.ok(!assignmentHasDynamicQuestionParts(fixed));
+  assert.deepEqual(fixed[0].rubric, content.rubric);
+  assert.equal(fixed[0].expected_answer, content.expected_answer);
+});
 
 test("new questions have distinct stable IDs and rubric-derived points", () => {
   const items = applyQuestionChanges([], [1, 2].map(() => ({ id: null, content })));

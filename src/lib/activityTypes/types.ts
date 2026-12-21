@@ -40,11 +40,7 @@ export interface ActivityTypeLabels {
   questionNoun: string;
 }
 
-/**
- * Activity-type-specific guidance for the rubric / expected-answer generator
- * (`/api/generate-rubric-and-answer`). All fields optional — unset falls back to
- * the generic "question/rubric/expected answer" wording.
- */
+/** Dynamic question instructions and legacy fields retained for stored templates. */
 export interface ActivityTypeGeneration {
   /** Phrase describing what the rubric items should collectively cover. */
   rubricCoverage?: string;
@@ -132,7 +128,7 @@ export interface ActivityTypeDefinition {
   defaultFeedbackFocusAreas?: FeedbackFocusArea[];
   /** Config preselected when the teacher picks this type. */
   defaults?: ActivityTypeDefaults;
-  /** Activity-type-specific guidance for the rubric/expected-answer generator. */
+  /** Instructions for file-based dynamic questions. */
   generation?: ActivityTypeGeneration;
   /**
    * Per-action pedagogy fragments, hand-written on this type: how/when to use

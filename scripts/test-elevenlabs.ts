@@ -23,6 +23,43 @@ test("weights and retries distinguish temporary limits from quota", () => {
   assert.equal(speechFailure({ statusCode: 429, rawResponse: { headers: new Headers({ "retry-after": "9" }) } }, 0).responseHeaders["retry-after"], "9");
 });
 
+test("closing a metered speech session before audio arrives records one failure", { skip: !local }, async () => {
+  const { resolveMeteredSpeech } = await import("../src/lib/ai/gateway/speech");
+  const { getCatalogEntry } = await import("../src/lib/konvo-voice/sessionCatalog");
+  const { runWithAiContext } = await import("../src/lib/ai/gateway/context");
+  const original = globalThis.fetch;
+  const previous = { ...process.env };
+  const statuses: string[] = [];
+  process.env.AI_INVOCATION_LOGGING_ENABLED = "false";
+  process.env.ELEVENLABS_API_KEY = "fake";
+  globalThis.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    assert.equal(new URL(request.url).pathname, "/rest/v1/ai_invocations");
+    statuses.push((await request.json()).status);
+    return new Response(null, { status: 204 });
+  };
+  try {
+    const client = await resolveMeteredSpeech({
+      kind: "tts", catalogEntry: getCatalogEntry("elevenlabs-v4-turbo")!,
+      assignmentId: null, context: { classDbId: null },
+    });
+    await runWithAiContext({ userId: null, classId: null }, async () => {
+      const session = await client.openSynthesisSession({ voice: "test" });
+      session.pushText("Hello");
+      // No consumer has connected yet, so no provider socket is opened.
+      await session.close();
+      await session.close();
+    });
+    assert.deepEqual(statuses, ["pending", "failed"]);
+  } finally {
+    globalThis.fetch = original;
+    for (const name of ["AI_INVOCATION_LOGGING_ENABLED", "ELEVENLABS_API_KEY"]) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+  }
+});
+
 test("local DB serializes requests and releases on interruption", { skip: !local }, async () => {
   let active = 0;
   let peak = 0;

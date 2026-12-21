@@ -7,24 +7,12 @@ import { ArrowLeft, Copy, Pencil } from "lucide-react";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 
 import { Button } from "@/components/ui/button";
-import { TemplateEditor } from "@/components/Platform/Templates/TemplateEditor";
+import { TemplateViewer } from "./TemplateViewer";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { cloneTemplate } from "@/lib/templates/actions";
 import { invalidateActivityTemplatesCache } from "@/hooks/swr";
 import type { ActivityTemplateRow } from "@/lib/queries/activityTemplates";
 
-import { rowToMockTemplate } from "./adapters";
-
-/**
- * Read-only view of a template (§7.5, §9 of dev-docs/plans/activity-templates-plan.md).
- *
- * Renders the exact same layout and information flow as the editor
- * (`Platform/Templates/TemplateEditor`) via its `readOnly` mode, so a shared/
- * viewed template reads identically to how its author edits it — every card,
- * heading, and field in the same order — just uneditable and without the
- * validate/save footer. A custom header supplies the share chrome (visibility /
- * scope / origin chips and the Clone / Edit action).
- */
 export function TemplateDetail({
   template,
   isOwner,
@@ -34,7 +22,6 @@ export function TemplateDetail({
 }) {
   const router = useTrackedRouter();
   const [cloning, setCloning] = useState(false);
-  const mock = rowToMockTemplate(template);
 
   async function handleClone() {
     setCloning(true);
@@ -49,15 +36,9 @@ export function TemplateDetail({
     }
   }
 
-  const ownerLabel = isOwner
-    ? "You"
-    : template.origin_author_name
-      ? `${template.origin_author_name} (via a shared link)`
-      : `${template.owner_scope} template`;
-
   const header = (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <Link
           href="/teacher/activity-templates"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
@@ -82,10 +63,6 @@ export function TemplateDetail({
 
       <div>
         <h1 className="text-2xl font-semibold">{template.name}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          A read-only view of everything this template configures for the AI
-          conversation, evaluation, and question-generation behavior.
-        </p>
         <div className="flex flex-wrap items-center gap-2 pt-3">
           <span
             className={`rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize ${
@@ -99,6 +76,9 @@ export function TemplateDetail({
           <span className="rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
             {template.owner_scope} template
           </span>
+          {isOwner && (
+            <span className="text-xs text-muted-foreground">Owner · You</span>
+          )}
           {template.origin_author_name && (
             <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-400">
               Based on {template.origin_author_name}
@@ -117,14 +97,10 @@ export function TemplateDetail({
   );
 
   return (
-    <TemplateEditor
+    <TemplateViewer
       key={template.id}
-      sourceDefinition={template?.definition}
-      template={mock}
-      isNew={false}
-      readOnly
+      template={template}
       header={header}
-      ownerLabel={ownerLabel}
     />
   );
 }

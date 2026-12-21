@@ -74,7 +74,7 @@ export function isCatalogConfiguredForClass(
   return Boolean(apiKey);
 }
 
-/** Platform-only catalog resolve (e.g. teacher rubric generation without a class). */
+/** Platform-only catalog resolve. */
 export async function resolveCatalogModelConfigForPlatform(
   appFunctionKey: AppFunctionKey,
 ): Promise<ResolveCatalogModelConfigResult> {

@@ -12,6 +12,7 @@ import {
   type SpeechMode,
 } from "@/components/Teacher/Assignments/MultimodalAudioInputEditor";
 
+import { effectiveInteractionModes } from "./interactionModes";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -55,6 +56,7 @@ export function InteractionSettingDialog({
   disabled,
   readOnly,
 }: InteractionSettingDialogProps) {
+  const modes = effectiveInteractionModes(realtimeConversation, realtimeTextEnabled, inputModes, speechMode);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -72,9 +74,9 @@ export function InteractionSettingDialog({
         </div>
         {!realtimeAvailable && <p className="text-sm text-muted-foreground">Configure a Live model in AI settings to use realtime conversation.</p>}
         <MultimodalAudioInputEditor
-          inputModes={realtimeConversation ? (realtimeTextEnabled ? ["text", "audio"] : ["audio"]) : inputModes}
+          inputModes={modes.inputModes}
           onInputModesChange={realtimeConversation ? modes => onRealtimeTextChange(modes.includes("text")) : onInputModesChange}
-          speechMode={realtimeConversation ? "automatic" : speechMode}
+          speechMode={modes.speechMode}
           onSpeechModeChange={onSpeechModeChange}
           audioInputAvailable={realtimeConversation || audioInputAvailable}
           disabled={disabled}
