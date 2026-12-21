@@ -1,7 +1,6 @@
 name: Review verified owner changes
 on:
   pull_request:
-    branches: [main]
     types: [auto_merge_enabled]
 
 permissions: {}
@@ -9,11 +8,12 @@ permissions: {}
 jobs:
   approve:
     if: >-
-      github.repository == 'ddeepak95/convoed' &&
+      github.event.repository.owner.type == 'User' &&
+      github.event.pull_request.base.ref == github.event.repository.default_branch &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login == 'ddeepak95' &&
-      github.event.sender.login == 'ddeepak95' &&
-      github.triggering_actor == 'ddeepak95' &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      github.event.sender.login == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
       !github.event.pull_request.draft
     runs-on: ubuntu-latest
     permissions:
@@ -22,6 +22,7 @@ jobs:
     steps:
       - name: Verify the owner's local result and approve that revision
         env:
+          BASE: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -30,8 +31,14 @@ jobs:
           repo="repos/$GITHUB_REPOSITORY"
           result=$(gh api "$repo/commits/$HEAD_SHA/statuses?per_page=100" \
             --jq "[.[] | select(.context == \"local/check-merge/$PR\")][0] | [.creator.login, .state] | join(\"/\")")
-          test "$result" = "ddeepak95/success"
-          current=$(gh api "$repo/pulls/$PR" --jq 'select(.state == "open" and .base.ref == "main" and .auto_merge.enabled_by.login == "ddeepak95") | .head.sha')
+          test "$result" = "$GITHUB_REPOSITORY_OWNER/success"
+          current=$(gh api "$repo/pulls/$PR" | jq -er '
+            select(.state == "open" and .draft == false
+              and .base.ref == env.BASE
+              and .head.repo.full_name == env.GITHUB_REPOSITORY
+              and .user.login == env.GITHUB_REPOSITORY_OWNER
+              and .auto_merge.enabled_by.login == env.GITHUB_REPOSITORY_OWNER)
+            | .head.sha')
           test "$current" = "$HEAD_SHA"
           gh api --method POST "$repo/pulls/$PR/reviews" \
             -f event=APPROVE -f commit_id="$HEAD_SHA" \
