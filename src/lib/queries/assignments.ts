@@ -22,7 +22,7 @@ const ASSIGNMENT_ALL_COLUMNS = "*";
 /**
  * Generate a unique short assignment ID
  */
-function generateAssignmentId(): string {
+export function generateAssignmentId(): string {
   return nanoid(8); // 8 characters: e.g., "x7k9m2pq"
 }
 
@@ -196,6 +196,7 @@ export async function publishAssignment(id: string): Promise<Assignment> {
  */
 export async function createAssignment(
   assignment: {
+    assignment_id?: string;
     class_id: string;
     class_group_id?: string | null;
     title: string;
@@ -249,7 +250,7 @@ export async function createAssignment(
   userId: string
 ): Promise<Assignment> {
   const supabase = createClient();
-  const assignmentId = generateAssignmentId();
+  const assignmentId = assignment.assignment_id ?? generateAssignmentId();
 
   const activityType = assignment.activity_type ?? "learning";
 
