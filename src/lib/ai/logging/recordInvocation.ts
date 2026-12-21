@@ -512,18 +512,19 @@ export async function completeAiInvocation(
     scheduleInvocationPayloadUpload(invocationId, paths.responseStoragePath, {
       invocationId,
       recordedAt: completedAt.toISOString(),
-      status: "completed",
+      status: input.interruption ? "failed" : "completed",
       sdkResponse: input.sdkResponse,
       usage,
       finishReason: input.finishReason ?? null,
-      error: null,
+      error: input.interruption ?? null,
     });
   }
 
   const { error } = await service
     .from("ai_invocations")
     .update({
-      status: "completed",
+      status: input.interruption ? "failed" : "completed",
+      error_message: input.interruption ?? null,
       completed_at: completedAt.toISOString(),
       duration_ms: durationMs,
       audio_ms: input.audioMs ?? null,

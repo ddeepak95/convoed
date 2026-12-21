@@ -69,6 +69,11 @@ function elevenVoices(locales: string[]) {
 export const KONVO_STT_MODEL_LOCALES: Readonly<
   Record<string, ReadonlySet<LocaleTag>>
 > = {
+  "cartesia-ink-preview": new Set("ar bn zh cs da nl od en en-IN fr gu de el he hi id it kn ja ko ml mr pa pt ru es ta te th tr uk vi".split(" ")),
+  "gemini-transcribe-live-1": new Set(Object.keys(GEMINI_TRANSCRIBE_LANGUAGE_CODES)),
+  "sarvam-saaras-v4-stt": new Set(SARVAM_SPEECH_LOCALES),
+  "openai-gpt-live-transcribe": new Set("ar zh cs da nl en en-IN fr de el he hi id it kn ja ko mr pt ru es ta th tr uk vi".split(" ")),
+  "elevenlabs-scribe-v3-live": new Set(elevenLocales),
   "elevenlabs-scribe-v3": new Set(elevenLocales),
   "gemini-transcribe-1": new Set(Object.keys(GEMINI_TRANSCRIBE_LANGUAGE_CODES)),
   // OpenAI Whisper-quality language list.
@@ -78,13 +83,14 @@ export const KONVO_STT_MODEL_LOCALES: Readonly<
     "id", "it", "kn", "ja", "ko", "mr", "pt", "ru", "es", "ta", "th", "tr",
     "uk", "vi",
   ]),
+  "cartesia-ink-2": new Set<LocaleTag>(["en", "en-IN", "fr", "hi", "ja", "es"]),
   // Cartesia Ink Whisper STT.
   "cartesia-ink-whisper": new Set<LocaleTag>([
     "ar", "bn", "zh", "cs", "da", "nl", "en", "en-IN", "fr", "de", "el", "he",
     "hi", "id", "it", "kn", "ja", "ko", "ml", "mr", "pa", "pt", "ru", "es",
     "ta", "te", "th", "tr", "uk", "vi",
   ]),
-  // Sarvam Saaras v3 (batch REST STT; long audio split into 30s chunks).
+  // Sarvam Saaras v3 (legacy streaming endpoint).
   "sarvam-saaras-v3-stt": new Set<LocaleTag>(SARVAM_SPEECH_LOCALES),
 };
 

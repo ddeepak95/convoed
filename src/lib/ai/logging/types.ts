@@ -70,6 +70,8 @@ export interface AiInvocationBillableMetrics {
 }
 
 export interface CompleteAiInvocationInput extends AiInvocationBillableMetrics {
+  /** A stream can fail after consuming billable input. */
+  interruption?: string;
   sdkResponse: unknown;
   usage?: AiInvocationUsage | null;
   finishReason?: string | null;

@@ -11,11 +11,6 @@ export interface ChatMessageAiMetadata {
   aiModelId: string;
 }
 
-export interface ChatMessageTranscriptCandidate {
-  language: string;
-  text: string;
-}
-
 export interface InsertChatMessageInput {
   /**
    * Optional explicit primary key. The client mints stable UUIDs for each
@@ -35,13 +30,6 @@ export interface InsertChatMessageInput {
   attempt_id?: string | null;
   aiMetadata?: ChatMessageAiMetadata;
   aiInvocationId?: string | null;
-  /**
-   * Audit copy of the raw dual-transcript STT candidates ([primary, support]
-   * language readings) for this student message. Only set for dual-transcript
-   * (language-support) turns; omitted for regular single-transcript inserts
-   * and assistant messages.
-   */
-  transcriptCandidates?: ChatMessageTranscriptCandidate[];
 }
 
 export async function insertChatMessage(
@@ -80,15 +68,7 @@ export async function insertChatMessage(
     payload.ai_invocation_id = row.aiInvocationId;
   }
 
-  if (row.transcriptCandidates) {
-    payload.transcript_candidates = row.transcriptCandidates;
-  }
-
-  // Upsert on the client-minted id so a retried turn is idempotent: the student
-  // row from the first (failed) attempt isn't duplicated, and a retried dual-STT
-  // turn can overwrite the fallback primary-candidate text with the properly
-  // resolved transcript. When no id is supplied (DB-generated), this is a plain
-  // insert. See dev-docs/plans/ai-retry-and-failure-recovery-plan.md §5.
+  // Retried turns reuse the client-generated message ID.
   const query = row.id
     ? supabase
         .from("chat_messages")

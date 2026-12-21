@@ -113,7 +113,10 @@ exact rates that priced it (§4.4 rule 4).
 - **Speech**: `resolveMeteredSpeech({ kind: "stt" | "tts", catalogEntry,
   assignmentId, context })` → `MeteredSttClient` / `MeteredTtsClient`.
   `MeteredTtsClient.openSynthesisSession(...)` covers streaming/continuation
-  TTS (Cartesia/Sarvam); `.synthesize()` / `.synthesizeStream()` cover batch.
+  TTS (Cartesia/Sarvam). Use `.synthesize()` or `.synthesizeStream()` for individual replies.
+  Use `.stream()` on the metered STT client for live microphone sessions and
+  `.transcribe()` for files. Interrupted streams retain billable usage.
+  Each explicit replay starts a new invocation.
 
 `context: AiCallContext` (`classDbId`, `assignmentId`, `submissionId`,
 `questionOrder`, `attemptNumber`, `userId`, `relatedEntity`) is what attributes

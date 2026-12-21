@@ -142,6 +142,7 @@ const FUNNEL_CALL_PATTERNS: FunnelCallPattern[] = [
   { key: "decisions.fetch", regex: /fetch\("https:\/\/api\.openai\.com\/v1\/decisions"/g, description: "OpenAI Decisions endpoint" },
   { key: "generateText", regex: /\bgenerateText\s*\(/g, description: "AI SDK generateText() call" },
   { key: "streamObject", regex: /\bstreamObject\s*\(/g, description: "AI SDK streamObject() call" },
+  { key: "provider.stream", regex: /\bstreamSpeech\s*\(/g, description: "live speech recognition" },
   { key: "provider.transcribe", regex: /\.transcribe\s*\(/g, description: "speech provider transcribe() call" },
   { key: "provider.synthesize", regex: /\.synthesize\s*\(/g, description: "speech provider synthesize() call" },
   {
@@ -164,7 +165,7 @@ const KNOWN_FUNNEL_CALL_SITES: Record<string, string[]> = {
   "chat.ts": ["generateText"],
   "structured.ts": ["generateText"],
   "turnStream.ts": ["streamObject"],
-  "speech.ts": ["provider.transcribe", "provider.synthesize", "cartesia.open", "sarvam.open"],
+  "speech.ts": ["provider.stream", "provider.transcribe", "provider.synthesize", "cartesia.open", "sarvam.open"],
 };
 
 export function assertFunnelCoverageComplete(): void {

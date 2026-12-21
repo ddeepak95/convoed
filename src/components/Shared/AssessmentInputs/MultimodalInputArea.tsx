@@ -46,8 +46,9 @@ import { QUOTA_EXCEEDED_ERROR_CODE } from "@/lib/ai/metering/constants";
 import { MULTIMODAL_ERROR_CODES } from "@/lib/multimodal/errorCodes";
 import { speechIntervals, speechTiming, type SpeechTiming } from "@/lib/multimodal/speechTiming";
 import { DIRECT_AUDIO_INPUT_MAX_BYTES } from "@/lib/multimodal/turnConfig";
-import { isSarvamSttCatalogModel } from "@/lib/konvo-voice/speech/constants";
-import { splitAudioForSarvam } from "@/lib/konvo-voice/speech/splitAudioForSarvam";
+import { liveRecording } from "@/lib/konvo-voice/speech/liveRecording";
+import type { LiveTranscript } from "@/lib/konvo-voice/speech/liveTypes";
+import { getModelEntry } from "@/lib/ai/catalog/helpers";
 import { cn } from "@/lib/utils";
 
 import { formatConversation, type ConversationTurn } from "@/lib/multimodal/completion";
@@ -68,23 +69,13 @@ interface ChatMessage {
   typed?: boolean;
   /** Present on a failed AI-turn bubble — renders the retry UI in place. */
   error?: ChatTurnError;
-  /**
-   * Both transcript candidates when dual-language transcription was used.
-   * Present only on the latest student message while the LLM is resolving
-   * which reading is correct. Cleared once `user_transcript` arrives.
-   */
-  transcriptCandidates?: { language: string; text: string }[];
 }
 
 interface RunTurnOpts {
   timing?: SpeechTiming;
   /** Direct-audio-input mode: the learner's raw utterance, sent inline instead of transcribed text. */
   latestUserAudio?: { base64: string; mimeType: string };
-  /**
-   * Attribution for the latest student message when it was produced by a
-   * separate STT call (single-transcript mode, via /api/multimodal/transcribe)
-   * rather than resolved inline by the turn's own model call.
-   */
+  /** Attribution from a separate live or batch transcription. */
   latestUserTranscriptMeta?: {
     invocationId?: string | null;
     aiMetadata?: { aiKeySource: string; aiProvider: string; aiModelId: string };
@@ -406,8 +397,18 @@ export function MultimodalInputArea({
   const messagesRef = React.useRef<ChatMessage[]>([]);
   const userOrdinalRef = React.useRef(0);
   const botOrdinalRef = React.useRef(0);
-  // In dual-transcript mode, the WAV blob is stored here keyed by pending message
-  // id so we can persist audio after `user_transcript` arrives from the server.
+  const liveRef = React.useRef<ReturnType<typeof liveRecording> | null>(null);
+  const [draft, setDraft] = React.useState("");
+  const cancelLive = React.useCallback(() => {
+    liveRef.current?.cancel();
+    liveRef.current = null;
+    setDraft("");
+  }, []);
+  React.useEffect(() => () => { liveRef.current?.cancel(); }, []);
+  React.useEffect(() => {
+    if (recorder.error) liveRef.current?.cancel();
+  }, [recorder.error]);
+  // Persist only after the server confirms the student message exists.
   const deferredStudentAudioRef = React.useRef<Map<string, Blob>>(new Map());
   const botInterruptionRequestedRef = React.useRef(false);
   const assistantTurnSeqRef = React.useRef(0);
@@ -774,6 +775,7 @@ export function MultimodalInputArea({
   const finishSubmission = React.useCallback(async () => {
     // The activity is over — discard any in-progress mic recording (no turn is
     // produced) so the mic doesn't stay hot behind the evaluating overlay.
+    cancelLive();
     cancelRecording();
     const turns = visibleTurns(messagesRef.current);
     // handleEvaluate re-throws on failure (a contract the static-text input relies
@@ -785,7 +787,7 @@ export function MultimodalInputArea({
     } catch {
       /* surfaced in-place by AssessmentShell's retry card */
     }
-  }, [onSubmitForEvaluation, sessionId, cancelRecording]);
+  }, [onSubmitForEvaluation, sessionId, cancelRecording, cancelLive]);
 
   // Live streaming bubble: the assistant message is appended as soon as text
   // starts arriving and updated in place as more streams in. `commit` then just
@@ -1017,14 +1019,6 @@ export function MultimodalInputArea({
         });
       };
 
-      // If the latest history message has dual candidates, pass them to the turn
-      // route so the LLM can pick the coherent reading.
-      const latestMsg = history[history.length - 1];
-      const latestTranscriptCandidates =
-        latestMsg?.role === "student" && latestMsg.transcriptCandidates?.length
-          ? latestMsg.transcriptCandidates
-          : undefined;
-
       try {
         timing?.mark("turnRequest");
         const response = await fetch("/api/multimodal/turn", {
@@ -1056,9 +1050,6 @@ export function MultimodalInputArea({
             ttsModelId,
             ...(supportEnabled && supportLanguage
               ? { supportLanguageAvailable: supportLanguage }
-              : {}),
-            ...(latestTranscriptCandidates
-              ? { latestTranscriptCandidates }
               : {}),
             ...(opts?.latestUserAudio ? { latestUserAudio: opts.latestUserAudio } : {}),
             ...(opts?.latestUserTranscriptMeta?.aiMetadata
@@ -1207,22 +1198,19 @@ export function MultimodalInputArea({
             setMessages(prev => prev.map(m => m.id === event.id && m.status === "transcribing"
               ? { ...m, content: event.text } : m));
           } else if (event.type === "user_transcript") {
-            // The LLM resolved the canonical transcript — either its pick
-            // between two dual-STT readings, or (direct-audio mode) its own
-            // transcription of the raw audio. Update the pending student
-            // bubble and persist the deferred audio.
+            // The student row now exists, so deferred audio can be saved.
             const chosenText = event.text;
             setMessages((prev) =>
               prev.map((m) => {
                 if (m.role === "student" && m.status === "transcribing") {
-                  return { ...m, content: chosenText, transcriptCandidates: undefined, status: undefined };
+                  return { ...m, content: chosenText, status: undefined };
                 }
                 return m;
               }),
             );
             messagesRef.current = messagesRef.current.map((m) => {
               if (m.role === "student" && m.status === "transcribing") {
-                return { ...m, content: chosenText, transcriptCandidates: undefined, status: undefined };
+                return { ...m, content: chosenText, status: undefined };
               }
               return m;
             });
@@ -1390,25 +1378,23 @@ export function MultimodalInputArea({
 
         // Fallback: the turn request failed before its user_transcript event
         // arrived, so no deferred audio was flushed. Resolve each pending
-        // bubble to its already-known content (the primary candidate for
-        // dual-transcript bubbles, the plain transcript otherwise).
+        // bubble to its already-known content.
         for (const [msgId, audioBlob] of deferredStudentAudioRef.current) {
           const pendingMessage = messagesRef.current.find(
             (m) => m.id === msgId && m.role === "student",
           );
-          const resolvedText =
-            pendingMessage?.transcriptCandidates?.[0]?.text ?? pendingMessage?.content ?? "";
+          const resolvedText = pendingMessage?.content ?? "";
           if (resolvedText) {
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === msgId
-                  ? { ...m, content: resolvedText, transcriptCandidates: undefined, status: undefined }
+                  ? { ...m, content: resolvedText, status: undefined }
                   : m,
               ),
             );
             messagesRef.current = messagesRef.current.map((m) =>
               m.id === msgId
-                ? { ...m, content: resolvedText, transcriptCandidates: undefined, status: undefined }
+                ? { ...m, content: resolvedText, status: undefined }
                 : m,
             );
             rememberClip(msgId, audioBlob);
@@ -1711,7 +1697,34 @@ export function MultimodalInputArea({
     }
   }, [micRequestPending, requestAccess]);
 
-  type RetryRecording = { blob: Blob; durationMs?: number | null; sessionId: string };
+  type RetryRecording = { blob: Blob; durationMs?: number | null; sessionId: string; live?: Parameters<typeof liveRecording>[0] };
+  const startMic = React.useCallback(async () => {
+    cancelLive();
+    const modelId = speechModels?.sttModelId;
+    if (!directAudioInputEnabled && !modelId) {
+      showWarningToast("Speech settings are still loading. Try again shortly.");
+      return;
+    }
+    const stream = !directAudioInputEnabled && modelId && getModelEntry(modelId)?.sttDelivery === "stream";
+    const active = stream ? await ensureAttemptStarted() : null;
+    if (stream && !active) return;
+    const started = await recorder.startRecording(stream && active ? async source => {
+      const live = liveRecording({
+        modelId, language, supportLanguage: supportEnabled && supportLanguage ? supportLanguage : undefined,
+        attemptId: active.id, sessionId, submissionId,
+      }, setDraft);
+      liveRef.current = live;
+      void live.result.catch(() => {
+        if (liveRef.current === live) setDraft("Live transcription stopped. Finish recording to retry.");
+      });
+      await live.attach(source);
+    } : undefined);
+    if (!started) {
+      cancelLive();
+      showErrorToast("Unable to start recording.");
+    }
+  }, [cancelLive, speechModels?.sttModelId, directAudioInputEnabled, ensureAttemptStarted,
+    recorder, language, supportEnabled, supportLanguage, sessionId, submissionId]);
   const [retryRecording, setRetryRecording] = React.useState<RetryRecording | null>(null);
   const handleMicPress = React.useCallback(async (retry?: RetryRecording) => {
     if (
@@ -1740,19 +1753,24 @@ export function MultimodalInputArea({
         return next;
       });
       releaseAssistantTurnUi(assistantTurnSeqRef.current);
-      const started = await recorder.startRecording();
-      if (!started && recorder.error) {
-        setError(recorder.error);
-      }
+      await startMic();
       return;
     }
 
     if (recorder.isRecording || retry) {
       const timing = speechTiming();
+      const live = retry?.live ? liveRecording(retry.live, setDraft) : liveRef.current;
+      if (live) {
+        liveRef.current = live;
+        setIsTranscribing(true);
+        if (!retry) live.stop();
+      }
       const { blob: recorded, durationMs: recordedDurationMs } =
         retry ?? await recorder.stopRecording();
       timing?.mark("recordingReady");
       if (!recorded || recorded.size < 2000) {
+        cancelLive();
+        setIsTranscribing(false);
         showWarningToast(
           "Recording too short. Speak for 1-2 seconds and try again.",
         );
@@ -1818,12 +1836,12 @@ export function MultimodalInputArea({
 
       setIsTranscribing(true);
       try {
-        const wavBlob = await tryConvertToWavBlob(recorded);
+        const wavBlob = live && !attempt?.recordingStorageEnabled ? recorded : await tryConvertToWavBlob(recorded);
         const pendingMessageId = crypto.randomUUID();
         const pendingStudentMessage: ChatMessage = {
           id: pendingMessageId,
           role: "student",
-          content: "Transcribing...",
+          content: live ? (retry ? "Replaying recording..." : "Finalizing transcript...") : "Transcribing...",
           status: "transcribing",
         };
         setMessages((prev) => [...prev, pendingStudentMessage]);
@@ -1833,88 +1851,58 @@ export function MultimodalInputArea({
         ];
         messagesRef.current = historyWithPending;
 
-        const sttModelId =
-          speechModels?.sttModelId ?? DEFAULT_KONVO_SESSION_CONFIG.sttModelId;
-        const formData = new FormData();
-        formData.append(
-          "sessionConfig",
-          JSON.stringify({
-            language,
-            // When support is active, send both languages so the server
-            // transcribes in parallel and returns both candidates.
-            ...(supportEnabled && supportLanguage ? { supportLanguage } : {}),
-            activityType,
-            sttModelId,
-            ttsModelId:
-              speechModels?.ttsModelId ??
-              DEFAULT_KONVO_SESSION_CONFIG.ttsModelId,
-            llmModelId: DEFAULT_KONVO_SESSION_CONFIG.llmModelId,
-          }),
-        );
-        const audioSegments = isSarvamSttCatalogModel(sttModelId)
-          ? await splitAudioForSarvam(wavBlob)
-          : [wavBlob];
-        if (audioSegments.length > 1) {
-          formData.append("segmentCount", String(audioSegments.length));
-          audioSegments.forEach((segment, i) => {
-            formData.append(
-              `audio_${i}`,
-              new File([segment], `recording_${i}.wav`, { type: "audio/wav" }),
-            );
-          });
-        } else {
-          formData.append(
-            "audio",
-            new File([wavBlob], "recording.wav", { type: "audio/wav" }),
-          );
-        }
-        formData.append("assignmentId", assignmentId);
-        formData.append("submissionId", submissionId);
-        formData.append("questionOrder", String(question.order));
-        formData.append("questionId", question.id);
-        formData.append("sessionId", sessionId);
-        formData.append("attemptNumber", String(attempt?.number ?? nextAttemptNumber));
-        if (attempt?.id) formData.append("attemptId", attempt.id);
-        if (recordedDurationMs != null) {
-          formData.append("recordingDurationMs", String(recordedDurationMs));
-        }
         timing?.mark("sttRequest");
-        const response = await fetch("/api/multimodal/transcribe", {
-          method: "POST",
-          body: formData,
-          signal: AbortSignal.timeout(45_000),
-        });
-        const body = (await response.json().catch(() => ({}))) as {
-          text?: string;
-          candidates?: { language: string; text: string }[];
-          invocationId?: string | null;
-          aiMetadata?: { aiKeySource: string; aiProvider: string; aiModelId: string };
-          error?: string;
-          details?: string;
-        };
-        if (!response.ok) {
-          if (response.status === 429 || response.status === 503) {
-            setRetryRecording({ blob: recorded, durationMs: recordedDurationMs, sessionId });
+        let body: Partial<LiveTranscript>;
+        if (live) {
+          body = await (retry ? live.replay(recorded) : live.result);
+          if (liveRef.current !== live) return;
+          liveRef.current = null;
+          setDraft("");
+          setExpandedMessageIds(prev => ({ ...prev, [pendingMessageId]: true }));
+        } else {
+          const formData = new FormData();
+          formData.append("sessionConfig", JSON.stringify({
+            language, activityType,
+            sttModelId: speechModels?.sttModelId ?? DEFAULT_KONVO_SESSION_CONFIG.sttModelId,
+            ttsModelId: speechModels?.ttsModelId ?? DEFAULT_KONVO_SESSION_CONFIG.ttsModelId,
+            llmModelId: DEFAULT_KONVO_SESSION_CONFIG.llmModelId,
+          }));
+          formData.append("audio", new File([wavBlob], "recording.wav", { type: "audio/wav" }));
+          formData.append("assignmentId", assignmentId);
+          formData.append("submissionId", submissionId);
+          formData.append("questionOrder", String(question.order));
+          formData.append("questionId", question.id);
+          formData.append("sessionId", sessionId);
+          formData.append("attemptNumber", String(attempt?.number ?? nextAttemptNumber));
+          if (attempt?.id) formData.append("attemptId", attempt.id);
+          if (recordedDurationMs != null) formData.append("recordingDurationMs", String(recordedDurationMs));
+          const response = await fetch("/api/multimodal/transcribe", {
+            method: "POST", body: formData, signal: AbortSignal.timeout(45_000),
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            if (response.status === 429 || response.status === 503) {
+              setRetryRecording({ blob: recorded, durationMs: recordedDurationMs, sessionId });
+            }
+            throw new Error(payload.details ?? payload.error ?? "Transcription failed");
           }
-          throw new Error(body.details ?? body.error ?? "Transcription failed");
+          body = payload;
         }
         timing?.mark("sttResponse");
         const text = (body.text ?? "").trim();
         if (!text) {
           setMessages((prev) => prev.filter((m) => m.id !== pendingMessageId));
+          messagesRef.current = messagesRef.current.filter(m => m.id !== pendingMessageId);
           showWarningToast(
             "No speech detected. Try speaking louder and closer to the mic.",
           );
           return;
         }
 
-        const isDual = Array.isArray(body.candidates) && body.candidates.length >= 2;
-
         const studentMessage: ChatMessage = {
           id: pendingMessageId,
           role: "student",
-          content: isDual ? text : text,
-          ...(isDual ? { transcriptCandidates: body.candidates, status: "transcribing" as const } : {}),
+          content: text,
         };
         setMessages((prev) =>
           prev.map((m) => (m.id === pendingMessageId ? studentMessage : m)),
@@ -1931,22 +1919,18 @@ export function MultimodalInputArea({
         deferredStudentAudioRef.current.set(pendingMessageId, wavBlob);
 
         setIsTranscribing(false);
-        // In dual mode the model resolves userTranscript itself from the two
-        // candidates sent below, so this STT call's invocation isn't the one
-        // that produced the eventual chat_messages content — only attribute
-        // it in single-transcript mode.
         await runAssistantTurn(nextHistory, {
           timing,
-          ...(isDual
-            ? {}
-            : {
-                latestUserTranscriptMeta: {
-                  invocationId: body.invocationId ?? null,
-                  aiMetadata: body.aiMetadata,
-                },
-              }),
+          latestUserTranscriptMeta: {
+            invocationId: body.invocationId ?? null,
+            aiMetadata: body.aiMetadata,
+          },
         });
       } catch (sendError) {
+        if (live && liveRef.current === live) {
+          cancelLive();
+          setRetryRecording({ blob: recorded, durationMs: recordedDurationMs, sessionId, live: live.start });
+        }
         setMessages((prev) => prev.filter((m) => m.status !== "transcribing"));
         messagesRef.current = messagesRef.current.filter(m => m.status !== "transcribing");
         const message =
@@ -1962,15 +1946,10 @@ export function MultimodalInputArea({
       }
       return;
     }
-    try {
-      const started = await recorder.startRecording();
-      if (!started && recorder.error) {
-        setError(recorder.error);
-      }
-    } catch {
-      showErrorToast("Unable to start recording.");
-    }
+    await startMic();
   }, [
+    startMic,
+    cancelLive,
     assignmentId,
     activityType,
     attempt,
@@ -1987,8 +1966,6 @@ export function MultimodalInputArea({
     speechModels?.sttModelId,
     speechModels?.ttsModelId,
     language,
-    supportEnabled,
-    supportLanguage,
     directAudioInputEnabled,
     submissionId,
     question.order,
@@ -2320,7 +2297,9 @@ export function MultimodalInputArea({
             tutorSpeech={{ messageId: isSpeaking ? speechMessageIdRef.current : null, analyser: playback.playbackAnalyser, getPosition: playback.getSpeechPosition, replay: replayAudioRef.current }}
             pendingReply={isThinking && !isSpeaking && !isReconnecting && !messages.some(m => m.streaming)}
             content={null}
-            messages={messages}
+            messages={recorder.isRecording && draft && !isTranscribing
+              ? [...messages, { id: "live-draft", role: "student", content: draft, status: "transcribing" }]
+              : messages}
             expandedMessageIds={expandedMessageIds}
             onToggleExpanded={(messageId) =>
               setExpandedMessageIds((prev) => ({
@@ -2353,8 +2332,16 @@ export function MultimodalInputArea({
           />
           {isReconnecting && <p role="status" className="text-sm text-muted-foreground">Reconnecting...</p>}
           <div ref={inputPanelRef} className="w-full shrink-0">
+              {recorder.isRecording && !isTranscribing && (
+                <Button type="button" variant="ghost" onClick={() => { cancelLive(); recorder.cancelRecording(); }}>
+                  Cancel recording
+                </Button>
+              )}
               {retryRecording?.sessionId === sessionId && (
-                <div className="mb-2 flex justify-center">
+                <div className="mb-2 flex flex-col items-center gap-1">
+                  {retryRecording.live && <p className="text-sm text-muted-foreground">
+                    Retrying replays your recording in real time and may incur another charge.
+                  </p>}
                   <Button type="button" variant="outline" disabled={isAssistantTurnActive || isTranscribing || isEvaluating}
                     onClick={() => void handleMicPress(retryRecording)}>
                     Retry transcription

@@ -79,11 +79,6 @@ interface MultimodalTurnMessage {
   hidden?: boolean;
 }
 
-interface TranscriptCandidate {
-  language: string;
-  text: string;
-}
-
 interface MultimodalTurnRequestBody {
   assignmentId: string;
   submissionId?: string;
@@ -133,24 +128,15 @@ interface MultimodalTurnRequestBody {
    */
   activityDefinitionSnapshot?: unknown | null;
   /**
-   * When the latest student utterance was transcribed in two languages in parallel,
-   * both candidates are passed here so the model can pick the coherent one.
-   * Must have exactly 2 entries; first entry corresponds to the primary language.
-   */
-  latestTranscriptCandidates?: TranscriptCandidate[];
-  /**
    * Present when audio delivery is "direct" (dev-docs/plans/multimodal-interaction-
    * config-plan.md §3d) — the learner's raw utterance, sent inline instead of
-   * being transcribed client-side first. Mutually exclusive with
-   * latestTranscriptCandidates (direct delivery subsumes dual-STT disambiguation).
+   * being transcribed separately.
    */
   latestUserAudio?: { base64: string; mimeType: string };
   /**
    * Attribution for the latest student message when it was transcribed by a
    * separate STT call (single-transcript mode, via /api/multimodal/transcribe)
-   * before this turn request was sent. Not used in dual-transcript or
-   * direct-audio mode — there the turn's own model call resolves the
-   * transcript and is attributed directly.
+   * before this request. Direct audio uses the turn's own invocation.
    */
   latestUserTranscriptAiMetadata?: ChatMessageAiMetadata;
   latestUserTranscriptInvocationId?: string | null;
@@ -191,32 +177,12 @@ export async function POST(request: NextRequest) {
     const localeLabel = (code: string) =>
       getLocaleRegistryMap().get(code)?.label ?? code;
 
-    // Dual-transcript mode: the latest student message was transcribed in two
-    // languages. The model picks the coherent reading via the `userTranscript` field.
-    const candidates = body.latestTranscriptCandidates;
-    const dualTranscriptDescriptor =
-      Array.isArray(candidates) && candidates.length >= 2
-        ? {
-            primaryLabel: localeLabel(candidates[0]!.language),
-            supportLabel: localeLabel(candidates[1]!.language),
-          }
-        : undefined;
-
-    // Direct-audio-input mode: the learner's raw audio was sent inline instead
-    // of being transcribed client-side. Mutually exclusive with dual-transcript
-    // mode — direct audio subsumes its disambiguation job (the model hears the
-    // actual audio and can identify the spoken language itself).
     const latestUserAudio = body.latestUserAudio;
     const directAudioAttached =
-      !dualTranscriptDescriptor &&
       Boolean(latestUserAudio?.base64 && latestUserAudio?.mimeType);
 
     const transcriptResolution: TranscriptResolutionMode | undefined =
-      dualTranscriptDescriptor
-        ? { kind: "dual_stt", ...dualTranscriptDescriptor }
-        : directAudioAttached
-          ? { kind: "direct_audio" }
-          : undefined;
+      directAudioAttached ? { kind: "direct_audio" } : undefined;
 
     if (
       !assignmentId ||
@@ -369,10 +335,7 @@ export async function POST(request: NextRequest) {
       const documentAccess = await authorizedDocumentActivity(assignmentId, submissionId || null, userId);
       if (!documentAccess) return NextResponse.json({ error: "Document activity attempt not found" }, { status: 403 });
       if (!enabledActions.includes("display_content")) enabledActions.push("display_content");
-      const retrievalMessages = Array.isArray(candidates) && candidates.length >= 2
-        ? [...messages.slice(0, -1), { role: "student", content: `${candidates[0].text}\n${candidates[1].text}` }]
-        : messages;
-      documentContext = await retrieveDocumentContext(documentAccess.documents, retrievalMessages, handle ?? await resolveMeteredModel({ appFunctionKey: "text.chat_tutoring", context: turnContext }));
+      documentContext = await retrieveDocumentContext(documentAccess.documents, messages, handle ?? await resolveMeteredModel({ appFunctionKey: "text.chat_tutoring", context: turnContext }));
     }
 
     timing?.mark("modelAndContextReady");
@@ -411,8 +374,6 @@ export async function POST(request: NextRequest) {
       aiModelId: meta.modelId,
     };
 
-    // In single-transcript mode, the student message content is already known
-    // (unlike dual mode, which waits for the model to resolve `userTranscript`).
     // The actual insert + client notification happens inside the stream below,
     // via `latestStudentContent` — this keeps the "insert row, then tell the
     // client it's safe to upload audio" ordering consistent across both modes.
@@ -426,38 +387,8 @@ export async function POST(request: NextRequest) {
         : null;
     })();
 
-    // Build SDK messages. In dual mode, replace the last user message with the
-    // both-candidates payload so the model can choose the coherent reading. In
-    // direct-audio mode, replace it with an inline audio file part instead.
     const sdkMessages: MultimodalSdkMessage[] = messages.map((msg, idx) => {
       const isLast = idx === messages.length - 1;
-      const isDualUserMessage =
-        isLast &&
-        msg.role === "student" &&
-        dualTranscriptDescriptor &&
-        Array.isArray(candidates) &&
-        candidates.length >= 2;
-
-      if (isDualUserMessage) {
-        const primaryLabel = dualTranscriptDescriptor!.primaryLabel;
-        const supportLabel = dualTranscriptDescriptor!.supportLabel;
-        const primaryText = candidates![0]!.text;
-        const supportText = candidates![1]!.text;
-        if (nativeAudio) {
-          return { role: "user" as const, content:
-            `Choose the coherent learner utterance with select_transcript, then answer it aloud.\n0 (${primaryLabel}): ${primaryText}\n1 (${supportLabel}): ${supportText}` };
-        }
-        const dualContent =
-          `[Your audio was transcribed two ways because two languages are active. ` +
-          `Exactly one reading is coherent — pick it, ignore the other. ` +
-          `Set \`userTranscript\` to the reading you chose, copied verbatim with zero edits — ` +
-          `do not fix, correct, normalize, or otherwise alter it in any way, even if it looks like ` +
-          `an obvious mistake. Then reply to it.]\n` +
-          `- As ${primaryLabel}: ${primaryText}\n` +
-          `- As ${supportLabel}: ${supportText}`;
-        return { role: "user" as const, content: dualContent };
-      }
-
       const isDirectAudioUserMessage =
         isLast && msg.role === "student" && directAudioAttached && latestUserAudio;
 
@@ -527,7 +458,6 @@ export async function POST(request: NextRequest) {
         let endConversationTriggered = false;
         let resolvedAction: ActionInput | null = null;
         let firstInvocationId: string | null = null;
-        // Dual-transcript tracking: emit `user_transcript` SSE once the model resolves it.
         // We track the last-seen partial value and flush it the moment speech starts
         // streaming — at that point the JSON parser has moved past `userTranscript`,
         // meaning the field is complete.
@@ -701,7 +631,7 @@ export async function POST(request: NextRequest) {
           if (live) {
             const result = await live.run({
               call: resolveMultimodalTurnCall(streamCallBase),
-              actions: enabledActions, candidates: candidates?.map(candidate => candidate.text),
+              actions: enabledActions,
               silent: noSpeech, signal: abortSignal,
               onTranscriptPreview(text) {
                 enqueue({ type: "user_transcript_preview", id: latestMessageId, text });
@@ -711,7 +641,7 @@ export async function POST(request: NextRequest) {
                   id: latestMessageId, submission_id: submissionId ?? null, assignment_id: assignmentId,
                   question_order: questionOrder, question_id: questionId, role: "student",
                   content: text, attempt_number: attemptNumber ?? null,
-                  transcriptCandidates: candidates?.slice(0, 2), session_id: sessionId ?? null,
+                  session_id: sessionId ?? null,
                   attempt_id: attemptId ?? null, aiMetadata, aiInvocationId: invocationId,
                 });
                 winningInvocationId = invocationId;
@@ -821,7 +751,6 @@ export async function POST(request: NextRequest) {
                           role: "student",
                           content: chosen,
                           attempt_number: attemptNumber ?? null,
-                          transcriptCandidates: candidates?.slice(0, 2),
                           session_id: sessionId ?? null,
                           attempt_id: attemptId ?? null,
                           // This transcript is the model's own userTranscript field —
@@ -837,13 +766,8 @@ export async function POST(request: NextRequest) {
                         );
                       }
                       enqueue({ type: "user_transcript", text: chosen });
-                    } else if (transcriptResolution.kind === "direct_audio") {
-                      // Silence is itself a valid, final resolution for direct
-                      // audio input — there's no STT candidate to fall back to
-                      // (unlike dual_stt, where an empty pick here is treated as
-                      // "not yet resolved" and the post-loop fallback below
-                      // reuses the primary candidate instead). Skip the rest of
-                      // the turn entirely — no speech has been pushed yet.
+                    } else {
+                      // Stop before replying to a silent recording.
                       userTranscriptEmitted = true;
                       silenceDetected = true;
                       enqueue({ type: "user_transcript_empty" });
@@ -898,7 +822,6 @@ export async function POST(request: NextRequest) {
                         role: "student",
                         content: chosen,
                         attempt_number: attemptNumber ?? null,
-                        transcriptCandidates: candidates?.slice(0, 2),
                         session_id: sessionId ?? null,
                         attempt_id: attemptId ?? null,
                         aiMetadata,
@@ -911,7 +834,7 @@ export async function POST(request: NextRequest) {
                       );
                     }
                     enqueue({ type: "user_transcript", text: chosen });
-                  } else if (transcriptResolution.kind === "direct_audio") {
+                  } else {
                     userTranscriptEmitted = true;
                     silenceDetected = true;
                     enqueue({ type: "user_transcript_empty" });
@@ -1008,42 +931,7 @@ export async function POST(request: NextRequest) {
             }
           }
 
-          if (dualTranscriptDescriptor && !userTranscriptEmitted) {
-            // The model didn't populate userTranscript — fall back to the primary candidate.
-            const fallbackText = candidates?.[0]?.text ?? "";
-            console.warn(
-              "[multimodal/turn] userTranscript never resolved in dual mode; falling back to primary candidate.",
-            );
-            if (fallbackText) {
-              try {
-                await insertChatMessage(supabase, {
-                  id: latestMessageId,
-                  submission_id: submissionId ?? null,
-                  assignment_id: assignmentId,
-                  question_order: questionOrder,
-                  question_id: questionId,
-                  role: "student",
-                  content: fallbackText,
-                  attempt_number: attemptNumber ?? null,
-                  transcriptCandidates: candidates?.slice(0, 2),
-                  session_id: sessionId ?? null,
-                  attempt_id: attemptId ?? null,
-                  aiMetadata,
-                  aiInvocationId: winningInvocationId ?? firstInvocationId,
-                });
-              } catch (dbErr) {
-                console.error(
-                  "[multimodal/turn] Failed to log fallback dual-transcript student message:",
-                  dbErr,
-                );
-              }
-              enqueue({ type: "user_transcript", text: fallbackText });
-            }
-          } else if (transcriptResolution?.kind === "direct_audio" && !userTranscriptEmitted) {
-            // The model never produced a userTranscript at all (e.g. the whole
-            // generation errored before yielding anything) — there's no STT
-            // candidate to fall back to, so treat it the same as silence rather
-            // than leaving the client's pending bubble stuck indefinitely.
+          if (directAudioAttached && !userTranscriptEmitted) {
             console.warn(
               "[multimodal/turn] userTranscript never resolved in direct-audio mode; treating as silence.",
             );

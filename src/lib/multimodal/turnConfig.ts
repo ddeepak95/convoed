@@ -62,19 +62,7 @@ export interface MultimodalInteractionConfig {
   };
 }
 
-/**
- * Why the model needs to resolve a canonical `userTranscript` this turn:
- * - `dual_stt`: the learner's audio was transcribed twice (two language
- *   hints); the model must pick the coherent reading, verbatim.
- * - `direct_audio`: the learner's raw audio was sent inline (no STT ran at
- *   all); the model must transcribe what it heard itself.
- * Shared by chat-stream-object.ts (schema) and multimodal-directives.ts
- * (system-prompt wording) — kept here so neither imports from the other.
- * See dev-docs/plans/multimodal-interaction-config-plan.md §3c.
- */
-export type TranscriptResolutionMode =
-  | { kind: "dual_stt"; primaryLabel: string; supportLabel: string }
-  | { kind: "direct_audio" };
+export type TranscriptResolutionMode = { kind: "direct_audio" };
 
 /** A single inline audio part attached to the latest user message (direct-audio-input mode). */
 export interface MultimodalAudioPart {

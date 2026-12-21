@@ -440,7 +440,7 @@ function MessageBubble({
   const isStudent = m.role === "student";
   const isStreaming = m.role === "assistant" && Boolean(m.streaming);
   const speechError = !isStudent && !isStreaming && speechMode === "automatic" ? m.speechError : undefined;
-  const textOutput = !!speechError || alwaysShowTranscript || (isStudent ? Boolean(m.typed) : speechMode !== "automatic");
+  const textOutput = m.status === "transcribing" || !!speechError || alwaysShowTranscript || (isStudent ? Boolean(m.typed) : speechMode !== "automatic");
   // on_demand: assistant replies get a tap-to-hear button that synthesizes from
   // the message text (the live turn produced no audio).
   const showOnDemandPlay =

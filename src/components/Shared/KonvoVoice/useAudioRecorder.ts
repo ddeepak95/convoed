@@ -15,7 +15,7 @@ export interface UseAudioRecorderResult {
   analyser: AnalyserNode | null;
   /** Call synchronously inside a click handler before any await. */
   primeAudio: () => void;
-  startRecording: () => Promise<boolean>;
+  startRecording: (attach?: (source: MediaStreamAudioSourceNode) => Promise<void>) => Promise<boolean>;
   stopRecording: () => Promise<StopRecordingResult>;
   /** Discard an in-progress recording: stop the mic without producing a blob. */
   cancelRecording: () => void;
@@ -110,6 +110,7 @@ export function useAudioRecorder(
   }, []);
 
   const abortCurrentSession = useCallback(() => {
+    activeSessionRef.current = 0;
     const recorder = mediaRecorderRef.current;
     mediaRecorderRef.current = null;
     if (recorder) {
@@ -131,7 +132,9 @@ export function useAudioRecorder(
     recordingStartedAtMsRef.current = null;
   }, [stopTracks, closeAudioContext, clearMaxDurationTimer]);
 
-  const startRecording = useCallback(async (): Promise<boolean> => {
+  useEffect(() => () => abortCurrentSession(), [abortCurrentSession]);
+
+  const startRecording = useCallback(async (attach?: (source: MediaStreamAudioSourceNode) => Promise<void>): Promise<boolean> => {
     setError(null);
     setAudioBlob(null);
     chunksRef.current = [];
@@ -200,6 +203,8 @@ export function useAudioRecorder(
         await audioContext.resume();
       }
 
+      await attach?.(source);
+      if (activeSessionRef.current !== sessionId) return false;
       setAnalyser(node);
       setRecordingSessionId(sessionId);
 

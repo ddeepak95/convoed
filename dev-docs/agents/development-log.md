@@ -2,6 +2,10 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-21 — Live speech recognition
+
+- Added [live transcription](../plans/2026-12-21-cartesia-ink-2.md) across five providers including Cartesia Ink Preview. Removed duplicate bilingual calls. Passed 48 targeted tests including nine mocked model streams, checked local relay rejection and passed 38 local SQL checks. Live provider accounts and visual flows remain untested. Ink Preview uses the Ink-2 rate as an estimate.
+
 ## 2026-12-21 ? Template feedback defaults
 
 - Added [optional grading for multimodal templates](../plans/2026-12-21-template-feedback.md) with activity overrides and matching previews. Passed 21 targeted tests and 243 local SQL checks. Apply `20261221094240_template_feedback_default.sql` at release.

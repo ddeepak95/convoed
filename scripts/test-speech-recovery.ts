@@ -14,6 +14,9 @@ test("automatic speech failure reveals the reply and offers only a speech retry"
       ttsConfig: { ttsModelId: "test-model", assignmentId: "test", language: "en" },
       ...props,
     }));
+  const draft = render({ messages: [{ id: "draft", role: "student", content: "Interim speech", status: "transcribing" }] });
+  assert.match(draft, /Interim speech/);
+  assert.doesNotMatch(draft, /View message/);
   const html = render({});
   assert.match(html, /Written reply/);
   assert.match(html, /Audio unavailable/);

@@ -35,6 +35,16 @@ Live handles the demo's voice turns directly. The separate speech models serve w
 
 For optional local Google sign-in create an OAuth web client with callback `http://127.0.0.1:54321/auth/v1/callback`. Supply `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET` to the Supabase CLI through your shell, enable `[auth.external.google]` in `supabase/config.toml`, and set `NEXT_PUBLIC_LOCAL_GOOGLE_OAUTH=true` in `.env.local`. Stop and restart Supabase and Next.js, then test the Google button. This is separate from Google AI access.
 
+## Live speech recognition
+
+In AI settings choose a **Live** speech recognition model for activities that transcribe recordings. The default Gemini Transcribe 1 remains a batch model. For live recognition with the same provider choose Gemini Transcribe Live 1. Other options include Cartesia Ink Preview, Ink-2 and Ink Whisper, GPT-Live-Transcribe and GPT-4o mini Transcribe, Scribe v3 Live and Saaras v3 and v4. [OpenAI plans to retire GPT-4o mini Transcribe on February 26, 2027](https://developers.openai.com/api/docs/guides/transcription).
+
+Run `npm run dev` and use localhost. The development route opens a single-use WebSocket listener on a random loopback port. Production uses the [Vercel WebSocket upgrade API](https://vercel.com/docs/functions/websockets) at `/api/multimodal/transcribe/stream`. No separate relay deployment or new credentials are required. The relay closes after 285 seconds to leave time for cleanup within the 300-second function limit.
+
+Allow microphone access. The draft updates as the provider returns speech segments. Send commits the final text. Cancel discards the draft. If a connection fails, Retry replays the recording from memory at normal speed and can incur another charge. Changing the configured model requires a new recording. See [language support](language-support.md#speech-recognition).
+
+Ink Preview uses the Ink-2 estimate of three Cartesia credits per second for cost calculations and credit debits. The preview model can change without notice.
+
 ## Optional recording storage
 
 If automatic tutor speech fails in an activity or preview, the written reply

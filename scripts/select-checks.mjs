@@ -15,6 +15,8 @@ const rules = [
   [/liveEvaluation|live.?feedback|geminiLive/i, "live-feedback"],
   [/geminiLive|conversationMode|realtime/i, "gemini-live"],
   [/gemini.?tts|bufferTurnSpeech|providers\/google/i, "gemini-tts"],
+  [/liveStt|liveRecording|liveRelay|liveTypes|stt-capture|multimodal\/transcribe|useAudioRecorder|MultimodalInputArea/i, "live-stt"],
+  [/ContentBox/i, "speech-recovery"],
   [/elevenlabs/i, "elevenlabs"],
   [/setup-local|local-setup|recordingStorage/i, "local-setup"],
   [/lib\/ai\/|api\/ai\/|metering|catalog|gateway/i, "ai"],

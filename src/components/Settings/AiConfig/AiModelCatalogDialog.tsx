@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { CATALOG_PROVIDERS, MODEL_CLASS_LABEL } from "@/lib/ai/catalog/data";
 import {
+  catalogModelLabel,
   filterCatalogModels,
   formatModelReasoningCapabilities,
   getCatalogModelStatus,
@@ -162,7 +163,7 @@ function ModelTable({
                 key={model.id}
                 className={`border-t ${highlighted ? "bg-primary/5" : ""}`}
               >
-                <td className="px-3 py-2 font-medium">{model.label}</td>
+                <td className="px-3 py-2 font-medium">{catalogModelLabel(model)}</td>
                 <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
                   {model.id}
                 </td>

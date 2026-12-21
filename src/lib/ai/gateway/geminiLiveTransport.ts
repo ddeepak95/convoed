@@ -78,7 +78,6 @@ export async function runGeminiLiveTurn(
       schema: Record<string, unknown>;
       accept: (args: unknown) => string;
     };
-    candidates?: string[];
     silent: boolean;
     signal: AbortSignal;
     onTranscript?: (text: string) => Promise<void>;
@@ -100,17 +99,6 @@ export async function runGeminiLiveTurn(
     parametersJsonSchema: input.evaluation.schema,
   }] : liveToolDeclarations(input.actions);
   let narration: string | undefined;
-  if (input.candidates?.length) {
-    declarations.push({
-      name: "select_transcript",
-      description: "Select the coherent reading before replying.",
-      parameters: {
-        type: "OBJECT",
-        properties: { index: { type: "INTEGER" } },
-        required: ["index"],
-      },
-    });
-  }
   const signal = AbortSignal.any([input.signal, AbortSignal.timeout(90000)]);
   signal.throwIfAborted();
   let transcript = "";
@@ -121,7 +109,7 @@ export async function runGeminiLiveTurn(
   const completedUsage: LiveUsage[] = [];
   let output = "";
   let receivedAudio = false;
-  let transcriptReady = typeof latest === "string" && !input.candidates?.length;
+  let transcriptReady = typeof latest === "string";
   let transcriptSaved = transcriptReady;
   const pendingOutput: (() => void)[] = [];
   function deliver(fn: () => void) {
@@ -134,7 +122,7 @@ export async function runGeminiLiveTurn(
   }
   async function finishTranscript() {
     if (transcriptSaved) return;
-    const text = transcript.trim() || input.candidates?.[0];
+    const text = transcript.trim();
     if (!text) return;
     transcript = text;
     transcriptSaved = true;
@@ -178,9 +166,6 @@ export async function runGeminiLiveTurn(
                   "\nSpeak your reply aloud. Use the provided tools for activity controls." +
                   (input.silent
                     ? " This is a silent turn. Issue only the requested activity tool call."
-                    : "") +
-                  (input.candidates?.length
-                    ? " Use select_transcript with zero-based index before answering."
                     : ""),
               },
             ],
@@ -241,7 +226,7 @@ export async function runGeminiLiveTurn(
           if (event.usageMetadata) usage = event.usageMetadata;
           const content = event.serverContent;
           transcript += content?.inputTranscription?.text ?? "";
-          if (!transcriptSaved && !input.candidates?.length &&
+          if (!transcriptSaved &&
               (content?.inputTranscription?.text || content?.interimInputTranscription?.text)) {
             input.onTranscriptPreview?.(transcript + (content.interimInputTranscription?.text ?? ""));
           }
@@ -271,12 +256,7 @@ export async function runGeminiLiveTurn(
                   return { id, name, response: { accepted: true, readVerbatim: narration } };
                 }
                 if (name === "end_conversation") endConversation = true;
-                else if (name === "select_transcript" && input.candidates) {
-                  const index = args?.index;
-                  if (typeof index !== "number" || !input.candidates[index])
-                    throw new Error("Invalid transcript selection.");
-                  transcript = input.candidates[index];
-                } else {
+                else {
                   const parsed = actionInputSchema.parse({
                     ...args,
                     kind: name,
@@ -288,15 +268,12 @@ export async function runGeminiLiveTurn(
                 return { id, name, response: { accepted: true } };
               },
             );
-            if (input.candidates && transcript) await finishTranscript();
             send({ toolResponse: { functionResponses } });
           }
           if (content?.turnComplete) {
             await finishTranscript();
-            // Selection can consume a model turn with only a tool call. The
-            // learner still needs a spoken reply to their selected utterance.
             if (
-              (input.candidates?.length || narration) &&
+              narration &&
               !receivedAudio &&
               !output &&
               !action &&
@@ -308,7 +285,7 @@ export async function runGeminiLiveTurn(
               send({ realtimeInput: { activityStart: {} } });
               send({
                 realtimeInput: {
-                  text: narration ? "Read the accepted readVerbatim text aloud now." : "The transcript selection is complete. Reply aloud to the selected learner utterance now.",
+                  text: "Read the accepted readVerbatim text aloud now.",
                 },
               });
               send({ realtimeInput: { activityEnd: {} } });

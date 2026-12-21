@@ -2,7 +2,7 @@
 
 Language support lets a learner get help in a secondary language (their "support language") during a multimodal conversation. It is a scaffold: the primary-language conversation continues normally, and when the learner asks for help, the model answers in the support language **inline, on the same turn**, then resumes the primary language.
 
-TTS always renders in the **single primary voice** — there is no voice switch. The support language is purely a prompt concept: the model writes its support-language reply in that language's native script (via `SPEECH_SCRIPT_DIRECTIVE`), and the one multilingual primary voice speaks it.
+TTS always renders in the **single primary voice** — there is no voice switch. The model writes its support-language reply in that language's native script (via `SPEECH_SCRIPT_DIRECTIVE`), and the one multilingual primary voice speaks it.
 
 ---
 
@@ -102,11 +102,13 @@ Activity types can override the support directive via one optional hook on `Acti
 
 ---
 
-## Dual-transcript mode
+## Speech recognition
 
-When the learner's audio might contain support-language speech, the system can transcribe it in both languages simultaneously. The model receives both readings and writes the coherent one to `userTranscript` before generating its response.
+Each recording gets one transcription pass. Live models send drafts while the learner speaks. Send finalizes the transcript and submits it to the tutor. Batch models process a completed recording once. Temporary drafts stay out of grading and conversation history.
 
-This is enabled by passing `dualTranscript: { primaryLabel, supportLabel }` to the turn stream. The schema includes a `userTranscript` field (first, so it resolves early in the stream).
+[Cartesia Ink Preview](https://docs.cartesia.ai/use-the-api/stt/languages) receives the primary and supported secondary language as hints on one connection. Ink-2 detects languages automatically. Models with only one language hint use the primary language. The tutor still receives the support-language directive.
+
+Direct audio activities bypass the separate recognizer. Their tutor supplies `userTranscript` from the attached audio.
 
 ---
 

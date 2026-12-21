@@ -29,6 +29,11 @@ export function getProviderEntry(providerId: ProviderId) {
   return CATALOG_PROVIDERS.find((p) => p.id === providerId);
 }
 
+export function catalogModelLabel(model: ModelCatalogEntry) {
+  if (!model.sttDelivery) return model.label;
+  return model.label + (model.sttDelivery === "stream" ? " (Live)" : " (Batch)");
+}
+
 export function getModelEntry(modelId: string) {
   return CATALOG_MODELS.find((m) => m.id === modelId);
 }
@@ -539,7 +544,7 @@ function formatBindingSummary(
     : "provider off";
   const reasoning = formatReasoningLabel(binding);
   const reasoningSuffix = reasoning ? ` · reasoning ${reasoning}` : "";
-  return `${provider.label} · ${model.label}${reasoningSuffix} (${keyLabel})`;
+  return `${provider.label} · ${catalogModelLabel(model)}${reasoningSuffix} (${keyLabel})`;
 }
 
 export function buildEffectiveSummary(

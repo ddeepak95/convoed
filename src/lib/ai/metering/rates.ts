@@ -230,7 +230,7 @@ const RATE_CARD_VERSIONS: Record<string, RateCardVersion> = {
       // cartesia — native-tracked, priced at the platform's actual plan
       // ---------------------------------------------------------------
       "cartesia-ink-whisper": {
-        // Cartesia bills Ink at exactly 1 credit per second of audio — that
+        // Cartesia bills Ink Whisper at exactly 1 credit per second of audio — that
         // formula is fixed by Cartesia, not an assumption. What *is* an
         // assumption is which prepaid bundle sets $/credit: the platform is
         // confirmed on the Startup plan ($39 / 1,250,000 credits).
@@ -419,10 +419,59 @@ for (const [version, previous] of [["v9", "v7"], ["v10", "v8"]]) {
   };
 }
 
+// Add streaming models beside their batch counterparts on both sides of the January TTS price change.
+for (const [version, previous] of [["v11", "v9"], ["v12", "v10"]]) {
+  const base = RATE_CARD_VERSIONS[previous];
+  const entries: RateCardVersion["entries"] = {};
+  for (const [id, entry] of Object.entries(base.entries)) {
+    entries[id] = entry;
+    if (id === "openai-gpt-4o-mini-transcribe") {
+      entries["openai-gpt-live-transcribe"] = { rates: { audio_second: { usdPerUnit: 0.017 / 60 } } };
+    }
+    if (id === "elevenlabs-scribe-v3") {
+      entries["elevenlabs-scribe-v3-live"] = { rates: { audio_second: { usdPerUnit: 0.22 / 3600 } } };
+    }
+    if (id === "gemini-transcribe-1") entries["gemini-transcribe-live-1"] = { rates: {
+      audio_input_token: { usdPerUnit: 2.50 / 1_000_000 },
+      output_token: { usdPerUnit: 15 / 1_000_000 },
+      audio_second: { usdPerUnit: 0.0064 / 60 },
+    } };
+    if (id === "sarvam-saaras-v3-stt") entries["sarvam-saaras-v4-stt"] = { rates: {
+      audio_second: nativeRate({
+        unit: "inr", nativeUnitsPerRawUnit: 0.49 / 60, usdPerNativeUnit: 1 / 83,
+        asOfDate: "2026-12-21",
+        source: "https://docs.sarvam.ai/api/api-guides-tutorials/models (pay as you go, existing pinned INR conversion)",
+      }),
+    } };
+    if (id === "cartesia-ink-whisper") {
+      entries["cartesia-ink-2"] = {
+        rates: {
+          audio_second: nativeRate({
+            unit: "cartesia_credit",
+            nativeUnitsPerRawUnit: 3,
+            usdPerNativeUnit: 39 / 1_250_000,
+            asOfDate: "2026-12-21",
+            source: "https://www.cartesia.ai/ink — Cartesia Startup plan ($39/mo, 1,250,000 credits)",
+          }),
+        },
+      };
+      // Estimate Preview usage at the Ink-2 rate until a separate rate is confirmed.
+      entries["cartesia-ink-preview"] = entries["cartesia-ink-2"];
+    }
+  }
+  RATE_CARD_VERSIONS[version] = {
+    ...base,
+    effectiveDate: version === "v11" ? "2026-12-21" : base.effectiveDate,
+    notes: base.notes + " Add live transcription models.",
+    entries,
+  };
+}
+
 export function currentRateVersion(at = Date.now()): string {
   if (at < Date.UTC(2026, 11, 13)) return "v5";
   if (at < Date.UTC(2026, 11, 15)) return "v7";
-  return at >= Date.UTC(2027, 0, 1) ? "v10" : "v9";
+  if (at < Date.UTC(2026, 11, 21)) return "v9";
+  return at >= Date.UTC(2027, 0, 1) ? "v12" : "v11";
 }
 
 function getVersion(rateVersion: string): RateCardVersion | null {

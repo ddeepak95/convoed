@@ -66,7 +66,7 @@ flowchart TD
 
     SAVE --> HOOK
 
-    POST["POST /api/multimodal/turn<br/>system_prompt, activityType, activityDefinitionSnapshot,<br/>availableActions, endConversationConfig,<br/>supportLanguageAvailable?, latestTranscriptCandidates?,<br/>greeting (first turn only)"]
+    POST["POST /api/multimodal/turn<br/>system_prompt, activityType, activityDefinitionSnapshot,<br/>availableActions, endConversationConfig,<br/>supportLanguageAvailable?, latestUserAudio?,<br/>greeting (first turn only)"]
     RESULT_SP --> POST
     RESULT_GR --> POST
 
@@ -79,7 +79,7 @@ flowchart TD
         D4["⬜🟦 End-conversation directive:<br/>⬜ fixed base rule +<br/>🟦 the resolved definition's endConditionInstruction"]
         D5["🟨🟦 buildActionGuidance(actionGuidance, availableActions)<br/>per-action pedagogy fragments (e.g. 'use MCQ<br/>sparingly...'), only the fragment for each<br/>currently-enabled action is included, each auto-<br/>prefixed with ⬜ that action's own registry label"]
         D6["🟨 Language-support directive — only when a<br/>support language is configured:<br/>⬜ generic default text, OR<br/>🟦 the resolved definition's full-replace languageSupportDirective"]
-        D7["🟨⬜ Dual-transcript note — only when the learner's<br/>audio was transcribed in two languages at once"]
+        D7["Direct audio only — transcribe the attached learner audio"]
         D8["🟨🟦 First-turn greeting instruction<br/>'[Instructions for your first response]: {greeting}'<br/>— only when messages.length === 0"]
         RESOLVE2 --> BASE --> D1 --> D2 --> D3 --> D4 --> D5 --> D6 --> D7 --> D8
     end

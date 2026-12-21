@@ -1,5 +1,6 @@
 "use client";
 
+import { catalogModelLabel } from "@/lib/ai/catalog/helpers";
 import type { CatalogModelStatus, ModelCatalogEntry } from "@/lib/ai/catalog/types";
 
 const STATUS_LABEL: Record<CatalogModelStatus, string> = {
@@ -37,7 +38,7 @@ export default function AiCatalogModelRow({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-medium">{model.label}</p>
+          <p className="font-medium">{catalogModelLabel(model)}</p>
           <p className="font-mono text-xs text-muted-foreground">{model.id}</p>
         </div>
         <span

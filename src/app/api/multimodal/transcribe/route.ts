@@ -36,8 +36,8 @@ function collectAudioSegments(formData: FormData): Blob[] {
       ? Number.parseInt(segmentCountRaw, 10)
       : 0;
 
-  // Sarvam client always sends segmentCount + audio_0…n (including n=1).
-  if (Number.isFinite(segmentCount) && segmentCount >= 1) {
+  // Older Sarvam clients send one file per segment.
+  if (Number.isFinite(segmentCount) && segmentCount >= 1 && segmentCount <= 100) {
     const segments: Blob[] = [];
     for (let i = 0; i < segmentCount; i++) {
       const item = formData.get(`audio_${i}`);
@@ -58,21 +58,9 @@ function collectAudioSegments(formData: FormData): Blob[] {
   return [];
 }
 
-export interface TranscribeCandidate {
-  language: string;
-  text: string;
-}
-
 export interface TranscribeResponse {
   text: string;
-  /** Present only when dual transcription was performed (two non-empty candidates). */
-  candidates?: TranscribeCandidate[];
-  /**
-   * The ai_invocations row that produced `text`. Only set when exactly one
-   * underlying transcribe() call produced it (single segment, single
-   * language) — chunked/dual transcription involves multiple invocations, so
-   * there's no single row to point to.
-   */
+  /** Chunked recordings have no single invocation ID. */
   invocationId?: string | null;
   /** Which STT model/provider/key produced this transcription — always known, unlike invocationId. */
   aiMetadata?: {
@@ -98,7 +86,10 @@ export async function POST(request: NextRequest) {
     }
 
     const catalogEntry = getCatalogEntry(sessionConfig.sttModelId);
-    if (!catalogEntry) {
+    // Keep the file endpoint compatible with clients opened before the streaming upgrade.
+    const acceptsFiles = catalogEntry?.sttDelivery === "batch" ||
+      ["cartesia-ink-whisper", "openai-gpt-4o-mini-transcribe", SARVAM_STT_CATALOG_MODEL_ID].includes(sessionConfig.sttModelId);
+    if (!catalogEntry || !catalogEntry.tasks.includes("speech_to_text") || !acceptsFiles) {
       return NextResponse.json(
         { error: "STT model unavailable or provider not configured" },
         { status: 400 },
@@ -213,195 +204,32 @@ export async function POST(request: NextRequest) {
 
       const fallbackAudioMs = Number.isFinite(recordingDurationMs) ? recordingDurationMs : null;
 
-      /**
-       * Transcribe all segments for a given language hint, returning the joined
-       * text plus the invocation that produced it. `invocationId` is only
-       * non-null for a single-segment call — a chunked call spans multiple
-       * ai_invocations rows, so there's no single one to point to.
-       */
-      const transcribeAll = async (
-        language: string,
-      ): Promise<{ text: string; invocationId: string | null }> => {
-        if (isChunked) {
-          const parts: string[] = [];
-          for (const segment of segments) {
-            const buffer = Buffer.from(await segment.arrayBuffer());
-            if (buffer.length < 500) continue;
-            const filename =
-              segment instanceof File && segment.name
-                ? segment.name
-                : "recording.webm";
-            const mimeType = segment.type || "audio/webm";
-            const result = await sttClient.transcribe({
-              signal: request.signal,
-              audio: buffer,
-              filename,
-              mimeType,
-              language,
-              fallbackAudioMs,
-            });
-            const part = (result.text ?? "").trim();
-            if (part) parts.push(part);
-          }
-          return { text: parts.join(" "), invocationId: null };
+      // Each recording gets one language pass, including older segmented uploads.
+      const parts: string[] = [];
+      let invocationId: string | null = null;
+      for (const segment of isChunked ? segments : segments.slice(0, 1)) {
+        const audio = Buffer.from(await segment.arrayBuffer());
+        if (audio.length < 500) {
+          if (isChunked) continue;
+          return NextResponse.json({ error: "Audio too short" }, { status: 400 });
         }
-
-        const audio = segments[0]!;
-        const buffer = Buffer.from(await audio.arrayBuffer());
-        if (buffer.length < 500) return { text: "", invocationId: null };
-        const filename =
-          audio instanceof File && audio.name ? audio.name : "recording.webm";
-        const mimeType = audio.type || "audio/webm";
         const result = await sttClient.transcribe({
           signal: request.signal,
-          audio: buffer,
-          filename,
-          mimeType,
-          language,
-          fallbackAudioMs,
+          audio,
+          filename: segment instanceof File && segment.name ? segment.name : "recording.webm",
+          mimeType: segment.type || "audio/webm",
+          language: sessionConfig.language,
+          fallbackAudioMs: isChunked ? null : fallbackAudioMs,
         });
-        return { text: (result.text ?? "").trim(), invocationId: result.invocationId };
-      };
-
+        if (result.text.trim()) parts.push(result.text.trim());
+        if (!isChunked) invocationId = result.invocationId;
+      }
+      const text = parts.join(" ");
       const aiMetadata = {
         aiKeySource: sttClient.modelMeta.keySource,
         aiProvider: sttClient.modelMeta.provider,
         aiModelId: sttClient.modelMeta.modelId,
       };
-
-      const supportLanguage = sessionConfig.supportLanguage?.trim();
-      const isDual =
-        Boolean(supportLanguage) && supportLanguage !== sessionConfig.language;
-
-      if (isDual) {
-        // Parallel transcription: same audio, two language hints.
-        const [primaryResult, supportResult] = await Promise.allSettled([
-          transcribeAll(sessionConfig.language),
-          transcribeAll(supportLanguage!),
-        ]);
-
-        const primaryText =
-          primaryResult.status === "fulfilled" ? primaryResult.value.text : "";
-        const supportText =
-          supportResult.status === "fulfilled" ? supportResult.value.text : "";
-        const primaryInvocationId =
-          primaryResult.status === "fulfilled" ? primaryResult.value.invocationId : null;
-        const supportInvocationId =
-          supportResult.status === "fulfilled" ? supportResult.value.invocationId : null;
-
-        if (primaryResult.status === "rejected") {
-          console.warn(
-            "[konvo-voice/transcribe] primary language transcription failed:",
-            primaryResult.reason,
-          );
-        }
-        if (supportResult.status === "rejected") {
-          console.warn(
-            "[konvo-voice/transcribe] support language transcription failed:",
-            supportResult.reason,
-          );
-        }
-
-        const candidates: TranscribeCandidate[] = [];
-        if (primaryText) candidates.push({ language: sessionConfig.language, text: primaryText });
-        if (supportText) candidates.push({ language: supportLanguage!, text: supportText });
-
-        console.log(
-          `[konvo-voice/transcribe] dual primary=${sessionConfig.language} support=${supportLanguage} ` +
-            `primaryLen=${primaryText.length} supportLen=${supportText.length}`,
-        );
-
-        if (candidates.length === 0) {
-          if (primaryResult.status === "rejected") throw primaryResult.reason;
-          if (supportResult.status === "rejected") throw supportResult.reason;
-          return NextResponse.json(
-            {
-              error: "No speech detected",
-              details:
-                "The transcription service returned no text. The recording may be silent or unsupported.",
-            },
-            { status: 422 },
-          );
-        }
-
-        if (candidates.length === 1) {
-          // Only one reading succeeded — treat as single mode (no dual-pick needed).
-          // Whichever side survived is the one that produced this text; the other
-          // was empty, so there's exactly one relevant invocation.
-          const soleInvocationId = primaryText ? primaryInvocationId : supportInvocationId;
-          return NextResponse.json({
-            text: candidates[0]!.text,
-            invocationId: soleInvocationId,
-            aiMetadata,
-          } satisfies TranscribeResponse);
-        }
-
-        // Both candidates resolved — two invocations contributed, and the final
-        // pick between them happens downstream (the LLM chooses via
-        // userTranscript), so there's no single STT invocation to attribute yet.
-        return NextResponse.json({
-          text: primaryText,
-          candidates,
-          aiMetadata,
-        } satisfies TranscribeResponse);
-      }
-
-      // ── Single-language path (unchanged behavior) ──────────────────────────
-      if (isChunked) {
-        const parts: string[] = [];
-        for (const segment of segments) {
-          const buffer = Buffer.from(await segment.arrayBuffer());
-          if (buffer.length < 500) continue;
-          const filename =
-            segment instanceof File && segment.name
-              ? segment.name
-              : "recording.webm";
-          const mimeType = segment.type || "audio/webm";
-          const result = await sttClient.transcribe({
-            signal: request.signal,
-            audio: buffer,
-            filename,
-            mimeType,
-            language: sessionConfig.language,
-            fallbackAudioMs,
-          });
-          const part = (result.text ?? "").trim();
-          if (part) parts.push(part);
-        }
-
-        const text = parts.join(" ");
-        console.log(
-          `[konvo-voice/transcribe] provider=sarvam chunks=${segments.length} transcriptLen=${text.length}`,
-        );
-
-        if (!text) {
-          return NextResponse.json(
-            {
-              error: "No speech detected",
-              details:
-                "The transcription service returned no text across all segments.",
-            },
-            { status: 422 },
-          );
-        }
-
-        // Multiple chunks contributed — no single invocation to attribute to.
-        return NextResponse.json({ text, aiMetadata } satisfies TranscribeResponse);
-      }
-
-      const audio = segments[0]!;
-      const buffer = Buffer.from(await audio.arrayBuffer());
-      if (buffer.length < 500) {
-        return NextResponse.json(
-          {
-            error: "Audio too short",
-            details: "Recording was empty or too brief to transcribe.",
-          },
-          { status: 400 },
-        );
-      }
-
-      const { text, invocationId } = await transcribeAll(sessionConfig.language);
       if (!text) {
         return NextResponse.json(
           {

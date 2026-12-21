@@ -193,17 +193,7 @@ export function buildMultimodalDirectives(input: {
   });
   if (languageDirective) lines.push(languageDirective);
 
-  if (input.transcriptResolution?.kind === "dual_stt") {
-    const { primaryLabel, supportLabel } = input.transcriptResolution;
-    lines.push(
-      `DUAL TRANSCRIPT: The learner's audio was transcribed in two languages simultaneously ` +
-        `(${primaryLabel} and ${supportLabel}). The message you receive contains both readings. ` +
-        `Exactly one is coherent and correct — the other is garbled output from the wrong language ` +
-        `model. Identify the coherent reading and copy it verbatim into \`userTranscript\`, with ` +
-        `zero edits — do not fix, correct, normalize, or otherwise alter it in any way, even if it ` +
-        `looks like an obvious mistake. Then respond to it. Ignore the garbled reading entirely.`,
-    );
-  } else if (input.transcriptResolution?.kind === "direct_audio") {
+  if (input.transcriptResolution?.kind === "direct_audio") {
     lines.push(
       `DIRECT AUDIO INPUT: The learner's utterance is attached as raw audio — no speech-to-text ` +
         `ran on it. Transcribe exactly what you hear into \`userTranscript\`, in the language the ` +

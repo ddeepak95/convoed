@@ -1,5 +1,8 @@
 import "server-only";
 
+import type { LiveSttInput, LiveSttProgress } from "@/lib/konvo-voice/speech/liveTypes";
+import { streamSpeech } from "@/lib/konvo-voice/speech/providers/liveStt";
+import { limited } from "@/lib/konvo-voice/speech/providers/elevenlabs/capacity";
 import type { AiInvocationModelMeta } from "@/lib/ai/logging/types";
 import {
   completeAiInvocation,
@@ -37,6 +40,7 @@ import type { AiCallContext } from "./model";
 
 export interface MeteredSttClient {
   readonly modelMeta: AiInvocationModelMeta;
+  stream(input: LiveSttInput): Promise<{ text: string; invocationId: string | null }>;
   /** Writes its own ai_invocations row (speech_to_text). */
   transcribe(
     input: TranscribeInput,
@@ -102,6 +106,46 @@ class MeteredSttClientImpl implements MeteredSttClient {
     private readonly institutionId: string | null,
     private readonly walletId: string | null,
   ) {}
+
+  async stream(input: LiveSttInput) {
+    if (!this.apiModelId || !this.apiKey) throw new AiNotConfiguredError();
+    const startedAtMs = Date.now();
+    const invocationId = await startAiInvocation({
+      appFunctionKey: "speech_to_text", usageType: "speech_to_text", model: this.modelMeta,
+      ...contextInvocationFields(this.context, this.institutionId, this.walletId),
+      sdkRequest: { delivery: "stream", language: input.language },
+    });
+    const progress: LiveSttProgress = { source: "measured", audioMs: 0 };
+    const session = { ...input, progress, provider: this.provider.id, model: this.apiModelId, key: this.apiKey };
+    let text: string | undefined;
+    try {
+      if (this.provider.id === "elevenlabs") {
+        for await (const result of limited(this.apiKey, "stt", 1, input.signal, async function* ({ signal }) {
+          yield await streamSpeech({ ...session, signal });
+        })) text = result;
+      } else {
+        text = await streamSpeech(session);
+      }
+      if (text === undefined) throw new Error("No transcription result.");
+      return { text, invocationId };
+    } finally {
+      // An interrupted stream can already have consumed billable audio.
+      if (invocationId && text === undefined && !progress.audioMs) {
+        await failAiInvocation(invocationId, new Error("Live transcription did not start."), startedAtMs);
+      } else if (invocationId) {
+        const tokens = progress.providerTokens;
+        await completeAiInvocation(invocationId, {
+          sdkResponse: { text, usage: progress },
+          interruption: text === undefined ? "Live transcription interrupted." : undefined,
+          finishReason: text === undefined ? "interrupted" : "stop",
+          audioMs: progress.audioMs, metricSource: tokens ? "provider" : progress.source,
+          providerRequestId: progress.providerRequestId,
+          tokenDetails: tokens ? { audioInputTokens: tokens.audio, textOutputTokens: tokens.output } : null,
+          sttAudioInputTokens: tokens?.audio, sttOutputTokens: tokens?.output,
+        }, startedAtMs);
+      }
+    }
+  }
 
   async transcribe(
     input: TranscribeInput,

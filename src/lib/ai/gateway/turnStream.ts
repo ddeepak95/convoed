@@ -65,24 +65,11 @@ export function buildTurnSchema(
   };
 
   if (transcriptResolution) {
-    const userTranscriptField =
-      transcriptResolution.kind === "dual_stt"
-        ? z
-            .string()
-            .describe(
-              "The learner's utterance as you understood it. Identify which of the two " +
-                "STT readings you were given is coherent, then copy that reading verbatim " +
-                "into this field — with zero edits. Do not fix, correct, normalize, or " +
-                "otherwise alter it in any way, even if it looks like an obvious mistake. " +
-                "This field MUST be the transcript you respond to.",
-            )
-        : z
-            .string()
-            .describe(
-              "Transcribe exactly what the learner said in the attached audio, in the " +
-                "language they actually spoke. If the audio is silent, unintelligible, or " +
-                "contains no speech, set this to an empty string.",
-            );
+    const userTranscriptField = z.string().describe(
+      "Transcribe exactly what the learner said in the attached audio, in the " +
+        "language they actually spoke. If the audio is silent, unintelligible, or " +
+        "contains no speech, set this to an empty string.",
+    );
 
     return z.object({
       userTranscript: userTranscriptField,

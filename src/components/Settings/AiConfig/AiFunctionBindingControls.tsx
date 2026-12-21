@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  catalogModelLabel,
   formatReasoningLabel,
   getModelEntry,
   getProviderEntry,
@@ -141,7 +142,7 @@ export default function AiFunctionBindingControls({
                   </SelectItem>
                 )}
                 {eligible.map((model) => (
-                  <SelectItem key={model.id} value={model.id}>{model.label}</SelectItem>
+                  <SelectItem key={model.id} value={model.id}>{catalogModelLabel(model)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
