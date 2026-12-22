@@ -25,7 +25,7 @@ export default function ConversationCalculatorPage() {
         <p className="mt-3 mb-8 text-center text-lg text-muted-foreground">
           Compare three ways to run the same activities with your class.
         </p>
-        <ConversationCalculator />
+        <ConversationCalculator syncUrl />
       </main>
     </div>
   );

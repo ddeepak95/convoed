@@ -1,4 +1,28 @@
 export const defaultInputs = { students: "60", conversations: "5", turns: "10" };
+
+export function calculatorInputs(params: URLSearchParams): typeof defaultInputs {
+  function read(key: string, fallback: string) {
+    const value = params.get(key);
+    return value && /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0
+      ? String(Number(value)) : fallback;
+  }
+  const inputs = {
+    students: read("students", defaultInputs.students),
+    conversations: read("conversations", defaultInputs.conversations),
+    turns: read("exchanges", defaultInputs.turns),
+  };
+  return estimateConversations(inputs) ? inputs : defaultInputs;
+}
+
+export function calculatorUrl(href: string, inputs: typeof defaultInputs) {
+  if (!estimateConversations(inputs)) return href;
+  const url = new URL(href);
+  url.searchParams.set("students", String(Number(inputs.students)));
+  url.searchParams.set("conversations", String(Number(inputs.conversations)));
+  url.searchParams.set("exchanges", String(Number(inputs.turns)));
+  return url.href;
+}
+
 export const estimateNote =
   "Estimates are based on historical charges across ConvoEd’s AI features, such as template and activity creation, student–AI conversations, audio processing, question generation, suggested replies and evaluation. Actual usage may vary.";
 

@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defaultInputs, estimateConversations } from "../src/lib/conversationEstimate";
+import { calculatorInputs, calculatorUrl, defaultInputs, estimateConversations } from "../src/lib/conversationEstimate";
+
+test("shared calculator links restore all values and preserve unrelated parameters and fragments", () => {
+  const base = "https://example.org/tools/conversation-calculator?source=email&students=20#estimate";
+  const inputs = { students: "90", conversations: "7", turns: "12" };
+  const link = calculatorUrl(base, inputs);
+  assert.equal(link, "https://example.org/tools/conversation-calculator?source=email&students=90&conversations=7&exchanges=12#estimate");
+  assert.deepEqual(calculatorInputs(new URL(link).searchParams), inputs);
+  assert.equal(calculatorUrl(link, { ...inputs, students: "" }), link);
+});
+
+test("missing and invalid parameters use defaults", () => {
+  assert.deepEqual(calculatorInputs(new URLSearchParams()), defaultInputs);
+  assert.deepEqual(calculatorInputs(new URLSearchParams("students=75&conversations=0&exchanges=1.5")),
+    { ...defaultInputs, students: "75" });
+  assert.deepEqual(calculatorInputs(new URLSearchParams("students=9007199254740991")), defaultInputs);
+});
 
 function calculate(changes: Partial<typeof defaultInputs> = {}) {
   const result = estimateConversations({ ...defaultInputs, ...changes });

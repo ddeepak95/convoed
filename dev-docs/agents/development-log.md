@@ -4,6 +4,8 @@ Add one short entry per meaningful change in the same pull request, newest first
 
 ## 2026-12-22 - Conversation credit calculator
 
+- Made calculator estimates shareable through the students, conversations and exchanges query parameters. Added round-trip and invalid input tests.
+
 - Added a [conversation calculator](../plans/2026-12-22-credit-calculator.md) at `/tools/conversation-calculator` with direct public access and a `noindex` directive. Three estimates include shared preparation and additional AI interactions, with purchases in 7,000-credit packs at $10 each. Targeted tests, ESLint and TypeScript passed. Visual and interaction checks remain with the developer.
 
 ## 2026-12-22 - Quick Start videos

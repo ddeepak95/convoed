@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AudioLines, Keyboard, Mic } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { defaultInputs, estimateConversations, estimateNote, formatCredits } from "@/lib/conversationEstimate";
+import { calculatorInputs, calculatorUrl, defaultInputs, estimateConversations, estimateNote, formatCredits } from "@/lib/conversationEstimate";
 
 const presentation = {
   text: { icon: Keyboard, color: "#c8376c", tint: "#faebf0", description: "Students read and type their replies." },
@@ -14,10 +14,29 @@ const presentation = {
   live: { icon: AudioLines, color: "#087c86", tint: "#e9fbfc", description: "Students speak with the AI in a live voice session." },
 };
 
-export default function ConversationCalculator() {
+function updateUrl(inputs: typeof defaultInputs) {
+  const href = calculatorUrl(window.location.href, inputs);
+  if (href !== window.location.href) window.history.replaceState(null, "", href);
+}
+
+export default function ConversationCalculator({ syncUrl = false }: { syncUrl?: boolean }) {
   const id = useId();
   const [inputs, setInputs] = useState(defaultInputs);
   const estimate = estimateConversations(inputs);
+
+  useEffect(() => {
+    if (!syncUrl) return;
+    const pathname = window.location.pathname;
+    function restore() {
+      if (window.location.pathname !== pathname) return;
+      const values = calculatorInputs(new URLSearchParams(window.location.search));
+      setInputs(values);
+      updateUrl(values);
+    }
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [syncUrl]);
 
   function field(name: keyof typeof inputs, label: string) {
     const fieldId = id + name;
@@ -26,7 +45,11 @@ export default function ConversationCalculator() {
         <Label htmlFor={fieldId}>{label}</Label>
         <Input id={fieldId} type="number" min={1} step={1} required value={inputs[name]}
           className="h-11 tabular-nums md:text-lg"
-          onChange={event => setInputs({ ...inputs, [name]: event.target.value })} />
+          onChange={event => {
+            const next = { ...inputs, [name]: event.target.value };
+            setInputs(next);
+            if (syncUrl) updateUrl(next);
+          }} />
       </div>
     );
   }
