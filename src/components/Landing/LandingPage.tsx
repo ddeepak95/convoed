@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import YouTubeEmbed from "@/components/Shared/YouTubeEmbed";
 import {
   Card,
   CardDescription,
@@ -312,6 +313,10 @@ export default function LandingPage() {
       <section className="py-12 sm:py-14 bg-background">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center space-y-5">
+            <YouTubeEmbed
+              videoUrl="https://youtu.be/5Ak8JupXuxk"
+              title="Introducing ConvoEd"
+            />
             <p className="text-xl sm:text-2xl font-semibold text-foreground leading-snug">
               ConvoEd acts as your teaching assistant. You define the activity
               and learning goals; ConvoEd conducts each conversation and brings

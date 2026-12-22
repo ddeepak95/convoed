@@ -2,6 +2,15 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-22 - Quick Start videos
+
+- Made the Introduction the docs homepage, redirected the old URL and removed the duplicate header link. Verified the built homepage video, navigation and guide links after typechecking.
+- Restored the introductory video and guide index at `/docs/intro`. Added a separate Getting Started walkthrough and verified the three videos and cross-links in the generated docs. TypeScript and the docs build passed.
+- Replaced the docs homepage illustration with the short video and added Quick Overview to the navigation and sidebar. TypeScript and the docs build passed. Verified the video IDs in all three generated pages.
+- Added the two-minute overview to the docs homepage, the detailed walkthrough to Getting Started and the introduction to the website homepage. Verified the generated docs pages with an isolated Docusaurus cache, both TypeScript checks and landing page lint.
+- Reframed the overview to keep the spoken exchange steady and show the full feedback panel. Checked all 24 callouts in rendered frames and verified unchanged narration timing and runtime.
+- Recorded [two Quick Start walkthroughs](../plans/2026-12-22-quick-start-videos.md) with local demo classes. Verified both submissions and added Deepak narration, spoken examples, captions and timed button outlines. The [1:39 overview](../plans/short_script.md) uses normal-speed narration, pauses and a template recap before the closing. Regenerated four voiceovers from the Clueso edits and verified timing in the 7:39 walkthrough. The [revised script](../plans/script.md) adds narrated transitions, AI configuration, context, student sign-in and feedback editing. Existing Pari M recordings supply the student voice because fresh synthesis was unavailable.
+
 ## 2026-12-22 - Activity Edit and route audit
 
 - [Phase 4](../plans/2026-12-22-navigation-performance.md) inventories 78 pages and 54 handlers. Parallel editor reads, deferred dialogs and tab-specific institution reads reduce first-visit work. Local Chromium verified Students, editor retry, preview focus and representative teacher, student and administrator paths. Survey creation redirected under the fixture policy. Frame timing corrected the repeat template estimate to a 346 ms local median.
