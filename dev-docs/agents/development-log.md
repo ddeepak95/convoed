@@ -4,7 +4,7 @@ Add one short entry per meaningful change in the same pull request, newest first
 
 ## 2026-12-22 - Activity Edit and route audit
 
-- [Phase 4](../plans/2026-12-22-navigation-performance.md) inventories 78 pages and 54 handlers. Parallel editor reads, deferred dialogs and tab-specific institution reads reduce first-visit work. Local Chromium verified Students, editor retry, preview focus and representative teacher, student and administrator paths. Survey creation redirected under the fixture policy.
+- [Phase 4](../plans/2026-12-22-navigation-performance.md) inventories 78 pages and 54 handlers. Parallel editor reads, deferred dialogs and tab-specific institution reads reduce first-visit work. Local Chromium verified Students, editor retry, preview focus and representative teacher, student and administrator paths. Survey creation redirected under the fixture policy. Frame timing corrected the repeat template estimate to a 346 ms local median.
 
 ## 2026-12-22 - Template preview focus
 
