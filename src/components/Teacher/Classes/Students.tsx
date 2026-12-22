@@ -7,7 +7,6 @@ import { Class, ProgressViewConfig } from "@/types/class";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMyClassTeacherRole } from "@/hooks/swr";
-import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   MutedPrimaryTabsList,
@@ -76,7 +75,6 @@ export default function Students({
   classData,
   showAnalyticsTab,
 }: StudentsProps) {
-  const router = useTrackedRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { user } = useAuth();
@@ -127,9 +125,9 @@ export default function Students({
       for (const [k, v] of current.entries()) {
         ordered.append(k, v);
       }
-      router.replace(`${pathname}?${ordered.toString()}`);
+      window.history.replaceState(null, "", `${pathname}?${ordered.toString()}${window.location.hash}`);
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   const {

@@ -10,6 +10,7 @@ import { useInteractionSupportByAssignment } from "@/hooks/swr/useAudioInputSupp
 import { Button } from "@/components/ui/button";
 import { InfoBanner } from "@/components/ui/info-banner";
 import { showErrorToast, showWarningToast } from "@/lib/toast";
+import { ConversationStatus } from "@/components/Shared/KonvoVoice/ConversationStatus";
 import { EvaluatingIndicator } from "@/components/Shared/EvaluatingIndicator";
 import { DEFAULT_KONVO_SESSION_CONFIG } from "@/components/Shared/KonvoVoice/defaultSessionConfig";
 import { useAudioRecorder } from "@/components/Shared/KonvoVoice/useAudioRecorder";
@@ -296,6 +297,8 @@ export function MultimodalInputArea({
   }, []);
   const [playingMessageId, setPlayingMessageId] = React.useState<string | null>(null);
   const [isStarting, setIsStarting] = React.useState(false);
+  const startInFlight = React.useRef(false);
+  const [awaitingOutput, setAwaitingOutput] = React.useState(false);
   const [processingRecording, setIsTranscribing] = React.useState(false);
   const [isAssistantTurnActive, setIsAssistantTurnActive] =
     React.useState(false);
@@ -468,9 +471,7 @@ export function MultimodalInputArea({
   // time the learner clicks Start; handleStart still awaits it to guarantee
   // ordering. See dev-docs/plans/attempt-identity-plan.md Phase E.
   const attemptStartPromiseRef = React.useRef<Promise<MultimodalAttempt | null> | null>(null);
-  // True once starting the attempt has failed — disables "Start Activity"
-  // (there's no retry path: attemptStartPromiseRef never re-invokes startAttempt
-  // once it has settled, so a fresh click can't succeed where the first didn't).
+  const [canRetryPreparation, setCanRetryPreparation] = React.useState(false);
   const [attemptBlocked, setAttemptBlocked] = React.useState(false);
   // Latest attempt-start failure message. A ref (not state) so handleStart can
   // read it synchronously right after startAttempt settles without waiting on
@@ -483,10 +484,8 @@ export function MultimodalInputArea({
   > = {
     quota_exceeded: (detail) =>
       `${detail || "This class is out of AI credits."} Contact your instructor.`,
-    server_error: (detail) =>
-      detail || "Couldn't start this activity. Please refresh and try again.",
-    network_error: () =>
-      "Couldn't start this activity. Please refresh and try again.",
+    server_error: (detail) => detail || "Couldn't prepare this activity. Please try again.",
+    network_error: () => "Couldn't reach the server. Check your connection and try again.",
   };
 
   // Single funnel for every attempt-start failure: derives the user-facing
@@ -506,6 +505,7 @@ export function MultimodalInputArea({
       }
       startErrorMessageRef.current = message;
       setError(message);
+      setCanRetryPreparation(kind !== "quota_exceeded");
       setAttemptBlocked(true);
     },
     // ATTEMPT_START_FAILURE_MESSAGES is a fresh object each render but its
@@ -516,6 +516,7 @@ export function MultimodalInputArea({
 
   const startAttempt = React.useCallback(async (): Promise<MultimodalAttempt | null> => {
     try {
+      const preparation = speechTiming();
       const res = await fetch("/api/multimodal/attempt-start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -538,6 +539,7 @@ export function MultimodalInputArea({
           isQuotaExceeded ? "quota_exceeded" : "server_error",
           errorData.error,
         );
+        if (res.status < 500 && res.status !== 408 && res.status !== 429) setCanRetryPreparation(false);
         return null;
       }
       startErrorMessageRef.current = null;
@@ -559,6 +561,10 @@ export function MultimodalInputArea({
         live: data.conversationMode === "gemini-4-live",
         documentGuided: data.documentGuided,
       };
+      if (preparation) {
+        preparation.mark("ready");
+        console.debug("[speech timing] attempt preparation (ms)", preparation.snapshot().ready);
+      }
       setAttempt(resolved);
       return resolved;
     } catch (startError) {
@@ -575,9 +581,18 @@ export function MultimodalInputArea({
   ]);
 
   React.useEffect(() => {
+    // Strict Mode replays effects. Reuse the reservation for this mounted question.
+    attemptStartPromiseRef.current ??= startAttempt();
+  }, [startAttempt]);
+
+  function retryPreparation() {
+    if (!canRetryPreparation || !startErrorMessageRef.current) return;
+    startErrorMessageRef.current = null;
+    setCanRetryPreparation(false);
+    setAttemptBlocked(false);
+    setError(null);
     attemptStartPromiseRef.current = startAttempt();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }
 
   const ensureAttemptStarted = React.useCallback(async () => {
     if (attempt) return attempt;
@@ -586,7 +601,7 @@ export function MultimodalInputArea({
     return pending;
   }, [attempt, startAttempt]);
 
-  const hasStarted = messages.length > 0 || isStarting;
+  const hasStarted = messages.length > 0 || isStarting || isAssistantTurnActive;
 
   const phase: ChatPhase = React.useMemo(() => {
     if (!hasStarted && !isStarting) return "not_started";
@@ -904,6 +919,7 @@ export function MultimodalInputArea({
       if (assistantTurnSeqRef.current !== turnId) return;
       setIsAssistantTurnActive(false);
       setIsThinking(false);
+      setAwaitingOutput(false);
       setIsSpeaking(false);
       setIsStarting(false);
       setIsReconnecting(false);
@@ -988,6 +1004,7 @@ export function MultimodalInputArea({
   }, [hasStarted, maxAttemptsReached, attemptBlocked, isEvaluating, prepareGreeting]);
 
   React.useEffect(() => () => {
+    startInFlight.current = false;
     startingRef.current?.cancel();
     startingRef.current = null;
   }, []);
@@ -1001,6 +1018,7 @@ export function MultimodalInputArea({
       const turnId = ++assistantTurnSeqRef.current;
       setIsAssistantTurnActive(true);
       setIsThinking(true);
+      setAwaitingOutput(true);
       setIsSpeaking(false);
       setError(null);
       setIsReconnecting(false);
@@ -1047,6 +1065,7 @@ export function MultimodalInputArea({
             });
           }
           activeAssistantTurnRef.current.ttsStarted = true;
+          setAwaitingOutput(false);
           setIsSpeaking(true);
         },
       });
@@ -1170,7 +1189,16 @@ export function MultimodalInputArea({
             // Silent server retry in progress — surface "Reconnecting…".
             setIsReconnecting(true);
           } else if (event.type === "text-delta") {
-            timing?.mark("firstTextReceived");
+            if (!assistantText.trim() && event.content.trim()) {
+              timing?.mark("firstTextReceived");
+              setAwaitingOutput(false);
+              if (timing && history.length === 0) {
+                requestAnimationFrame(() => {
+                  timing.mark("firstTextFrame");
+                  console.debug("[speech timing] Start to first text frame (ms)", timing.snapshot().firstTextFrame);
+                });
+              }
+            }
             setIsReconnecting(false);
             assistantText += event.content;
             activeAssistantTurnRef.current.text = assistantText;
@@ -1179,6 +1207,8 @@ export function MultimodalInputArea({
           } else if (event.type === "end_conversation") {
             didEndConversation = true;
           } else if (event.type === "action_start") {
+            setAwaitingOutput(false);
+            setIsReconnecting(false);
             // The action is its own message. Ensure the (live) speech bubble
             // exists first so it precedes the card; it keeps streaming while the
             // loading card appears below.
@@ -1516,7 +1546,8 @@ export function MultimodalInputArea({
       );
       return;
     }
-    if (messagesRef.current.length > 0 || isStarting) return;
+    if (messagesRef.current.length > 0 || isStarting || startInFlight.current) return;
+    startInFlight.current = true;
     const timing = speechTiming();
     const warm = greetingRef.current;
     greetingRef.current = null;
@@ -1530,6 +1561,7 @@ export function MultimodalInputArea({
     if (!resolvedAttempt) {
       prepared?.cancel();
       startingRef.current = null;
+      startInFlight.current = false;
       setIsStarting(false);
       showErrorToast(
         startErrorMessageRef.current ??
@@ -1540,6 +1572,7 @@ export function MultimodalInputArea({
     if (resolvedAttempt.realtimeConversation) {
       prepared?.cancel();
       startingRef.current = null;
+      startInFlight.current = false;
       setIsStarting(false);
       return;
     }
@@ -1568,7 +1601,7 @@ export function MultimodalInputArea({
       console.error("Failed to reset prior conversation", resetError);
     }
     timing?.mark("resetEnd");
-    if (prepared && startingRef.current !== prepared) return;
+    if (!startInFlight.current || (prepared && startingRef.current !== prepared)) return;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         inputPanelRef.current?.scrollIntoView({
@@ -1581,6 +1614,7 @@ export function MultimodalInputArea({
       await runAssistantTurn([], { prepared, timing });
     } finally {
       startingRef.current = null;
+      startInFlight.current = false;
       setIsStarting(false);
     }
   }, [
@@ -1876,7 +1910,7 @@ export function MultimodalInputArea({
         const pendingStudentMessage: ChatMessage = {
           id: pendingMessageId,
           role: "student",
-          content: live ? (retry ? "Replaying recording..." : "Finalizing transcript...") : "Transcribing...",
+          content: live ? (retry ? "Replaying recording..." : "Finalizing transcript...") : "Converting your speech to text…",
           status: "transcribing",
         };
         setMessages((prev) => [...prev, pendingStudentMessage]);
@@ -2261,12 +2295,16 @@ export function MultimodalInputArea({
               {error}
             </InfoBanner>
           ) : null}
+          {!attempt && !attemptBlocked && <ConversationStatus phase="preparing" />}
+          {canRetryPreparation && (
+            <Button type="button" variant="outline" onClick={retryPreparation}>Retry preparation</Button>
+          )}
           <p className="text-sm text-muted-foreground text-center">
             {audioInputEnabled ? (
               <>
                 Begin the activity by clicking the button below and talk to the
                 AI assistant.
-                <br /> Wait for the assistant to start speaking.
+                <br /> Wait for the tutor’s first response.
                 {textInputEnabled
                   ? " You can speak by clicking the microphone icon, or type your message."
                   : " You can speak by clicking the microphone icon."}
@@ -2285,7 +2323,7 @@ export function MultimodalInputArea({
             disabled={isStarting || attemptBlocked || !attempt}
           >
             <Play className="h-4 w-4" />
-            {isStarting ? "Starting..." : "Start Activity"}
+            Start Activity
           </Button>
         </div>
       ) : (
@@ -2334,7 +2372,14 @@ export function MultimodalInputArea({
           )}
           <ContentBox
             tutorSpeech={{ messageId: isSpeaking ? speechMessageIdRef.current : null, analyser: playback.playbackAnalyser, getPosition: playback.getSpeechPosition, replay: replayAudioRef.current }}
-            pendingReply={isThinking && !isSpeaking && !isReconnecting && !messages.some(m => m.streaming)}
+            pendingReply={
+              isEvaluating || isSpeaking ? false
+                : isReconnecting ? "reconnecting"
+                : isStarting && !isAssistantTurnActive ? "starting"
+                : isTranscribing && !messages.some(m => m.status === "transcribing") ? "transcribing"
+                : awaitingOutput ? (hasBotStarted ? "replying" : "greeting")
+                : recorder.isRecording && !isTranscribing ? "listening" : false
+            }
             content={null}
             messages={messages}
             expandedMessageIds={expandedMessageIds}
@@ -2363,7 +2408,6 @@ export function MultimodalInputArea({
             retryDisabled={isAssistantTurnActive}
             retryAttemptCount={turnRetryCount}
           />
-          {isReconnecting && <p role="status" className="text-sm text-muted-foreground">Reconnecting...</p>}
           <div ref={inputPanelRef} className="w-full shrink-0">
               {retryRecording?.sessionId === sessionId && (
                 <div className="mb-2 flex flex-col items-center gap-1">
@@ -2425,7 +2469,7 @@ export function MultimodalInputArea({
           Maximum attempts reached.
         </p>
       )}
-      {isEvaluating ? <EvaluatingIndicator message={feedbackEnabled ? undefined : "Saving your conversation?"} /> : null}
+      {isEvaluating ? <EvaluatingIndicator message={feedbackEnabled ? "Reviewing your conversation and preparing feedback…" : "Saving your conversation…"} /> : null}
       {micRequestPending ? (
         <div
           className="fixed inset-0 z-[95] flex flex-col items-center justify-center gap-4 bg-black/60 backdrop-blur-[1px]"

@@ -1,5 +1,9 @@
 "use client";
 
+import { useSWRConfig } from "swr";
+import { useRoutePrefetch } from "@/hooks/useRoutePrefetch";
+import dynamic from "next/dynamic";
+import { InlineReads } from "@/providers/InlineReads";
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
@@ -28,22 +32,39 @@ import { Assignment } from "@/types/assignment";
 import { ActivityContent, ActivityConfig } from "@/components/Teacher/Assignments/ActivityDetails";
 import { useClassData } from "@/hooks/swr/useClasses";
 import { useTemplateById } from "@/hooks/swr/useActivityTemplates";
-import { SubmissionsListSection } from "@/components/Teacher/Assignments/SubmissionsListSection";
-import { AssignmentGradeReleaseBanner } from "@/components/Teacher/Assignments/AssignmentGradeReleaseBanner";
-import { SubmissionContentPanel } from "@/components/Teacher/Assignments/SubmissionContentPanel";
-import { SubmissionGradingPanel } from "@/components/Teacher/Assignments/SubmissionGradingPanel";
-import { SubmissionOverlayHeader } from "@/components/Teacher/Assignments/SubmissionOverlayHeader";
 import {
   submissionOverlayClasses,
   submissionOverlayGrainStyle,
 } from "@/components/Teacher/Assignments/submissionOverlayTheme";
-import { AssignmentLinkShare } from "@/components/Teacher/Assignments/AssignmentLinkShare";
 import { Share2, Award, CircleDot } from "lucide-react";
 import { showErrorToast } from "@/lib/toast";
-import {
-  invalidateSubmissionsCache,
-  useMaterialLinkedAcrossGroups,
-} from "@/hooks/swr";
+import { invalidateSubmissionsCache } from "@/hooks/swr/useSubmissions";
+import { useMaterialLinkedAcrossGroups } from "@/hooks/swr/useContentItems";
+
+const SubmissionsListSection = dynamic(
+  () => import("@/components/Teacher/Assignments/SubmissionsListSection").then(mod => mod.SubmissionsListSection),
+  { loading: () => <p role="status">Loading submission data...</p> },
+);
+const AssignmentGradeReleaseBanner = dynamic(
+  () => import("@/components/Teacher/Assignments/AssignmentGradeReleaseBanner").then(mod => mod.AssignmentGradeReleaseBanner),
+  { loading: () => <p role="status">Loading submission data...</p> },
+);
+const SubmissionContentPanel = dynamic(
+  () => import("@/components/Teacher/Assignments/SubmissionContentPanel").then(mod => mod.SubmissionContentPanel),
+  { loading: () => <p role="status">Loading submission data...</p> },
+);
+const SubmissionGradingPanel = dynamic(
+  () => import("@/components/Teacher/Assignments/SubmissionGradingPanel").then(mod => mod.SubmissionGradingPanel),
+  { loading: () => <p role="status">Loading submission data...</p> },
+);
+const SubmissionOverlayHeader = dynamic(
+  () => import("@/components/Teacher/Assignments/SubmissionOverlayHeader").then(mod => mod.SubmissionOverlayHeader),
+  { loading: () => <p role="status">Loading submission data...</p> },
+);
+const AssignmentLinkShare = dynamic(
+  () => import("@/components/Teacher/Assignments/AssignmentLinkShare").then(mod => mod.AssignmentLinkShare),
+  { loading: () => <p role="status">Loading sharing options...</p> },
+);
 
 interface AssignmentDetailClientProps {
   initialAssignment: Assignment;
@@ -105,10 +126,7 @@ export default function AssignmentDetailClient({
     const current = new URLSearchParams(searchParams.toString());
     current.set("tab", value);
     current.delete("id");
-    router.replace(
-      `/teacher/classes/${classId}/activity/${assignmentId}?${current.toString()}`,
-      { scroll: false },
-    );
+    window.history.replaceState(null, "", "?" + current.toString() + window.location.hash);
   };
 
   // Submission detail view state.
@@ -156,9 +174,7 @@ export default function AssignmentDetailClient({
     const q = new URLSearchParams(searchParams.toString());
     q.set("tab", "submissions");
     q.set("id", id);
-    router.push(
-      `/teacher/classes/${classId}/activity/${assignmentId}?${q.toString()}`,
-    );
+    window.history.pushState(null, "", "?" + q.toString() + window.location.hash);
   };
 
   const handleCloseSubmission = () => {
@@ -204,13 +220,16 @@ export default function AssignmentDetailClient({
     router.push(`/teacher/classes/${classId}?${qs.toString()}`);
   };
 
+  const query = searchParams.toString();
+  const editHref = `/teacher/classes/${classId}/activity/${assignmentId}/edit${query ? "?" + query : ""}`;
+  const warmEditor = useRoutePrefetch(editHref);
+  const { mutate } = useSWRConfig();
   const handleEdit = () => {
-    const qs = searchParams.toString();
-    router.push(
-      `/teacher/classes/${classId}/activity/${assignmentId}/edit${
-        qs ? `?${qs}` : ""
-      }`,
-    );
+    // Details and Edit read the same full effective assignment.
+    void mutate(["assignmentByIdTeacher", assignmentId], (cached?: Assignment) =>
+      cached && cached.updated_at > assignmentData.updated_at ? cached : assignmentData,
+      { revalidate: false });
+    router.push(editHref);
   };
 
   const handleDelete = async () => {
@@ -293,7 +312,7 @@ export default function AssignmentDetailClient({
                 variant="hero"
               />
             </div>
-            <DropdownMenu>
+            <DropdownMenu onOpenChange={open => { if (open) warmEditor(); }}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline">Options</Button>
               </DropdownMenuTrigger>
@@ -307,7 +326,7 @@ export default function AssignmentDetailClient({
                   <Share2 className="h-4 w-4 mr-2" />
                   Share Links
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleEdit}>Edit</DropdownMenuItem>
+                <DropdownMenuItem onFocus={warmEditor} onClick={handleEdit}>Edit</DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={handleDelete}
                   className="text-destructive"
@@ -360,7 +379,9 @@ export default function AssignmentDetailClient({
             </MutedPrimaryTabsList>
 
             <TabsContent value="questions" className="space-y-6">
-              <ContentTab assignment={assignmentData} classId={classId} />
+              <InlineReads>
+                <ContentTab assignment={assignmentData} classId={classId} />
+              </InlineReads>
             </TabsContent>
 
             <TabsContent value="config" className="space-y-6">
@@ -395,13 +416,15 @@ export default function AssignmentDetailClient({
         </div>
       </div>
 
-      <AssignmentLinkShare
-        open={shareDialogOpen}
-        onOpenChange={setShareDialogOpen}
-        assignmentId={assignmentData.assignment_id}
-        classId={classId}
-        isPublic={assignmentData.is_public}
-      />
+      {shareDialogOpen && (
+        <AssignmentLinkShare
+          open={shareDialogOpen}
+          onOpenChange={setShareDialogOpen}
+          assignmentId={assignmentData.assignment_id}
+          classId={classId}
+          isPublic={assignmentData.is_public}
+        />
+      )}
 
       {/* Submission detail overlay — keeps SubmissionsListSection mounted underneath */}
       {isDetailView && activeSubmissionId && (

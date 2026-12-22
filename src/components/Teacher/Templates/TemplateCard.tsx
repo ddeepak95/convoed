@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateTrial } from "./LazyTemplateTrial";
 import {
   createContext,
   useContext,
@@ -12,7 +13,6 @@ import { Play } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { TemplateTrial } from "@/components/Platform/Templates/TemplateTrial";
 import { useTemplateById } from "@/hooks/swr/useActivityTemplates";
 import { initialTrialExample } from "@/lib/templates/trial";
 import { cn } from "@/lib/utils";

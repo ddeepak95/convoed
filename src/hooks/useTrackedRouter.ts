@@ -1,31 +1,9 @@
 "use client";
 
-/**
- * Drop-in replacement for `useRouter` from `next/navigation` that wraps every
- * navigating call (`push`, `replace`, `back`, `forward`, `refresh`) in
- * `startTransition` and feeds the resulting `isPending` flag into the same
- * global busy counter that the SWR middleware uses
- * (see `src/lib/swr/busyStore.ts`).
- *
- * Why this exists:
- *   In the App Router, navigating between sibling routes under an already-
- *   mounted layout does not trigger any closer `loading.tsx` Suspense
- *   boundary, and no SWR fetcher is in flight during the RSC payload fetch.
- *   The result is a multi-second gap between click and the next page mount
- *   where nothing in the UI signals "loading".
- *
- *   `useTransition`'s `isPending` covers exactly that gap: it stays `true`
- *   from the moment `startTransition` is called until the transitioned-to
- *   route segment has finished rendering. Driving the existing busy store
- *   from it gives us the global overlay automatically, with no per-call-site
- *   spinner bookkeeping.
- *
- * Non-navigating router methods (`prefetch`) are forwarded unchanged.
- */
-
-import { useEffect, useMemo, useTransition } from "react";
+import { createContext, useContext, useMemo, type TransitionStartFunction } from "react";
 import { useRouter } from "next/navigation";
-import { decrement, increment } from "@/lib/swr/busyStore";
+
+export const NavigationContext = createContext<TransitionStartFunction | null>(null);
 
 type NextRouter = ReturnType<typeof useRouter>;
 type NavigateOptions = Parameters<NextRouter["push"]>[1];
@@ -41,13 +19,8 @@ export interface TrackedRouter {
 
 export function useTrackedRouter(): TrackedRouter {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    if (!isPending) return;
-    increment();
-    return () => decrement();
-  }, [isPending]);
+  const startTransition = useContext(NavigationContext);
+  if (!startTransition) throw new Error("Missing NavigationProvider");
 
   return useMemo<TrackedRouter>(
     () => ({
@@ -73,6 +46,6 @@ export function useTrackedRouter(): TrackedRouter {
         }),
       prefetch: router.prefetch.bind(router),
     }),
-    [router]
+    [router, startTransition]
   );
 }

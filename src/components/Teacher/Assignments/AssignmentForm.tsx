@@ -3,10 +3,11 @@ import { cleanLegacyDefinition, cleanLegacyBotConfig, cleanLegacyPrompt } from "
 import { ContentEditorTabs } from "@/components/Shared/ContentEditorTabs";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { MagicCreate } from "./MagicCreate";
 import { lockedActivityLanguage, applyQuestionChanges, questionsForAuthoring, type AuthoringTurn, type AuthoringChanges } from "@/lib/activityAuthoring";
 import { useActivityAuthoringHistory } from "@/hooks/swr/useActivityAuthoringHistory";
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 import MarkdownEditor from "@/components/Shared/MarkdownEditor";
 import { Button } from "@/components/ui/button";
@@ -23,15 +24,11 @@ import {
 } from "@/components/ui/select";
 import { TabsContent } from "@/components/ui/tabs";
 import QuestionCard from "@/components/Teacher/Assignments/QuestionCard";
-import SelectActivityTemplateDialog, {
-  type TemplatePickerItem,
-} from "@/components/Teacher/Assignments/SelectActivityTemplateDialog";
-import { MoreOptionsGeneral } from "@/components/Teacher/Assignments/MoreOptionsGeneral";
+import type { TemplatePickerItem } from "@/components/Teacher/Assignments/SelectActivityTemplateDialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { copyPublicLink, type PublicActivityState } from "./activitySharing";
 import { SharedContextSection } from "@/components/Teacher/Assignments/SharedContextSection";
 import { AssignmentLanguageSection } from "@/components/Teacher/Assignments/AssignmentLanguageSection";
-import { InteractionSettingDialog } from "@/components/Teacher/Assignments/InteractionSettingDialog";
 import { FileSubmissionSection } from "./FileSubmissionSection";
 import { useClassData } from "@/hooks/swr/useClasses";
 import { AssignmentFormFooter } from "@/components/Teacher/Assignments/AssignmentFormFooter";
@@ -51,7 +48,6 @@ import {
   teacherPromptOrFocus,
 } from "@/types/assignment";
 import { useAuth } from "@/contexts/AuthContext";
-import AssignmentPreviewResponse from "@/components/Teacher/Assignments/AssignmentPreviewResponse";
 import type { TabSwitchPolicy } from "@/lib/integrity/constants";
 import { DEFAULT_TAB_SWITCH_POLICY } from "@/lib/integrity/constants";
 import { type AssignmentIntegritySettingsValues } from "@/components/Shared/Integrity/AssignmentIntegritySettings";
@@ -74,7 +70,7 @@ import {
 } from "@/lib/activityTypes/templates";
 import { DOCUMENT_GUIDED_TEMPLATE_ID } from "@/lib/activityTypes/templates";
 import { templateFeedbackEnabled, type ActivityTypeDefaults } from "@/lib/activityTypes/types";
-import { useAvailableTemplatesForClass } from "@/hooks/swr";
+import { useAvailableTemplatesForClass } from "@/hooks/swr/useActivityTemplates";
 import { useAudioInputSupport, useMultimodalSupportedLocales } from "@/hooks/swr/useAudioInputSupport";
 import {
   normalizeFeedbackFocusAreas,
@@ -87,6 +83,19 @@ import {
   RETIRED_ASSESSMENT_MODES,
   type AssessmentMode,
 } from "@/lib/settings/registry";
+
+const AssignmentPreviewResponse = dynamic(() => import("./AssignmentPreviewResponse"), {
+  loading: () => <p role="status">Opening preview…</p>,
+});
+const MoreOptionsGeneral = dynamic(() => import("./MoreOptionsGeneral").then(m => m.MoreOptionsGeneral), {
+  loading: () => <p role="status">Loading activity settings…</p>,
+});
+const SelectActivityTemplateDialog = dynamic(() => import("./SelectActivityTemplateDialog"), {
+  loading: () => <p role="status">Loading activity templates…</p>,
+});
+const InteractionSettingDialog = dynamic(() => import("./InteractionSettingDialog").then(m => m.InteractionSettingDialog), {
+  loading: () => <p role="status">Loading interaction settings…</p>,
+});
 
 /** Legacy-backfill-on-load: mint a stable id for any question missing one (mirrors QuizForm.tsx). */
 function ensureQuestionIds(questions: Question[]): Question[] {
@@ -357,7 +366,10 @@ export default function AssignmentForm({
   // The class palette (system + class-owned + added-personal). Drives the
   // activity-type picker; falls back to the built-in registry list when a class
   // context isn't available yet.
-  const availableTemplatesQuery = useAvailableTemplatesForClass(classDbId);
+  const availableTemplatesQuery = useAvailableTemplatesForClass(
+    classDbId,
+    classQuery.data?.id === classDbId ? classQuery.data?.institution_id : undefined,
+  );
   const availableTemplates = useMemo(
     () => availableTemplatesQuery.data ?? [],
     [availableTemplatesQuery.data],
@@ -1495,58 +1507,62 @@ export default function AssignmentForm({
         />
       )}
 
-      <SelectActivityTemplateDialog
-        open={templateDialogOpen}
-        onOpenChange={setTemplateDialogOpen}
-        items={templateDialogItems}
-        onSelect={handleSelectTemplateItem}
-        createHref={`/teacher/classes/${classId}/settings/activity-templates/new`}
-      />
-      <InteractionSettingDialog
-        open={interactionSettingDialogOpen}
-        onOpenChange={setInteractionSettingDialogOpen}
-        realtimeConversation={botPromptConfig.multimodal_interaction?.realtimeConversation ?? false}
-        realtimeTextEnabled={botPromptConfig.multimodal_interaction?.realtimeTextEnabled ?? true}
-        onRealtimeTextChange={(realtimeTextEnabled) => setBotPromptConfig({
-          ...botPromptConfig,
-          multimodal_interaction: { ...botPromptConfig.multimodal_interaction, realtimeTextEnabled },
-        })}
-        realtimeAvailable={audioInputSupportQuery.data?.realtimeAvailable === true}
-        onRealtimeChange={(realtimeConversation) => setBotPromptConfig({
-          ...botPromptConfig,
-          multimodal_interaction: { ...botPromptConfig.multimodal_interaction, realtimeConversation },
-        })}
-        inputModes={botPromptConfig.multimodal_interaction?.input?.modes ?? ["audio"]}
-        onInputModesChange={(modes) =>
-          setBotPromptConfig({
+      {templateDialogOpen && (
+        <SelectActivityTemplateDialog
+          open={templateDialogOpen}
+          onOpenChange={setTemplateDialogOpen}
+          items={templateDialogItems}
+          onSelect={handleSelectTemplateItem}
+          createHref={`/teacher/classes/${classId}/settings/activity-templates/new`}
+        />
+      )}
+      {interactionSettingDialogOpen && (
+        <InteractionSettingDialog
+          open={interactionSettingDialogOpen}
+          onOpenChange={setInteractionSettingDialogOpen}
+          realtimeConversation={botPromptConfig.multimodal_interaction?.realtimeConversation ?? false}
+          realtimeTextEnabled={botPromptConfig.multimodal_interaction?.realtimeTextEnabled ?? true}
+          onRealtimeTextChange={(realtimeTextEnabled) => setBotPromptConfig({
             ...botPromptConfig,
-            multimodal_interaction: {
-              ...botPromptConfig.multimodal_interaction,
-              input: {
-                ...botPromptConfig.multimodal_interaction?.input,
-                modes,
-              },
-            },
-          })
-        }
-        speechMode={
-          botPromptConfig.multimodal_interaction?.output?.speechMode ?? "automatic"
-        }
-        onSpeechModeChange={(speechMode) =>
-          setBotPromptConfig({
+            multimodal_interaction: { ...botPromptConfig.multimodal_interaction, realtimeTextEnabled },
+          })}
+          realtimeAvailable={audioInputSupportQuery.data?.realtimeAvailable === true}
+          onRealtimeChange={(realtimeConversation) => setBotPromptConfig({
             ...botPromptConfig,
-            multimodal_interaction: {
-              ...botPromptConfig.multimodal_interaction,
-              output: {
-                ...botPromptConfig.multimodal_interaction?.output,
-                speechMode,
+            multimodal_interaction: { ...botPromptConfig.multimodal_interaction, realtimeConversation },
+          })}
+          inputModes={botPromptConfig.multimodal_interaction?.input?.modes ?? ["audio"]}
+          onInputModesChange={(modes) =>
+            setBotPromptConfig({
+              ...botPromptConfig,
+              multimodal_interaction: {
+                ...botPromptConfig.multimodal_interaction,
+                input: {
+                  ...botPromptConfig.multimodal_interaction?.input,
+                  modes,
+                },
               },
-            },
-          })
-        }
-        audioInputAvailable={audioInputSupportQuery.data?.audioInputAvailable}
-        disabled={loading}
-      />
+            })
+          }
+          speechMode={
+            botPromptConfig.multimodal_interaction?.output?.speechMode ?? "automatic"
+          }
+          onSpeechModeChange={(speechMode) =>
+            setBotPromptConfig({
+              ...botPromptConfig,
+              multimodal_interaction: {
+                ...botPromptConfig.multimodal_interaction,
+                output: {
+                  ...botPromptConfig.multimodal_interaction?.output,
+                  speechMode,
+                },
+              },
+            })
+          }
+          audioInputAvailable={audioInputSupportQuery.data?.audioInputAvailable}
+          disabled={loading}
+        />
+      )}
     </>
   );
 }

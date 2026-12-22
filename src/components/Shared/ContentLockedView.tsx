@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import PageLayout from "@/components/PageLayout";
 import { Button } from "@/components/ui/button";
 

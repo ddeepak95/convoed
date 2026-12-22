@@ -70,6 +70,11 @@ export interface TranscribeResponse {
   };
 }
 
+// Compile this module without entering the WebSocket or generation handlers.
+export function HEAD() {
+  return new Response(null, { status: process.env.NODE_ENV === "development" ? 204 : 405 });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();

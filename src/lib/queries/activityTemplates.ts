@@ -287,16 +287,21 @@ export async function getTemplateById(
 export async function listAvailableTemplatesForClass(
   classDbId: string,
   client?: SupabaseClient,
+  knownInstitutionId?: string | null,
 ): Promise<ActivityTemplateRow[]> {
   const supabase = client ?? createClient();
 
-  const { data: classRow, error: classErr } = await supabase
-    .from("classes")
-    .select("institution_id")
-    .eq("id", classDbId)
-    .maybeSingle();
-  if (classErr) throw classErr;
-  const institutionId = classRow?.institution_id as string | null | undefined;
+  // A null institution is a known standalone class. Only undefined needs a lookup.
+  let institutionId = knownInstitutionId;
+  if (institutionId === undefined) {
+    const { data, error } = await supabase
+      .from("classes")
+      .select("institution_id")
+      .eq("id", classDbId)
+      .maybeSingle();
+    if (error) throw error;
+    institutionId = data?.institution_id;
+  }
 
   // System + this class's institution's templates + class-owned, fetched
   // unconditionally (no default_listed filter) — availability is resolved in

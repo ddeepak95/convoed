@@ -269,11 +269,11 @@ test("shared pending reply indicator replaces the empty chat placeholder", async
   const { ContentBox } = await import("../src/components/Shared/KonvoVoice/ContentBox");
   const thinking = renderToStaticMarkup(React.createElement(ContentBox, { content: null, messages: [], pendingReply: true, speechMode: "none" }));
   assert.match(thinking, /role="status"/);
-  assert.match(thinking, /Thinking/);
+  assert.match(thinking, /Preparing a response/);
   assert.doesNotMatch(thinking, /Enjoy learning/);
   const streaming = renderToStaticMarkup(React.createElement(ContentBox, { content: null, pendingReply: false, speechMode: "none", messages: [{ id: "reply", role: "assistant", content: "Hello", streaming: true }] }));
   assert.match(streaming, /Hello/);
-  assert.doesNotMatch(streaming, /Thinking|Waiting for a reply/);
+  assert.doesNotMatch(streaming, /Preparing a response|Thinking|Waiting for a reply/);
 });
 
 test("bot image URLs render SVGs while ordinary code and citations stay intact", async () => {

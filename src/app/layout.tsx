@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Rubik } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { I18nProvider } from "@/providers/I18nProvider";
+import { NavigationProvider } from "@/providers/NavigationProvider";
 import { SWRProvider } from "@/providers/SWRProvider";
 import { Toaster } from "@/components/ui/sonner";
 import GlobalDataLoadingOverlay from "@/components/GlobalDataLoadingOverlay";
@@ -63,7 +64,9 @@ export default function RootLayout({
       >
         <I18nProvider>
           <SWRProvider>
-            <AuthProvider>{children}</AuthProvider>
+            <NavigationProvider>
+              <AuthProvider>{children}</AuthProvider>
+            </NavigationProvider>
             <GlobalDataLoadingOverlay />
           </SWRProvider>
         </I18nProvider>

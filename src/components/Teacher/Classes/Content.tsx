@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { replaceClassGroup, resolveGroupId } from "@/lib/classNavigation";
 import { useSearchParams } from "next/navigation";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 import { Class } from "@/types/class";
@@ -38,25 +40,26 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { X, Copy, MoreVertical, Trash2 } from "lucide-react";
 import { showErrorToast } from "@/lib/toast";
-import DuplicateContentDialog from "@/components/Teacher/Classes/DuplicateContentDialog";
-import BulkDuplicateContentDialog from "@/components/Teacher/Classes/BulkDuplicateContentDialog";
 import CreateContentMenu from "@/components/Teacher/Classes/ContentParts/CreateContentMenu";
 import ContentCard from "@/components/Teacher/Classes/ContentParts/ContentCard";
 import { ContentLinkShare } from "@/components/Shared/ContentLinkShare";
-import {
-  useClassGroups,
-  useContentItemsByClass,
-  useContentItemsByGroup,
-  invalidateContentItemsByClass,
-  useAssignmentsByIdsForTeacher,
-  useLearningContentsByIds,
-  useQuizzesByIds,
-  useSurveysByIds,
-} from "@/hooks/swr";
+import { useClassGroups } from "@/hooks/swr/useGroups";
+import { useContentItemsByClass } from "@/hooks/swr/useContentItems";
+import { useAssignmentsByIdsForTeacher } from "@/hooks/swr/useAssignments";
+import { useLearningContentsByIds } from "@/hooks/swr/useLearningContents";
+import { useQuizzesByIds } from "@/hooks/swr/useQuizzes";
+import { useSurveysByIds } from "@/hooks/swr/useSurveys";
 import {
   contentMaterialKey,
   linkedMaterialKeySet,
 } from "@/lib/contentPlacements";
+
+const DuplicateContentDialog = dynamic(() => import("./DuplicateContentDialog"), {
+  loading: () => <p role="status">Loading duplication options...</p>,
+});
+const BulkDuplicateContentDialog = dynamic(() => import("./BulkDuplicateContentDialog"), {
+  loading: () => <p role="status">Loading duplication options...</p>,
+});
 
 interface ContentProps {
   classData: Class;
@@ -69,10 +72,7 @@ export default function Content({
 }: ContentProps) {
   const router = useTrackedRouter();
   const searchParams = useSearchParams();
-  // Initialize from URL so we don't flash empty content when navigating back
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(() =>
-    searchParams.get("groupId"),
-  );
+  const requestedGroup = searchParams.get("groupId");
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [duplicateItem, setDuplicateItem] = useState<ContentItem | null>(null);
   // Local items state for optimistic updates (reordering, deleting)
@@ -101,30 +101,24 @@ export default function Content({
     isLoading: groupsLoading,
   } = useClassGroups(classData.id);
 
-  // Validate selectedGroupId once groups load — correct if invalid
+  const selectedGroupId = resolveGroupId(groups, requestedGroup);
   useEffect(() => {
-    if (groups.length === 0) return;
-    const currentIsValid = selectedGroupId
-      ? groups.some((g) => g.id === selectedGroupId)
-      : false;
-    if (!currentIsValid) {
-      const fallbackId = groups[0]?.id ?? null;
-      if (fallbackId) {
-        setSelectedGroupId(fallbackId);
-        setGroupIdInUrl(fallbackId);
-      }
+    if (selectedGroupId && requestedGroup !== selectedGroupId) {
+      replaceClassGroup(selectedGroupId);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups]);
+  }, [selectedGroupId, requestedGroup]);
 
+  // Linked-material badges already require the complete, position-ordered list.
   const {
-    data: swrItems,
+    data: allClassContentItems,
     error: itemsError,
     isLoading: itemsLoading,
     mutate: mutateItems,
-  } = useContentItemsByGroup(classData.id, selectedGroupId);
-
-  const { data: allClassContentItems } = useContentItemsByClass(classData.id);
+  } = useContentItemsByClass(classData.id);
+  const swrItems = useMemo(
+    () => allClassContentItems?.filter(item => item.class_group_id === selectedGroupId),
+    [allClassContentItems, selectedGroupId],
+  );
   const linkedMaterialKeys = useMemo(
     () => linkedMaterialKeySet(allClassContentItems ?? []),
     [allClassContentItems],
@@ -228,22 +222,6 @@ export default function Content({
     setBulkAction(null);
   }, []);
 
-  const setGroupIdInUrl = (groupId: string) => {
-    const current = new URLSearchParams(searchParams.toString());
-    current.delete("tab");
-    current.delete("groupId");
-
-    const ordered = new URLSearchParams();
-    ordered.set("tab", "content");
-    ordered.set("groupId", groupId);
-
-    for (const [k, v] of current.entries()) {
-      ordered.append(k, v);
-    }
-
-    router.replace(`?${ordered.toString()}`);
-  };
-
   const handleMove = async (index: number, direction: "up" | "down") => {
     const targetIndex = direction === "up" ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= items.length) return;
@@ -265,7 +243,7 @@ export default function Content({
     setSavingOrder(true);
     try {
       await updateContentItemPositions(positions);
-      mutateItems();
+      await mutateItems();
     } catch (err) {
       console.error("Error updating content item positions:", err);
       showErrorToast("Failed to update order. Please try again.");
@@ -445,7 +423,6 @@ export default function Content({
       await deleteContentItemAndEntity(item);
       setLocalItems((prev) => (prev ?? items).filter((i) => i.id !== item.id));
       mutateItems();
-      void invalidateContentItemsByClass(classData.id);
     } catch (err) {
       console.error("Error deleting content item:", err);
       showErrorToast("Failed to delete item. Please try again.");
@@ -469,7 +446,6 @@ export default function Content({
       );
       exitSelectionMode();
       mutateItems();
-      void invalidateContentItemsByClass(classData.id);
     } catch (err) {
       console.error("Error bulk deleting content items:", err);
       showErrorToast("Failed to delete some items. Please try again.");
@@ -661,11 +637,13 @@ export default function Content({
         </div>
       )}
 
+      {groupsLoading && <p role="status" className="py-12 text-center">Loading content...</p>}
+      {groupsError && !groups.length && <p role="alert">{groupsError.message}</p>}
       <Tabs
         value={selectedGroupId ?? ""}
         onValueChange={(v) => {
-          setSelectedGroupId(v);
-          setGroupIdInUrl(v);
+          setLocalItems(null);
+          replaceClassGroup(v);
           exitSelectionMode();
         }}
         className="w-full"
@@ -763,29 +741,29 @@ export default function Content({
         ))}
       </Tabs>
 
-      <DuplicateContentDialog
-        open={duplicateOpen}
-        onOpenChange={setDuplicateOpen}
-        item={duplicateItem}
-        onDuplicated={async () => {
-          mutateItems();
-          await invalidateContentItemsByClass(classData.id);
-        }}
-      />
+      {duplicateOpen && (
+        <DuplicateContentDialog
+          open={duplicateOpen}
+          onOpenChange={setDuplicateOpen}
+          item={duplicateItem}
+          onDuplicated={() => { void mutateItems(); }}
+        />
+      )}
 
-      <BulkDuplicateContentDialog
-        open={bulkDuplicateOpen}
-        onOpenChange={setBulkDuplicateOpen}
-        items={selectedItems}
-        classDbId={classData.id}
-        groups={groups}
-        sourceGroupId={selectedGroupId}
-        onDuplicated={() => {
-          exitSelectionMode();
-          mutateItems();
-          void invalidateContentItemsByClass(classData.id);
-        }}
-      />
+      {bulkDuplicateOpen && (
+        <BulkDuplicateContentDialog
+          open={bulkDuplicateOpen}
+          onOpenChange={setBulkDuplicateOpen}
+          items={selectedItems}
+          classDbId={classData.id}
+          groups={groups}
+          sourceGroupId={selectedGroupId}
+          onDuplicated={() => {
+            exitSelectionMode();
+            mutateItems();
+          }}
+        />
+      )}
 
       {selectedShare && (
         <ContentLinkShare

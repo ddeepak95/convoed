@@ -18,11 +18,15 @@ import type { EffectiveSettings } from "@/lib/settings/resolve";
 import type { AiInstitutionPolicy } from "@/types/aiSettings";
 import type { AiSpendMode } from "@/components/Settings/AiConfig/AiAccessAndLimitCard";
 
-import InstitutionAiManagementTab from "./InstitutionAiManagementTab";
+import dynamic from "next/dynamic";
 import InstitutionSettingsForm from "./InstitutionSettingsForm";
 import InstitutionActivityTemplatesSection from "./InstitutionActivityTemplatesSection";
 import InstitutionPreferredLanguageCard from "@/components/Platform/InstitutionPreferredLanguageCard";
 import type { Institution } from "@/lib/queries/institutions";
+
+const InstitutionAiManagementTab = dynamic(() => import("./InstitutionAiManagementTab"), {
+  loading: () => <p role="status">Loading AI settings…</p>,
+});
 
 const SETTINGS_TAB_PARAM = "settingsTab";
 

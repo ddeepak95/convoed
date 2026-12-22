@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 import PageLayout from "@/components/PageLayout";
@@ -8,11 +8,10 @@ import BackButton from "@/components/ui/back-button";
 import PageTitle from "@/components/Shared/PageTitle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { getClassByClassId } from "@/lib/queries/classes";
+import { useContentCreation } from "@/hooks/swr/useContentCreation";
 import { createLearningContent } from "@/lib/queries/learningContent";
 import { createContentItem } from "@/lib/queries/contentItems";
 import LearningContentForm from "@/components/Teacher/LearningContent/LearningContentForm";
-import { getClassGroups } from "@/lib/queries/groups";
 
 export default function CreateLearningContentPage() {
   const params = useParams();
@@ -21,10 +20,8 @@ export default function CreateLearningContentPage() {
   const { user } = useAuth();
 
   const classId = params.classId as string;
-  const [classDbId, setClassDbId] = useState<string | null>(null);
-  const [classGroupId, setClassGroupId] = useState<string | null>(null);
-  const [loadingClass, setLoadingClass] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { classDbId, classGroupId, loadingClass, error } =
+    useContentCreation(classId, searchParams.get("groupId"));
 
   const backToContentHref = useMemo(() => {
     const groupId = searchParams.get("groupId");
@@ -32,45 +29,6 @@ export default function CreateLearningContentPage() {
       ? `/teacher/classes/${classId}?tab=content&groupId=${groupId}`
       : `/teacher/classes/${classId}?tab=content`;
   }, [classId, searchParams]);
-
-  useEffect(() => {
-    const fetchClass = async () => {
-      try {
-        const classData = await getClassByClassId(classId);
-        if (!classData) {
-          setError("Class not found");
-          return;
-        }
-        setClassDbId(classData.id);
-      } catch (err) {
-        console.error("Error fetching class:", err);
-        setError("Failed to load class");
-      } finally {
-        setLoadingClass(false);
-      }
-    };
-
-    if (classId) fetchClass();
-  }, [classId]);
-
-  useEffect(() => {
-    const initGroup = async () => {
-      if (!classDbId) return;
-      const fromUrl = searchParams.get("groupId");
-      if (fromUrl) {
-        setClassGroupId(fromUrl);
-        return;
-      }
-      try {
-        const groups = await getClassGroups(classDbId);
-        setClassGroupId(groups[0]?.id ?? null);
-      } catch (err) {
-        console.error("Error loading class groups:", err);
-        setClassGroupId(null);
-      }
-    };
-    initGroup();
-  }, [classDbId, searchParams]);
 
   if (loadingClass) {
     return (

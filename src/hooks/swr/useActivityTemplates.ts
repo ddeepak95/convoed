@@ -30,10 +30,13 @@ export function invalidateActivityTemplatesCache() {
 }
 
 /** The class palette: system + class-owned + added-personal (§8). */
-export function useAvailableTemplatesForClass(classDbId: string | null) {
+export function useAvailableTemplatesForClass(
+  classDbId: string | null,
+  institutionId?: string | null,
+) {
   return useSWR<ActivityTemplateRow[]>(
     classDbId ? ["availableTemplatesForClass", classDbId] : null,
-    () => listAvailableTemplatesForClass(classDbId!),
+    () => listAvailableTemplatesForClass(classDbId!, undefined, institutionId),
   );
 }
 
@@ -54,8 +57,8 @@ export function useClassTemplates(classDbId: string | null) {
 }
 
 /** All active system templates (the built-in activity types). */
-export function useSystemTemplates() {
-  return useSWR<ActivityTemplateRow[]>(["systemTemplates"], () =>
+export function useSystemTemplates(enabled = true) {
+  return useSWR<ActivityTemplateRow[]>(enabled ? ["systemTemplates"] : null, () =>
     listSystemTemplates(),
   );
 }

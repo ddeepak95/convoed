@@ -148,6 +148,11 @@ export function GET(request: NextRequest) {
   });
 }
 
+// Compile this module without entering the WebSocket or generation handlers.
+export function HEAD() {
+  return new Response(null, { status: process.env.NODE_ENV === "development" ? 204 : 405 });
+}
+
 export function POST(request: NextRequest) {
   return request.headers.has("x-voice-socket") ? GET(request) : serveTurn(request);
 }
@@ -308,29 +313,27 @@ async function serveTurn(request: Pick<Request, "json" | "signal">,
         attemptId,
       });
     }
-    let ttsClient;
+    // Configuration resolution only. Generation remains gated on submission.
+    let ttsClient, live, handle, documentResult;
     try {
-      ttsClient = ttsEntry ? await resolveMeteredSpeech({
-        kind: "tts",
-        catalogEntry: ttsEntry,
-        assignmentId,
-        context: turnContext,
-      }) : null;
-    } catch (error) {
-      const quotaBlocked = quotaExceededResponse(error);
-      if (quotaBlocked) {
-        return NextResponse.json(quotaBlocked.body, { status: quotaBlocked.status });
-      }
-      throw error;
-    }
-    timing?.mark("speechConfigReady");
-    const live = nativeAudio ? await resolveMeteredLive(turnContext) : null;
-    let handle;
-    try {
-      handle = live ? null : await resolveMeteredModel({
-        appFunctionKey: "text.chat_tutoring",
-        context: turnContext,
-      });
+      [ttsClient, live, handle, documentResult] = await Promise.all([
+        (ttsEntry ? resolveMeteredSpeech({
+          kind: "tts",
+          catalogEntry: ttsEntry,
+          assignmentId,
+          context: turnContext,
+        }) : Promise.resolve(null)).then(client => {
+          timing?.mark("speechConfigReady");
+          return client;
+        }),
+        nativeAudio ? resolveMeteredLive(turnContext) : null,
+        nativeAudio ? null : resolveMeteredModel({
+          appFunctionKey: "text.chat_tutoring",
+          context: turnContext,
+        }),
+        createServiceRoleClient().from("assignments")
+          .select("activity_template_id,preview_source_id").eq("assignment_id", assignmentId).maybeSingle(),
+      ]);
     } catch (error) {
       if (error instanceof AiNotConfiguredError) {
         return NextResponse.json(
@@ -349,8 +352,7 @@ async function serveTurn(request: Pick<Request, "json" | "signal">,
     }
 
     let documentContext = "";
-    const { data: documentAssignment } = await createServiceRoleClient().from("assignments")
-      .select("activity_template_id,preview_source_id").eq("assignment_id", assignmentId).maybeSingle();
+    const documentAssignment = documentResult.data;
     const useStreamingWs = !suppressAutoTts &&
       (ttsEntry?.apiModelId === "eleven_v4_turbo" || ttsEntry?.providerId === "cartesia" || ttsEntry?.providerId === "sarvam");
     const abortSignal = request.signal;

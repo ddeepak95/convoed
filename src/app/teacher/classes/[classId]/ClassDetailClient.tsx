@@ -1,23 +1,29 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
-import { useTrackedRouter } from "@/hooks/useTrackedRouter";
-import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useSWRConfig } from "swr";
+import { replaceClassTab } from "@/lib/classNavigation";
+import Link from "@/components/TrackedLink";
 import PageLayout from "@/components/PageLayout";
 import AiConfigMisconfigBanner from "@/components/Settings/AiConfig/AiConfigMisconfigBanner";
 import { ArchivedClassBanner } from "@/components/Shared/ArchivedClassBanner";
 import { ClassCreditsBanner } from "@/components/Shared/ClassCreditsBanner";
 import Content from "@/components/Teacher/Classes/Content";
-import Students from "@/components/Teacher/Classes/Students";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ActivityTemplatesButton from "@/components/Teacher/Classes/ActivityTemplatesButton";
 import { Settings } from "lucide-react";
 import { Class } from "@/types/class";
-import { useMyClassTeacherRole } from "@/hooks/swr";
+import { useMyClassTeacherRole } from "@/hooks/swr/useClassTeachers";
 import { canConfigureClassSettings } from "@/lib/classTeacherAccess";
 import { useAuth } from "@/contexts/AuthContext";
+
+const loadStudents = () => import("@/components/Teacher/Classes/Students");
+const Students = dynamic(loadStudents, {
+  loading: () => <p role="status">Loading students...</p>,
+});
 
 interface ClassDetailClientProps {
   classData: Class;
@@ -34,7 +40,10 @@ export default function ClassDetailClient({
   allowedContentTypes,
   showAnalyticsTab,
 }: ClassDetailClientProps) {
-  const router = useTrackedRouter();
+  const { mutate } = useSWRConfig();
+  useEffect(() => {
+    void mutate(["class", classId], classData, { revalidate: false });
+  }, [classId, classData, mutate]);
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const { data: myRole } = useMyClassTeacherRole(classData.id, user?.id ?? null);
@@ -42,34 +51,11 @@ export default function ClassDetailClient({
     searchParams.get("from") === "platform";
   const showSettingsLink = canConfigureClassSettings(myRole ?? null);
 
+  const lastGroup = useRef<string | null>(null);
   const activeTab = useMemo(() => {
     const t = searchParams.get("tab");
     return t === "students" ? "students" : "content";
   }, [searchParams]);
-
-  const replaceQuery = (
-    nextTab: "content" | "students",
-    nextGroupId?: string | null,
-  ) => {
-    const current = new URLSearchParams(searchParams.toString());
-    current.delete("tab");
-    current.delete("groupId");
-    if (nextTab === "content") {
-      current.delete("studentsTab");
-    }
-
-    const ordered = new URLSearchParams();
-    ordered.set("tab", nextTab);
-    if (nextTab === "content" && nextGroupId) {
-      ordered.set("groupId", nextGroupId);
-    }
-
-    for (const [k, v] of current.entries()) {
-      ordered.append(k, v);
-    }
-
-    router.replace(`?${ordered.toString()}`);
-  };
 
   // Restore scroll position when navigating back from a content page
   useEffect(() => {
@@ -84,14 +70,6 @@ export default function ClassDetailClient({
       }
     } catch {}
   }, [classId]);
-
-  // Ensure tab exists in URL
-  useEffect(() => {
-    const t = searchParams.get("tab");
-    if (t === "content" || t === "students") return;
-    replaceQuery("content", searchParams.get("groupId"));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
 
   return (
     <PageLayout>
@@ -111,11 +89,12 @@ export default function ClassDetailClient({
             {myRole && (
               <div className="flex flex-wrap gap-2">
                 <ActivityTemplatesButton
+                  warmOnIdle
                   href={`/teacher/classes/${classId}/settings/activity-templates`}
                 />
                 {showSettingsLink && (
                   <Button variant="outline" className="gap-2" asChild>
-                    <Link href={`/teacher/classes/${classId}/settings`}>
+                    <Link warmOnIdle href={`/teacher/classes/${classId}/settings`}>
                       <Settings className="h-4 w-4" />
                       Settings
                     </Link>
@@ -151,10 +130,8 @@ export default function ClassDetailClient({
             value={activeTab}
             onValueChange={(v) => {
               const nextTab = v === "students" ? "students" : "content";
-              replaceQuery(
-                nextTab,
-                nextTab === "content" ? searchParams.get("groupId") : null,
-              );
+              if (nextTab === "students") lastGroup.current = searchParams.get("groupId");
+              replaceClassTab(nextTab, lastGroup.current);
             }}
             className="w-full overflow-visible"
           >
@@ -167,6 +144,8 @@ export default function ClassDetailClient({
               </TabsTrigger>
               <TabsTrigger
                 value="students"
+                onMouseEnter={() => void loadStudents().catch(() => {})}
+                onFocus={() => void loadStudents().catch(() => {})}
                 className="rounded-none border-b-2 border-transparent px-6 py-3 text-base font-medium data-[state=active]:!border-[var(--class-underline-tab-active-accent)] data-[state=active]:!bg-transparent data-[state=active]:!shadow-none"
               >
                 Students
@@ -174,17 +153,21 @@ export default function ClassDetailClient({
             </TabsList>
 
             <TabsContent value="content">
-              <Content
-                classData={classData}
-                allowedContentTypes={allowedContentTypes}
-              />
+              {activeTab === "content" && (
+                <Content
+                  classData={classData}
+                  allowedContentTypes={allowedContentTypes}
+                />
+              )}
             </TabsContent>
 
             <TabsContent value="students" className="overflow-visible">
-              <Students
-                classData={classData}
-                showAnalyticsTab={showAnalyticsTab}
-              />
+              {activeTab === "students" && (
+                <Students
+                  classData={classData}
+                  showAnalyticsTab={showAnalyticsTab}
+                />
+              )}
             </TabsContent>
           </Tabs>
         </div>

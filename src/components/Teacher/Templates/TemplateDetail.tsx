@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { ArrowLeft, Copy, Pencil } from "lucide-react";
 
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";

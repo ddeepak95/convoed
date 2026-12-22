@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { useClassDocuments } from "@/hooks/swr/useClassDocuments";
 
 export function ClassDocumentPicker({ classId, classDbId, selected, onChange, disabled }: {

@@ -17,10 +17,13 @@ const CLASS_COLUMNS =
 
 export default async function ClassSettingsPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ settingsTab?: string | string[] }>;
   params: Promise<{ classId: string }>;
 }) {
   const { classId } = await params;
+  const { settingsTab } = await searchParams;
   const { user, supabase } = await verifySession("/teacher/login");
 
   const { data: classData } = await supabase
@@ -35,7 +38,7 @@ export default async function ClassSettingsPage({
   const { viewerRole } = await resolveClassSettingsViewer(
     supabase,
     user.id,
-    classData.id,
+    classData,
   );
 
   const mayConfigureClass =
@@ -54,7 +57,7 @@ export default async function ClassSettingsPage({
     ? await Promise.all([
         getInstitutionAiPolicy(supabase, institutionId),
         getClassAiOverride(supabase, classData.id),
-        getClassAiManagementData(supabase, { classId: classData.id, institutionId }),
+        getClassAiManagementData(supabase, { settingsTab, classId: classData.id, institutionId }),
       ])
     : [undefined, undefined, undefined];
 
@@ -67,6 +70,7 @@ export default async function ClassSettingsPage({
       classOverridePolicy={classOverridePolicy}
       backHref={`/teacher/classes/${classId}`}
       backLabel={`Back to class`}
+      hasAiWallet={aiData?.hasWallet}
       aiWallets={aiData?.wallets}
       aiClassAccessEnabled={aiData?.classAccessEnabled}
       aiPlatformWalletBalance={aiData?.platformWalletBalance}

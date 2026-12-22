@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { AlertTriangle } from "lucide-react";
 import { InfoBanner } from "@/components/ui/info-banner";
 import {

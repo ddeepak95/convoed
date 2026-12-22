@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  experimental: { turbopackFileSystemCacheForDev: true },
   output: "standalone",
   allowedDevOrigins: ["http://localhost:3000", "http://127.0.0.1:3000"],
   serverExternalPackages: ["pdf-parse", "@napi-rs/canvas"],

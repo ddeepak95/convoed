@@ -11,145 +11,62 @@ import { updateAssignment } from "@/lib/queries/assignments";
 import { updateContentItemStatusByRef } from "@/lib/queries/contentItems";
 import type { AssignmentFormSubmitData } from "@/components/Teacher/Assignments/AssignmentForm";
 import type { Assignment } from "@/types/assignment";
-import {
-  Question,
-  ResponderFieldConfig,
-  BotPromptConfig,
-  FileSubmissionConfig,
-} from "@/types/assignment";
-import type { ActivityType } from "@/lib/promptTemplates";
-import type { TemplateDefinition } from "@/lib/activityTypes/templates";
-import {
-  parseFeedbackFocusAreas,
-  type FeedbackFocusArea,
-} from "@/lib/feedbackFocus";
-import type { TabSwitchPolicy } from "@/lib/integrity/constants";
-import { useAssignmentByIdForTeacher } from "@/hooks/swr";
+import { parseFeedbackFocusAreas } from "@/lib/feedbackFocus";
+import { useSWRConfig } from "swr";
+import { InlineReads } from "@/providers/InlineReads";
+import { useClassData } from "@/hooks/swr/useClasses";
+import ActivityEditorLoading from "@/components/Teacher/Assignments/ActivityEditorLoading";
+import { useAssignmentByIdForTeacher } from "@/hooks/swr/useAssignments";
 import { useAssignmentDocumentIds } from "@/hooks/swr/useClassDocuments";
 import { saveAssignmentDocuments } from "@/lib/classDocuments/attachments";
 import { DOCUMENT_GUIDED_TEMPLATE_ID } from "@/lib/activityTypes/templates";
-import type { AssessmentMode } from "@/lib/settings/registry";
 
 export default function EditAssignmentPage() {
-  const params = useParams();
+  const { classId, assignmentId } = useParams<{ classId: string; assignmentId: string }>();
+  return (
+    <InlineReads>
+      <EditActivity key={classId + "/" + assignmentId} classId={classId} assignmentId={assignmentId} />
+    </InlineReads>
+  );
+}
+
+function EditActivity({ classId, assignmentId }: { classId: string; assignmentId: string }) {
   const router = useTrackedRouter();
   const { user } = useAuth();
-  const classId = params.classId as string;
-  const assignmentId = params.assignmentId as string;
+  const { mutate } = useSWRConfig();
+  const classQuery = useClassData(classId);
+  const assignment = useAssignmentByIdForTeacher(assignmentId);
+  const attachments = useAssignmentDocumentIds(assignment.data?.id ?? null);
+  // Keep a single consistent baseline for edits, including the selected documents.
+  const [initial, setInitial] = useState<{ activity: Assignment; documentIds: string[] } | null>(null);
+  if (!initial) {
+    if (assignment.isValidating || classQuery.isValidating || attachments.isValidating) {
+      return <ActivityEditorLoading />;
+    }
+    if (!assignment.data || assignment.error || !classQuery.data || classQuery.error ||
+        classQuery.data.id !== assignment.data.class_id) {
+      return <PageLayout><p role="alert">Could not load this activity for this class.</p></PageLayout>;
+    }
+    if (!attachments.data || attachments.error) {
+      return (
+        <PageLayout>
+          <p role="alert">Could not load activity documents.</p>
+          <button className="underline" onClick={() => void attachments.mutate()}>Retry</button>
+        </PageLayout>
+      );
+    }
+    setInitial({ activity: assignment.data, documentIds: attachments.data.documentIds });
+    return <ActivityEditorLoading />;
+  }
+  const { activity: assignmentData, documentIds } = initial;
+  const assignmentDbId = assignmentData.id;
+  const assignmentClassId = assignmentData.class_id;
 
-  const [title, setTitle] = useState("");
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [preferredLanguage, setPreferredLanguage] = useState("en");
-  const [lockLanguage, setLockLanguage] = useState(false);
-  const [isPublic, setIsPublic] = useState(false);
-  const [activityType, setActivityType] = useState<ActivityType>("learning");
-  const [activityTemplateId, setActivityTemplateId] = useState<string | null>(
-    null,
-  );
-  const [activityDefinition, setActivityDefinition] =
-    useState<TemplateDefinition | null>(null);
-  const [assessmentMode, setAssessmentMode] =
-    useState<AssessmentMode>("voice");
-  const [responderFieldsConfig, setResponderFieldsConfig] = useState<
-    ResponderFieldConfig[] | undefined
-  >(undefined);
-  const [maxAttempts, setMaxAttempts] = useState<number>(1);
-  const [botPromptConfig, setBotPromptConfig] = useState<
-    BotPromptConfig | undefined
-  >(undefined);
-  const [studentInstructions, setStudentInstructions] = useState<string>("");
-  const [showRubric, setShowRubric] = useState<boolean>(true);
-  const [showRubricPoints, setShowRubricPoints] = useState<boolean>(true);
-  const [useStarDisplay, setUseStarDisplay] = useState<boolean>(false);
-  const [starScale, setStarScale] = useState<number>(5);
-  const [requireAllAttempts, setRequireAllAttempts] = useState<boolean>(false);
-  const [sharedContextEnabled, setSharedContextEnabled] = useState<boolean>(false);
-  const [sharedContext, setSharedContext] = useState<string>("");
-  const [evaluationPrompt, setEvaluationPrompt] = useState<string>("");
-  // undefined = never set on this assignment → AssignmentForm seeds activity-type defaults.
-  const [feedbackFocus, setFeedbackFocus] = useState<
-    FeedbackFocusArea[] | undefined
-  >(undefined);
-  const [experienceRatingEnabled, setExperienceRatingEnabled] = useState<boolean>(false);
-  const [experienceRatingRequired, setExperienceRatingRequired] = useState<boolean>(false);
-  const [conversationFeedbackEnabled, setConversationFeedbackEnabled] = useState(true);
-  const [feedbackRequiresApproval, setFeedbackRequiresApproval] = useState<boolean>(false);
-  const [batchGradeRelease, setBatchGradeRelease] = useState<boolean>(false);
-  const [allowCopyPaste, setAllowCopyPaste] = useState(false);
-  const [tabSwitchPolicy, setTabSwitchPolicy] =
-    useState<TabSwitchPolicy>("warn");
-  const [tabSwitchMaxLeaves, setTabSwitchMaxLeaves] = useState(3);
-  const [fileSubmissionConfig, setFileSubmissionConfig] =
-    useState<FileSubmissionConfig | null>(null);
-  const [dynamicGenerationPrompt, setDynamicGenerationPrompt] = useState<string>("");
-  const [assignmentDbId, setAssignmentDbId] = useState<string | null>(null);
-  const [assignmentClassId, setAssignmentClassId] = useState<string | null>(null);
-  const [initialIsDraft, setInitialIsDraft] = useState(false);
-
-  const assignmentQuery = useAssignmentByIdForTeacher(assignmentId);
-  const attachmentQuery = useAssignmentDocumentIds(assignmentDbId);
-  const assignmentData = assignmentQuery.data ?? null;
-  const loadingAssignment = assignmentQuery.isLoading;
-  const fetchError = assignmentQuery.error
-    ? "Failed to load assignment"
-    : !loadingAssignment && !assignmentData
-      ? "Assignment not found"
-      : null;
-
-  // Seed editable form state once when the SWR data first arrives. Using the
-  // "store information from previous render" pattern avoids cascading renders
-  // flagged by `react-hooks/set-state-in-effect`.
-  const [seededAssignmentRef, setSeededAssignmentRef] =
-    useState<unknown>(null);
-  if (assignmentData && seededAssignmentRef !== assignmentData) {
-    setSeededAssignmentRef(assignmentData);
-    setTitle(assignmentData.title);
-    setQuestions(assignmentData.questions);
-    setPreferredLanguage(assignmentData.preferred_language);
-    setLockLanguage(assignmentData.lock_language ?? false);
-    setIsPublic(assignmentData.is_public);
-    setActivityType(assignmentData.activity_type ?? "learning");
-    setActivityTemplateId(assignmentData.activity_template_id ?? null);
-    setActivityDefinition(assignmentData.activity_definition_snapshot ?? null);
-    setAssessmentMode(assignmentData.assessment_mode ?? "voice");
-    setResponderFieldsConfig(assignmentData.responder_fields_config);
-    setMaxAttempts(assignmentData.max_attempts ?? 1);
-    setBotPromptConfig(assignmentData.bot_prompt_config);
-    setStudentInstructions(assignmentData.student_instructions ?? "");
-    setShowRubric(assignmentData.show_rubric ?? true);
-    setShowRubricPoints(assignmentData.show_rubric_points ?? true);
-    setUseStarDisplay(assignmentData.use_star_display ?? false);
-    setStarScale(assignmentData.star_scale ?? 5);
-    setRequireAllAttempts(assignmentData.require_all_attempts ?? false);
-    setSharedContextEnabled(assignmentData.shared_context_enabled ?? false);
-    setSharedContext(assignmentData.shared_context ?? "");
-    setEvaluationPrompt(assignmentData.evaluation_prompt ?? "");
-    setFeedbackFocus(
-      assignmentData.feedback_focus == null
-        ? undefined
-        : parseFeedbackFocusAreas(assignmentData.feedback_focus),
-    );
-    setExperienceRatingEnabled(
-      assignmentData.experience_rating_enabled ?? false
-    );
-    setExperienceRatingRequired(
-      assignmentData.experience_rating_required ?? false
-    );
-    setConversationFeedbackEnabled(assignmentData.conversation_feedback_enabled ?? true);
-    setFeedbackRequiresApproval(
-      assignmentData.feedback_requires_approval ?? false
-    );
-    setBatchGradeRelease(assignmentData.batch_grade_release ?? false);
-    setAllowCopyPaste(assignmentData.allow_copy_paste ?? false);
-    setTabSwitchPolicy(assignmentData.tab_switch_policy ?? "warn");
-    setTabSwitchMaxLeaves(assignmentData.tab_switch_max_leaves ?? 3);
-    setFileSubmissionConfig(assignmentData.file_submission_config ?? null);
-    setDynamicGenerationPrompt(
-      assignmentData.dynamic_generation_prompt ?? ""
-    );
-    setAssignmentDbId(assignmentData.id);
-    setAssignmentClassId(assignmentData.class_id);
-    setInitialIsDraft(assignmentData.status === "draft");
+  async function updateEditorCache(updated: Assignment, ids: string[]) {
+    await Promise.all([
+      mutate(["assignmentByIdTeacher", assignmentId], updated, { revalidate: false }),
+      mutate("/api/assignment-documents?assignmentId=" + updated.id, { documentIds: ids }, { revalidate: false }),
+    ]);
   }
 
   const handleSubmit = async (data: AssignmentFormSubmitData) => {
@@ -170,7 +87,10 @@ export default function EditAssignmentPage() {
       status: publishAfterAttachments ? "draft" : newStatus,
     });
     await saveAssignmentDocuments(updated.id, data.documentIds);
-    if (publishAfterAttachments) await updateAssignment(updated.id, { ...buildAssignmentFields(data), status: "active" });
+    const saved = publishAfterAttachments
+      ? await updateAssignment(updated.id, { ...buildAssignmentFields(data), status: "active" })
+      : updated;
+    await updateEditorCache(saved, data.documentIds);
 
     // Sync content_item status
     if (assignmentClassId) {
@@ -239,28 +159,9 @@ export default function EditAssignmentPage() {
     }
     const updated = await updateAssignment(assignmentDbId, buildAssignmentFields(data));
     await saveAssignmentDocuments(updated.id, data.documentIds);
+    await updateEditorCache(updated, data.documentIds);
     return updated;
   };
-
-  if (loadingAssignment || (assignmentDbId && attachmentQuery.isLoading)) {
-    return (
-      <PageLayout>
-        <div />
-      </PageLayout>
-    );
-  }
-
-  if (fetchError && !assignmentDbId) {
-    return (
-      <PageLayout>
-        <div className="text-center">
-          <p className="text-destructive">{fetchError}</p>
-        </div>
-      </PageLayout>
-    );
-  }
-
-  if (attachmentQuery.error) return <PageLayout><p className="text-destructive">Could not load activity documents.</p></PageLayout>;
 
   return (
     <PageLayout>
@@ -274,40 +175,40 @@ export default function EditAssignmentPage() {
           classDbId={assignmentClassId}
           assignmentId={assignmentId}
           authoringAssignmentId={assignmentDbId}
-          initialTitle={title}
-          initialQuestions={questions}
-          initialLanguage={preferredLanguage}
-          initialLockLanguage={lockLanguage}
-          initialIsPublic={isPublic}
-          initialActivityType={activityType}
-          initialActivityTemplateId={activityTemplateId}
-          initialActivityDefinition={activityDefinition}
-          initialAssessmentMode={assessmentMode}
-          initialResponderFieldsConfig={responderFieldsConfig}
-          initialMaxAttempts={maxAttempts}
-          initialBotPromptConfig={botPromptConfig}
-          initialStudentInstructions={studentInstructions}
-          initialShowRubric={showRubric}
-          initialShowRubricPoints={showRubricPoints}
-          initialUseStarDisplay={useStarDisplay}
-          initialStarScale={starScale}
-          initialRequireAllAttempts={requireAllAttempts}
-          initialSharedContextEnabled={sharedContextEnabled}
-          initialSharedContext={sharedContext}
-          initialEvaluationPrompt={evaluationPrompt}
-          initialFeedbackFocus={feedbackFocus}
-          initialExperienceRatingEnabled={experienceRatingEnabled}
-          initialExperienceRatingRequired={experienceRatingRequired}
-          initialConversationFeedbackEnabled={conversationFeedbackEnabled}
-          initialFeedbackRequiresApproval={feedbackRequiresApproval}
-          initialBatchGradeRelease={batchGradeRelease}
-          initialAllowCopyPaste={allowCopyPaste}
-          initialTabSwitchPolicy={tabSwitchPolicy}
-          initialTabSwitchMaxLeaves={tabSwitchMaxLeaves}
-          initialFileSubmissionConfig={fileSubmissionConfig}
-          initialDynamicGenerationPrompt={dynamicGenerationPrompt}
-          initialIsDraft={initialIsDraft}
-          initialDocumentIds={attachmentQuery.data?.documentIds || []}
+          initialTitle={assignmentData.title}
+          initialQuestions={assignmentData.questions}
+          initialLanguage={assignmentData.preferred_language}
+          initialLockLanguage={assignmentData.lock_language ?? false}
+          initialIsPublic={assignmentData.is_public}
+          initialActivityType={assignmentData.activity_type ?? "learning"}
+          initialActivityTemplateId={assignmentData.activity_template_id ?? null}
+          initialActivityDefinition={assignmentData.activity_definition_snapshot ?? null}
+          initialAssessmentMode={assignmentData.assessment_mode ?? "voice"}
+          initialResponderFieldsConfig={assignmentData.responder_fields_config}
+          initialMaxAttempts={assignmentData.max_attempts ?? 1}
+          initialBotPromptConfig={assignmentData.bot_prompt_config}
+          initialStudentInstructions={assignmentData.student_instructions ?? ""}
+          initialShowRubric={assignmentData.show_rubric ?? true}
+          initialShowRubricPoints={assignmentData.show_rubric_points ?? true}
+          initialUseStarDisplay={assignmentData.use_star_display ?? false}
+          initialStarScale={assignmentData.star_scale ?? 5}
+          initialRequireAllAttempts={assignmentData.require_all_attempts ?? false}
+          initialSharedContextEnabled={assignmentData.shared_context_enabled ?? false}
+          initialSharedContext={assignmentData.shared_context ?? ""}
+          initialEvaluationPrompt={assignmentData.evaluation_prompt ?? ""}
+          initialFeedbackFocus={assignmentData.feedback_focus == null ? undefined : parseFeedbackFocusAreas(assignmentData.feedback_focus)}
+          initialExperienceRatingEnabled={assignmentData.experience_rating_enabled ?? false}
+          initialExperienceRatingRequired={assignmentData.experience_rating_required ?? false}
+          initialConversationFeedbackEnabled={assignmentData.conversation_feedback_enabled ?? true}
+          initialFeedbackRequiresApproval={assignmentData.feedback_requires_approval ?? false}
+          initialBatchGradeRelease={assignmentData.batch_grade_release ?? false}
+          initialAllowCopyPaste={assignmentData.allow_copy_paste ?? false}
+          initialTabSwitchPolicy={assignmentData.tab_switch_policy ?? "warn"}
+          initialTabSwitchMaxLeaves={assignmentData.tab_switch_max_leaves ?? 3}
+          initialFileSubmissionConfig={assignmentData.file_submission_config ?? null}
+          initialDynamicGenerationPrompt={assignmentData.dynamic_generation_prompt ?? ""}
+          initialIsDraft={assignmentData.status === "draft"}
+          initialDocumentIds={documentIds}
           onSubmit={handleSubmit}
           onSaveForPreview={handleSaveForPreview}
           onCancel={() => router.back()}

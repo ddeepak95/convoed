@@ -3,19 +3,19 @@
 import { useState, useMemo } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
+import ActivityEditorLoading from "@/components/Teacher/Assignments/ActivityEditorLoading";
 import PageLayout from "@/components/PageLayout";
 import BackButton from "@/components/ui/back-button";
 import AssignmentForm from "@/components/Teacher/Assignments/AssignmentForm";
 import { useAuth } from "@/contexts/AuthContext";
 import { createAssignment, generateAssignmentId, updateAssignment } from "@/lib/queries/assignments";
-import { useClassData } from "@/hooks/swr/useClasses";
+import { useContentCreation } from "@/hooks/swr/useContentCreation";
 import {
   createContentItem,
   updateContentItemStatusByRef,
 } from "@/lib/queries/contentItems";
 import type { AssignmentFormSubmitData } from "@/components/Teacher/Assignments/AssignmentForm";
 import type { Assignment } from "@/types/assignment";
-import { useClassGroups } from "@/hooks/swr/useGroups";
 
 import { saveAssignmentDocuments } from "@/lib/classDocuments/attachments";
 import { DOCUMENT_GUIDED_TEMPLATE_ID } from "@/lib/activityTypes/templates";
@@ -27,12 +27,9 @@ export default function CreateAssignmentPage() {
   const { user } = useAuth();
   const classId = params.classId as string;
 
-  const classQuery = useClassData(classId);
-  const classDbId = classQuery.data?.id ?? null;
-  const requestedGroup = searchParams.get("groupId");
-  const groups = useClassGroups(requestedGroup ? null : classDbId);
-  const classGroupId = requestedGroup || groups.data?.[0]?.id || null;
-  const classLanguage = classQuery.data?.preferred_language ?? "en";
+  const { classDbId, classGroupId, classLanguage, loadingClass, error } =
+    useContentCreation(classId, searchParams.get("groupId"));
+
   // Keep the URL copied before saving valid across preview, draft and publish.
   const [assignmentId] = useState(generateAssignmentId);
   // DB id of the draft created by "Save and Preview"; reused so repeat previews
@@ -194,8 +191,8 @@ export default function CreateAssignmentPage() {
     return assignment;
   };
 
-  if (classQuery.isLoading || groups.isLoading) return <PageLayout>{null}</PageLayout>;
-  if (!classDbId || !classGroupId || classQuery.error || groups.error) {
+  if (loadingClass) return <ActivityEditorLoading />;
+  if (!classDbId || !classGroupId || error) {
     return <PageLayout><p role="alert">Could not load the class or its content group.</p></PageLayout>;
   }
   return (

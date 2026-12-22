@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { Check, Copy, Plus, Search } from "lucide-react";
 
 import { TemplateCard, TemplateCardList } from "@/components/Teacher/Templates/TemplateCard";
@@ -36,7 +36,7 @@ import {
   useInstitutionTemplates,
   useMyTemplates,
   useSystemTemplates,
-} from "@/hooks/swr";
+} from "@/hooks/swr/useActivityTemplates";
 import {
   addTemplateToClass,
   cloneTemplate,
@@ -95,15 +95,19 @@ export default function AddFromLibraryDialog({
   const institutionId = scope.institutionId;
   const effectiveSource: Source = isInstitutionMode ? "platform" : source;
 
-  const systemQuery = useSystemTemplates();
+  const systemQuery = useSystemTemplates(open && effectiveSource === "platform");
   const institutionTemplatesQuery = useInstitutionTemplates(
-    !isInstitutionMode ? institutionId : null,
+    open && effectiveSource === "institution" ? institutionId : null,
   );
-  const myQuery = useMyTemplates(scope.kind === "class" ? scope.userId : null);
+  const myQuery = useMyTemplates(
+    open && effectiveSource === "personal" && scope.kind === "class" ? scope.userId : null,
+  );
   const classEnablementQuery = useClassTemplateEnablement(
-    scope.kind === "class" ? scope.classId : null,
+    open && scope.kind === "class" ? scope.classId : null,
   );
-  const institutionEnablementQuery = useInstitutionTemplateEnablement(institutionId);
+  const institutionEnablementQuery = useInstitutionTemplateEnablement(
+    open && effectiveSource === "platform" ? institutionId : null,
+  );
 
   const classOverrides = useMemo(
     () =>
@@ -144,9 +148,7 @@ export default function AddFromLibraryDialog({
   const loading =
     effectiveSource === "platform"
       ? systemQuery.isLoading ||
-        (isInstitutionMode
-          ? institutionEnablementQuery.isLoading
-          : classEnablementQuery.isLoading)
+        institutionEnablementQuery.isLoading || classEnablementQuery.isLoading
       : effectiveSource === "institution"
         ? institutionTemplatesQuery.isLoading || classEnablementQuery.isLoading
         : myQuery.isLoading || classEnablementQuery.isLoading;

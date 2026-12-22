@@ -561,3 +561,15 @@ body {
     animation-fill-mode: backwards;
   }
 }
+
+@keyframes navigation-progress {
+  from { transform: scaleX(0.12); }
+  to { transform: scaleX(0.94); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .navigation-progress {
+    transform-origin: left;
+    animation: navigation-progress 8s cubic-bezier(0, 0.8, 0.15, 1) forwards;
+  }
+}

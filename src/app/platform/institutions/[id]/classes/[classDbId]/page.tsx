@@ -17,10 +17,13 @@ const CLASS_COLUMNS =
 
 export default async function PlatformClassSettingsPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ settingsTab?: string | string[] }>;
   params: Promise<{ id: string; classDbId: string }>;
 }) {
   const { id, classDbId } = await params;
+  const { settingsTab } = await searchParams;
   const { supabase } = await requireSuperAdmin();
 
   const [institution, classRes, institutionPolicy, classOverridePolicy, aiData] =
@@ -33,7 +36,7 @@ export default async function PlatformClassSettingsPage({
         .maybeSingle(),
       getInstitutionAiPolicy(supabase, id),
       getClassAiOverride(supabase, classDbId),
-      getClassAiManagementData(supabase, { classId: classDbId, institutionId: id }),
+      getClassAiManagementData(supabase, { settingsTab, classId: classDbId, institutionId: id }),
     ]);
 
   if (!institution) notFound();
@@ -50,6 +53,7 @@ export default async function PlatformClassSettingsPage({
       institutionPolicy={institutionPolicy}
       classOverridePolicy={classOverridePolicy}
       activityTemplatesBasePath={`/platform/institutions/${id}/classes/${classDbId}/activity-templates`}
+      hasAiWallet={aiData?.hasWallet}
       aiWallets={aiData.wallets}
       aiClassAccessEnabled={aiData.classAccessEnabled}
       aiPlatformWalletBalance={aiData.platformWalletBalance}

@@ -101,13 +101,17 @@ export async function POST(request: NextRequest) {
     }
     logContext.classId = classDbId;
 
-    const runtime = await loadConversationCatalog(classDbId);
-    const { data: activity, error: activityError } = await supabase.from("assignments")
-      .select("activity_template_id,preview_source_id").eq("assignment_id", assignmentId).single();
-    if (activityError) throw activityError;
-    const { data: effective, error: configError } = await supabase.from("effective_assignments")
-      .select("bot_prompt_config").eq("assignment_id", assignmentId).single();
-    if (configError) throw configError;
+    const [runtime, activityResult, configResult] = await Promise.all([
+      loadConversationCatalog(classDbId),
+      supabase.from("assignments")
+        .select("activity_template_id,preview_source_id").eq("assignment_id", assignmentId).single(),
+      supabase.from("effective_assignments")
+        .select("bot_prompt_config").eq("assignment_id", assignmentId).single(),
+    ]);
+    if (activityResult.error) throw activityResult.error;
+    if (configResult.error) throw configResult.error;
+    const activity = activityResult.data;
+    const effective = configResult.data;
     const interaction = effective.bot_prompt_config?.multimodal_interaction;
     const defaultMode = interaction?.realtimeConversation
       ? "gemini-4-live-hands-free"

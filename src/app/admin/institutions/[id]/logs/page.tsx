@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { notFound } from "next/navigation";
 
 import PageLayout from "@/components/PageLayout";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import PageLayout from "@/components/PageLayout";
 import AiConfigMisconfigBanner from "@/components/Settings/AiConfig/AiConfigMisconfigBanner";
 import Content from "@/components/Student/Classes/Content";

@@ -1,7 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useMemo } from "react";
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { useSearchParams } from "next/navigation";
 import ViewClassContentButton from "@/components/Platform/ViewClassContentButton";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
@@ -25,10 +26,8 @@ import ArchiveClassSection from "@/components/Teacher/Classes/Settings/ArchiveCl
 import { ArchivedClassBanner } from "@/components/Shared/ArchivedClassBanner";
 import DangerZoneSection from "@/components/Teacher/Classes/Settings/DangerZoneSection";
 import AiConfigMisconfigBanner from "@/components/Settings/AiConfig/AiConfigMisconfigBanner";
-import ClassAiManagementTab from "@/components/Settings/ClassAiManagementTab";
 import ClassInheritedSettingsSection from "@/components/Settings/ClassInheritedSettingsSection";
 import { canViewAdminClassSettings, canViewClassOverrideSections } from "@/lib/settings/capabilities";
-import UsageOverview from "@/components/Platform/Usage/UsageOverview";
 import type { AiSpendMode } from "@/components/Settings/AiConfig/AiAccessAndLimitCard";
 import type { UsageBreakdownRow, WalletFundingEntry } from "@/lib/queries/aiUsage";
 import type { AiCreditWallet } from "@/lib/queries/aiCreditWallets";
@@ -39,6 +38,13 @@ import {
 } from "@/types/aiSettings";
 import type { ViewerRole } from "@/lib/settings/capabilities";
 import { Class } from "@/types/class";
+
+const ClassAiManagementTab = dynamic(() => import("@/components/Settings/ClassAiManagementTab"), {
+  loading: () => <p role="status">Loading AI settings...</p>,
+});
+const UsageOverview = dynamic(() => import("@/components/Platform/Usage/UsageOverview"), {
+  loading: () => <p role="status">Loading analytics...</p>,
+});
 
 const SETTINGS_TAB_PARAM = "settingsTab";
 
@@ -66,7 +72,7 @@ interface ClassSettingsClientProps {
   backLabel?: string;
   /** Admin and platform class pages provide their own template management URL. */
   activityTemplatesBasePath?: string;
-  /** This class's own wallets (0-2 rows) — drives both the AI tab's content and its visibility (decision 4). */
+  hasAiWallet?: boolean;
   aiWallets?: AiCreditWallet[];
   aiClassAccessEnabled?: boolean;
   aiPlatformWalletBalance?: number;
@@ -84,6 +90,7 @@ export default function ClassSettingsClient({
   institutionPolicy,
   classOverridePolicy,
   activityTemplatesBasePath,
+  hasAiWallet,
   aiWallets = [],
   aiClassAccessEnabled = true,
   aiPlatformWalletBalance = 0,
@@ -142,7 +149,7 @@ export default function ClassSettingsClient({
         viewerRole,
         resolvedClassOverride.allowChildOverrideFunctions,
       ) ||
-      aiWallets.length > 0);
+      hasAiWallet);
 
   const activeSettingsTab = useMemo(() => {
     const parsed = parseSettingsSubTab(searchParams.get(SETTINGS_TAB_PARAM));

@@ -1,25 +1,21 @@
-import type { Middleware } from "swr";
+import { useContext } from "react";
+import { InlineReadsContext } from "@/providers/InlineReads";
+import { unstable_serialize, useSWRConfig, type Middleware } from "swr";
 import { increment, decrement } from "./busyStore";
 
-/**
- * SWR middleware that wraps every fetcher invocation with the global busy
- * counter. Because it operates on the fetcher (not the hook), revalidation,
- * focus refetches, and parallel keys all participate uniformly.
- *
- * The `finally` block guarantees the counter returns to zero on errors, so
- * the overlay can never get stuck.
- *
- * SWR's `Middleware` type uses generics that flow through `useSWRNext`. Because
- * we only side-effect (we don't reshape the data), we forward the wrapped
- * fetcher with `any`-typed args, matching the pattern in SWR's official docs.
- */
+// Cached views stay usable while SWR revalidates. Track initial reads only.
 export const trackInFlight: Middleware = (useSWRNext) => {
-  return (key, fetcher, config) => {
+  return function useTrackedSWR(key, fetcher, config) {
+    const { cache } = useSWRConfig();
+    const inline = useContext(InlineReadsContext);
     const wrapped =
       fetcher === null
         ? null
         : // eslint-disable-next-line @typescript-eslint/no-explicit-any
           async (...args: any[]) => {
+            if (inline || cache.get(unstable_serialize(args[0]))?.data !== undefined) {
+              return fetcher(...args);
+            }
             increment();
             try {
               return await fetcher(...args);

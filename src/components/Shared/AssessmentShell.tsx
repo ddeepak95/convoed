@@ -20,6 +20,7 @@ import { useActivityTracking } from "@/hooks/useActivityTracking";
 import { Loader2 } from "lucide-react";
 import { VoiceInputArea } from "@/components/Shared/AssessmentInputs/VoiceInputArea";
 import { StaticTextInputArea } from "@/components/Shared/AssessmentInputs/StaticTextInputArea";
+import { warmConversationRoutes } from "@/lib/multimodal/warmRoutes";
 import { MultimodalInputArea } from "@/components/Shared/AssessmentInputs/MultimodalInputArea";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -209,6 +210,13 @@ export function AssessmentShell({
   const maxAttemptsReached = maxAttempts != null && attempts.length >= maxAttempts;
 
   const isMultimodal = assessmentMode === "multimodal";
+  const interaction = botPromptConfig?.multimodal_interaction;
+  React.useEffect(() => {
+    if (!isMultimodal || maxAttemptsReached || interaction?.realtimeConversation) return;
+    const modes = interaction?.input?.modes;
+    warmConversationRoutes(!modes?.length || modes.includes("audio"));
+  }, [isMultimodal, maxAttemptsReached, interaction]);
+
   const feedbackEnabled = !isMultimodal || conversationFeedbackEnabled;
   const { data: multimodalSpeechModels } = useMultimodalSpeechModels(
     isMultimodal ? assignmentId : null,

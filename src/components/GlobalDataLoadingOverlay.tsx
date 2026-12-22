@@ -4,7 +4,7 @@ import ConvoedSymbolLoader from "@/components/ConvoedSymbolLoader";
 import { useIsBusy } from "@/lib/swr/busyStore";
 
 /**
- * Single global overlay rendered when any SWR fetcher is in flight. Mounted
+ * Single global overlay rendered when an initial SWR read or tracked imperative request is in flight. Mounted
  * once in the root layout (inside `SWRProvider`). Local component "loading"
  * UI for client reads should be removed in favor of this overlay.
  */

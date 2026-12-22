@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ConversationPhase } from "@/components/Shared/KonvoVoice/ConversationStatus";
+import { speechTiming } from "@/lib/multimodal/speechTiming";
 import { Button } from "@/components/ui/button";
 import { EvaluatingIndicator } from "@/components/Shared/EvaluatingIndicator";
 import { Loader2, Mic, MicOff, Play } from "lucide-react";
@@ -66,6 +68,7 @@ export function RealtimeConversation(props: Props) {
   const [muted, setMuted] = useState(false);
   const [micUnavailable, setMicUnavailable] = useState(false);
   const speechMessageId = useRef<string | null>(null);
+  const [pending, setPending] = useState<ConversationPhase | false>(false);
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
@@ -129,7 +132,18 @@ export function RealtimeConversation(props: Props) {
     const controller = new AbortController();
     run.current = controller;
     finishing.current = false;
+    const timing = speechTiming();
+    let firstResponse = !transcript.current.length;
+    function receivedOutput() {
+      setPending(false);
+      if (firstResponse && timing) {
+        timing.mark("firstOutput");
+        console.debug("[speech timing] realtime first response received (ms)", timing.snapshot().firstOutput);
+      }
+      firstResponse = false;
+    }
     setStatus("connecting");
+    setPending(firstResponse ? "starting" : "reconnecting");
     setError("");
     setMuted(false);
     setMicUnavailable(false);
@@ -158,12 +172,16 @@ export function RealtimeConversation(props: Props) {
                 ? { ...m, content: record.content, streaming: false }
                 : m;
             });
+            if (saved.size || restored.length) firstResponse = false;
             update([...restored, ...saved.values()]);
           } else if (event.type === "ready") {
             setStatus("listening");
+            setPending(firstResponse ? "greeting" : false);
           } else if (event.type === "reconnecting") {
             setStatus("connecting");
+            setPending("reconnecting");
           } else if (event.type === "audio") {
+            receivedOutput();
             if (speechMessageId.current !== event.id) {
               speechMessageId.current = event.id;
               if (
@@ -188,6 +206,8 @@ export function RealtimeConversation(props: Props) {
             setStatus("ending");
             capture?.releaseMic();
           } else if (event.type === "message") {
+            if (event.role === "assistant" && event.content.trim()) receivedOutput();
+            if (event.role === "student" && event.final && !event.beforeId) setPending("replying");
             const message = {
               id: event.id,
               role: event.role,
@@ -215,6 +235,7 @@ export function RealtimeConversation(props: Props) {
             }
             update(upsertMessage(transcript.current, message, event.beforeId));
           } else if (event.type === "action_start") {
+            receivedOutput();
             update([
               ...transcript.current,
               {
@@ -389,6 +410,7 @@ export function RealtimeConversation(props: Props) {
       !controls.current
     )
       return;
+    setPending("replying");
     controls.current.text(draft);
     setDraft("");
   }
@@ -415,6 +437,7 @@ export function RealtimeConversation(props: Props) {
           }}
           content={null}
           messages={messages}
+          pendingReply={active && !showOverlay && !speaking && pending}
           nativeTutorAudio
           expandedMessageIds={expanded}
           onToggleExpanded={(id) =>
@@ -457,11 +480,6 @@ export function RealtimeConversation(props: Props) {
         </div>
       ) : (
         <>
-          {status === "connecting" && (
-            <p role="status" className="text-sm text-muted-foreground">
-              Connecting...
-            </p>
-          )}
           <div className="w-full shrink-0">
             <UserInputPanel
               ui={ui}
@@ -529,7 +547,7 @@ export function RealtimeConversation(props: Props) {
         <div role="status" className="absolute inset-0 z-20">
           <EvaluatingIndicator
             message={
-              props.isEvaluating && props.feedbackEnabled ? undefined : "Finishing your conversation…"
+              props.isEvaluating && props.feedbackEnabled ? "Reviewing your conversation and preparing feedback…" : "Finishing your conversation…"
             }
           />
         </div>

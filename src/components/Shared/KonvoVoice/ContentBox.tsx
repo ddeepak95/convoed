@@ -1,6 +1,7 @@
 "use client";
 import type { ChatbotImageMapping } from "@/types/chatbot";
 
+import { ConversationStatus, type ConversationPhase } from "./ConversationStatus";
 import React from "react";
 import { SpokenReplyText, type SpeechClock } from "./SpokenReplyText";
 import { AudioWaveform } from "./AudioWaveform";
@@ -64,7 +65,7 @@ interface ContentBoxProps {
   animateActions?: boolean;
   autoScroll?: boolean;
   scrollMode?: "always-new" | "follow";
-  pendingReply?: boolean;
+  pendingReply?: boolean | ConversationPhase;
   /** Label shown on student bubbles (e.g. "You" in the live view, "Student" for teachers). */
   assistantLabel?: string;
   studentLabel?: string;
@@ -311,22 +312,7 @@ export function ContentBox({
                 );
               })}
               {pendingReply && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="flex items-center gap-2 self-start py-2 text-sm text-muted-foreground"
-                >
-                  <span>Thinking...</span>
-                  <span aria-hidden="true" className="inline-flex gap-1">
-                    {[0, 1, 2].map((index) => (
-                      <span
-                        key={index}
-                        className="h-1.5 w-1.5 rounded-full bg-current motion-safe:animate-bounce"
-                        style={{ animationDelay: `${index * 150}ms` }}
-                      />
-                    ))}
-                  </span>
-                </div>
+                <ConversationStatus phase={pendingReply === true ? "replying" : pendingReply} />
               )}
             </div>
           </div>

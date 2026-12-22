@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 
 import PageLayout from "@/components/PageLayout";
 import { TemplateLibrary } from "@/components/Teacher/Templates/TemplateLibrary";

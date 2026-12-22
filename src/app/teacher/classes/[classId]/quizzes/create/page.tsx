@@ -8,7 +8,7 @@ import BackButton from "@/components/ui/back-button";
 import PageTitle from "@/components/Shared/PageTitle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { useClassData, useClassGroups } from "@/hooks/swr";
+import { useContentCreation } from "@/hooks/swr/useContentCreation";
 import { createQuiz } from "@/lib/queries/quizzes";
 import { createContentItem } from "@/lib/queries/contentItems";
 import QuizForm from "@/components/Teacher/Quizzes/QuizForm";
@@ -21,12 +21,8 @@ export default function CreateQuizPage() {
   const { user } = useAuth();
 
   const classId = params.classId as string;
-  const classQuery = useClassData(classId);
-  const classDbId = classQuery.data?.id ?? null;
-  const groupsQuery = useClassGroups(classDbId);
-  const classGroupId = searchParams.get("groupId") ?? groupsQuery.data?.[0]?.id ?? null;
-  const loadingClass = classQuery.isLoading || groupsQuery.isLoading;
-  const error = classQuery.error || groupsQuery.error ? "Failed to load class/groups" : null;
+  const { classDbId, classGroupId, loadingClass, error } =
+    useContentCreation(classId, searchParams.get("groupId"));
 
   const backToContentHref = useMemo(() => {
     const groupId = searchParams.get("groupId");

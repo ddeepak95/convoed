@@ -58,6 +58,8 @@ export function TemplateTrial({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const previewButton = useRef<HTMLButtonElement>(null);
+  const startButton = useRef<HTMLButtonElement>(null);
+  const setupTitle = useRef<HTMLHeadingElement>(null);
   const pending = useRef(false);
   const active = useRef<string | null>(null);
   const mounted = useRef(true);
@@ -153,6 +155,12 @@ export function TemplateTrial({
       >
         <DialogContent
           className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
+          onOpenAutoFocus={event => {
+            event.preventDefault();
+            const button = startButton.current;
+            if (button && !button.disabled) button.focus();
+            else setupTitle.current?.focus();
+          }}
           onCloseAutoFocus={event => {
             if (!previewButton.current) return;
             event.preventDefault();
@@ -160,7 +168,7 @@ export function TemplateTrial({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Preview Activity</DialogTitle>
+            <DialogTitle ref={setupTitle} tabIndex={-1}>Preview Activity</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1">
@@ -306,7 +314,7 @@ export function TemplateTrial({
                 {error}
               </p>
             )}
-            <Button type="button" disabled={!valid || busy} onClick={start}>
+            <Button ref={startButton} type="button" disabled={!valid || busy} onClick={start}>
               {busy && <Loader2 className="animate-spin" />}Start preview
             </Button>
           </div>

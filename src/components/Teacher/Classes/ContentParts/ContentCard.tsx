@@ -1,5 +1,7 @@
 "use client";
 
+import { useRoutePrefetch } from "@/hooks/useRoutePrefetch";
+
 import { useState, useEffect, type MouseEvent } from "react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -141,6 +143,8 @@ export default function ContentCard({
     }
   };
 
+  const warm = useRoutePrefetch(item.type === "formative_assignment" && !selectionMode ? href : undefined);
+  const warmEdit = useRoutePrefetch(href && !selectionMode ? href.replace(/(?=\?|$)/, "/edit") : undefined);
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const isPlainLeftClick =
       event.button === 0 &&
@@ -167,6 +171,8 @@ export default function ContentCard({
       {!selectionMode && href && (
         <a
           href={href}
+          onMouseEnter={warm}
+          onFocus={warm}
           onClick={handleLinkClick}
           className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label={`Open ${title ?? labelForType(item.type)}`}
@@ -243,7 +249,7 @@ export default function ContentCard({
           className="flex items-center shrink-0 pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
         >
-          <DropdownMenu>
+          <DropdownMenu onOpenChange={open => { if (open) warmEdit(); }}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
@@ -255,7 +261,7 @@ export default function ContentCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={onEdit}>
+              <DropdownMenuItem onFocus={warmEdit} onClick={onEdit}>
                 <Pencil className="h-4 w-4 mr-2" />
                 Edit
               </DropdownMenuItem>

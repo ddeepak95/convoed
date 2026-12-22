@@ -14,20 +14,25 @@ export interface ClassSettingsViewerContext {
 export async function resolveClassSettingsViewer(
   supabase: SupabaseClient,
   userId: string,
-  classDbId: string
+  // Only pass a row selected by the server with this signed-in client.
+  classOrId: string | { id: string; institution_id: string | null }
 ): Promise<ClassSettingsViewerContext> {
-  const { data: classRow, error: classErr } = await supabase
-    .from("classes")
-    .select("id, institution_id")
-    .eq("id", classDbId)
-    .maybeSingle();
-  if (classErr) throw classErr;
-  if (!classRow) {
-    throw new Error("Class not found");
+  let classRow;
+  if (typeof classOrId === "string") {
+    const { data, error } = await supabase
+      .from("classes")
+      .select("id, institution_id")
+      .eq("id", classOrId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Class not found");
+    classRow = data;
+  } else {
+    classRow = classOrId;
   }
-  const institutionId = (classRow.institution_id as string | null) ?? "";
+  const institutionId = classRow.institution_id ?? "";
 
-  const [superRes, memberRes] = await Promise.all([
+  const [superRes, memberRes, teacherRes] = await Promise.all([
     supabase
       .from("platform_super_admins")
       .select("user_id")
@@ -42,6 +47,12 @@ export async function resolveClassSettingsViewer(
           .eq("role", "admin")
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("class_teachers")
+      .select("role")
+      .eq("class_id", classRow.id)
+      .eq("teacher_id", userId)
+      .maybeSingle(),
   ]);
 
   if (!superRes.error && superRes.data) {
@@ -51,16 +62,8 @@ export async function resolveClassSettingsViewer(
     return { viewerRole: "institution_admin", institutionId };
   }
 
-  const { data: teacherRow, error: teacherErr } = await supabase
-    .from("class_teachers")
-    .select("role")
-    .eq("class_id", classDbId)
-    .eq("teacher_id", userId)
-    .maybeSingle();
-
-  if (teacherErr) throw teacherErr;
-
-  const role = teacherRow?.role as string | undefined;
+  if (teacherRes.error) throw teacherRes.error;
+  const role = teacherRes.data?.role as string | undefined;
   if (role === "owner") {
     return { viewerRole: "class_owner", institutionId };
   }

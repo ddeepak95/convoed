@@ -1,12 +1,17 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { TemplateTrial } from "@/components/Platform/Templates/TemplateTrial";
+import { TemplateTrial } from "./LazyTemplateTrial";
 import { DisplayText } from "@/components/ui/display";
 import type { ActivityTemplateRow } from "@/lib/queries/activityTemplates";
 import { initialTrialExample } from "@/lib/templates/trial";
 import { toEditorDefinition } from "./adapters";
-import { TemplateConfiguration } from "./TemplateConfiguration";
+import dynamic from "next/dynamic";
+
+const TemplateConfiguration = dynamic(
+  () => import("./TemplateConfiguration").then((mod) => mod.TemplateConfiguration),
+  { loading: () => <div role="status">Loading configuration...</div> },
+);
 
 export function TemplateViewer({ template, header, classDbId }: {
   template: ActivityTemplateRow;

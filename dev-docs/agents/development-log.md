@@ -2,6 +2,22 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-22 - Activity Edit and route audit
+
+- [Phase 4](../plans/2026-12-22-navigation-performance.md) inventories 78 pages and 54 handlers. Parallel editor reads, deferred dialogs and tab-specific institution reads reduce first-visit work. Local Chromium verified Students, editor retry, preview focus and representative teacher, student and administrator paths. Survey creation redirected under the fixture policy.
+
+## 2026-12-22 - Template preview focus
+
+- Preview setup focuses Start preview when available and the dialog title when setup is incomplete. Keyboard verification remains with the developer.
+
+## 2026-12-22 - Navigation performance
+
+- [Phase 3](../plans/2026-12-22-navigation-performance.md) guarded Students against delayed group updates, warmed local chat handlers and added first-response guidance. Selected checks passed including 99 application tests and 243 local SQL assertions. Browser verification of the Students interaction remains with the developer.
+
+- [Phase 2](../plans/2026-12-22-navigation-performance.md) removed class filter round trips, reused class content, added selective prefetching and deferred grading and analytics. Local SQL and focused checks passed. Browser flicker and production timings remain unverified.
+
+- Added [navigation feedback](../plans/2026-12-22-navigation-performance.md), deferred template library and preview work, and reduced repeated queries. Query count and loading state tests passed. Cold and repeat browser timings remain with the developer.
+
 ## 2026-12-22 - ConvoEd Docs
 
 - Aligned header and sidebar destinations and active sections. TypeScript and the production build passed. Verified matching links and one active header item across all eight generated docs routes.

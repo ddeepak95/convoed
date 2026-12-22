@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase";
 import { ContentItem } from "@/types/contentItem";
 import { nanoid } from "nanoid";
@@ -6,24 +7,29 @@ function generateContentItemId(): string {
   return nanoid(8);
 }
 
-export async function getContentItemsByClass(classDbId: string): Promise<ContentItem[]> {
-  const supabase = createClient();
-
+export async function getContentItemsByClass(
+  classDbId: string,
+  supabase: SupabaseClient = createClient(),
+): Promise<ContentItem[]> {
   const CONTENT_ITEM_COLUMNS = "id, content_item_id, class_id, class_group_id, type, ref_id, position, due_at, created_by, created_at, updated_at, status, lock_after_complete, require_teacher_unlock, unlock_days_after_previous";
 
-  const { data, error } = await supabase
-    .from("content_items")
-    .select(CONTENT_ITEM_COLUMNS)
-    .eq("class_id", classDbId)
-    .in("status", ["active", "draft"])
-    .order("position", { ascending: true })
-    .order("created_at", { ascending: true });
-
-  if (error) {
-    throw error;
+  // Fetch all placements even when several groups together exceed the API row cap.
+  const pageSize = 1000;
+  const items: ContentItem[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("content_items")
+      .select(CONTENT_ITEM_COLUMNS)
+      .eq("class_id", classDbId)
+      .in("status", ["active", "draft"])
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(items.length, items.length + pageSize - 1);
+    if (error) throw error;
+    items.push(...((data ?? []) as ContentItem[]));
+    if (!data || data.length < pageSize) return items;
   }
-
-  return (data || []) as ContentItem[];
 }
 
 export async function getContentItemsByGroup(params: {

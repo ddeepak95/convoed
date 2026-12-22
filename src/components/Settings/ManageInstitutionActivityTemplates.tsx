@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { ArrowLeft, Eye, EyeOff, Library, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ import type {
 import {
   invalidateActivityTemplatesCache,
   useManageableTemplatesForInstitution,
-} from "@/hooks/swr";
+} from "@/hooks/swr/useActivityTemplates";
 import {
   archiveTemplate,
   setTemplateAvailability,
@@ -37,7 +37,7 @@ import {
 import { TemplateCard, TemplateCardList } from "@/components/Teacher/Templates/TemplateCard";
 import { TemplateViewDialog, useTemplateViewer } from "@/components/Teacher/Templates/TemplateViewDialog";
 
-import AddFromLibraryDialog from "@/components/Teacher/Classes/Settings/AddFromLibraryDialog";
+import AddFromLibraryDialog from "@/components/Teacher/Classes/Settings/LazyLibraryDialog";
 
 interface ManageInstitutionActivityTemplatesProps {
   institutionId: string;

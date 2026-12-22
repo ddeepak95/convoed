@@ -34,6 +34,8 @@ export function speechIntervals(browser: Record<string, number>, server: Record<
     if (clock[from] != null && clock[to] != null) rows[name] = clock[to] - clock[from];
   }
   phase("Start to attempt ready", { start: 0, ...browser }, "start", "attemptReady");
+  phase("Start to first text", { start: 0, ...browser }, "start", "firstTextReceived");
+  phase("Start to first text frame", { start: 0, ...browser }, "start", "firstTextFrame");
   phase("Conversation reset", browser, "resetStart", "resetEnd");
   phase("Transcription round trip", browser, "sttRequest", "sttResponse");
   phase("Server setup after submission", { start: server.submitted ?? 0, ...server }, "start", "llmStart");

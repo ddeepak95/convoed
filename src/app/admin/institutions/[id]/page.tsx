@@ -1,3 +1,4 @@
+import { institutionView } from "@/lib/institutionNavigation";
 import { notFound } from "next/navigation";
 
 import PageLayout from "@/components/PageLayout";
@@ -50,12 +51,15 @@ export default async function AdminInstitutionPage({
   searchParams: Promise<{
     ok?: string;
     error?: string;
+    tab?: string | string[];
+    settingsTab?: string | string[];
     level?: string;
     source?: string;
   }>;
 }) {
   const { id } = await params;
-  const { ok, error, level, source } = await searchParams;
+  const { ok, error, level, source, tab, settingsTab } = await searchParams;
+  const { analytics, showClasses, ai, general } = institutionView(tab, settingsTab);
   const { supabase, viewerRole } = await requireInstitutionAdminOrSuper(id);
 
   const institution = await getInstitution(supabase, id);
@@ -71,35 +75,33 @@ export default async function AdminInstitutionPage({
     aiWallets,
     defaultClassWalletSettings,
     usageBreakdown,
+    appLogs,
   ] = await Promise.all([
-    listInstitutionMembers(supabase, id),
-    listClassesInInstitution(supabase, id),
-    listClassMoves(supabase, { institutionId: id, limit: 25 }),
+    general ? listInstitutionMembers(supabase, id) : [],
+    showClasses || ai ? listClassesInInstitution(supabase, id) : [],
+    showClasses ? listClassMoves(supabase, { institutionId: id, limit: 25 }) : [],
     listInstitutions(supabase),
     getEffectiveSettingsForInstitution(supabase, id),
     getInstitutionAiPolicy(supabase, id),
-    listWalletsForInstitution(supabase, id),
+    ai || analytics ? listWalletsForInstitution(supabase, id) : [],
     getDefaultClassWalletSettings(supabase, id),
-    getMonthlyUsageByModality(supabase, { institutionId: id }),
+    analytics ? getMonthlyUsageByModality(supabase, { institutionId: id }) : [],
+    analytics ? listAppLogs(supabase, {
+      institutionId: id,
+      level: normalizeLevel(level),
+      source: source || undefined,
+      limit: 20,
+    }) : [],
   ]);
 
-  const classAccessEnabled = await getClassAiAccessEnabledMap(
+  const classAccessEnabled = ai ? await getClassAiAccessEnabledMap(
     supabase,
     classes.map((c) => c.id),
-  );
+  ) : {};
   const platformWallet = aiWallets.find((w) => w.class_id === null);
-  const fundingHistory = platformWallet
+  const fundingHistory = analytics && platformWallet
     ? await getWalletFundingHistory(supabase, platformWallet.id)
     : [];
-
-  // Recent app_logs slice for the embedded Analytics-and-Logs view (RLS already
-  // scopes rows; the explicit institutionId narrows a multi-institution admin).
-  const appLogs = await listAppLogs(supabase, {
-    institutionId: id,
-    level: normalizeLevel(level),
-    source: source || undefined,
-    limit: 20,
-  });
 
   const memberIds = members.map((m) => m.user_id);
   const moverIds = moves.map((m) => m.moved_by);
@@ -108,7 +110,7 @@ export default async function AdminInstitutionPage({
   // and move audit rows). Institution admins fall back to the per-institution
   // member-email RPC, which is gated to the same institution and only
   // resolves emails for its own members — sufficient for the admins table.
-  const userEmails =
+  const userEmails = !allUserIds.length ? new Map<string, string>() :
     viewerRole === "super_admin"
       ? await getUserEmailsByIds(supabase, allUserIds)
       : await getInstitutionMemberEmails(supabase, id);

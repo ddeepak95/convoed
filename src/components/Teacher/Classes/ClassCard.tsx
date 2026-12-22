@@ -1,5 +1,7 @@
 "use client";
 
+import { useRoutePrefetch } from "@/hooks/useRoutePrefetch";
+
 import type { MouseEvent } from "react";
 import { useTrackedRouter } from "@/hooks/useTrackedRouter";
 import { Class } from "@/types/class";
@@ -14,6 +16,7 @@ export default function ClassCard({ classData }: ClassCardProps) {
 
   const href = `/teacher/classes/${classData.class_id}`;
 
+  const warm = useRoutePrefetch(href);
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const isPlainLeftClick =
       event.button === 0 &&
@@ -32,6 +35,8 @@ export default function ClassCard({ classData }: ClassCardProps) {
     <Card className="relative cursor-pointer transition-shadow hover:shadow-lg">
       <a
         href={href}
+        onMouseEnter={warm}
+        onFocus={warm}
         onClick={handleLinkClick}
         className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         aria-label={`Open class ${classData.name}`}

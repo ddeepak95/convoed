@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { ArrowLeft, Library, Pencil, Plus, Trash2 } from "lucide-react";
 
 import PageLayout from "@/components/PageLayout";
@@ -23,7 +23,7 @@ import type {
 import {
   invalidateActivityTemplatesCache,
   useAvailableTemplatesForClass,
-} from "@/hooks/swr";
+} from "@/hooks/swr/useActivityTemplates";
 import {
   archiveTemplate,
   removeTemplateFromClass,
@@ -32,7 +32,7 @@ import {
 import { TemplateCard, TemplateCardList } from "@/components/Teacher/Templates/TemplateCard";
 import { TemplateViewDialog, useTemplateViewer } from "@/components/Teacher/Templates/TemplateViewDialog";
 
-import AddFromLibraryDialog from "./AddFromLibraryDialog";
+import AddFromLibraryDialog from "@/components/Teacher/Classes/Settings/LazyLibraryDialog";
 
 interface ManageActivityTemplatesProps {
   classDbId: string;
@@ -66,7 +66,7 @@ export default function ManageActivityTemplates({
   backLabel = "Back to class",
 }: ManageActivityTemplatesProps) {
   const router = useTrackedRouter();
-  const availableQuery = useAvailableTemplatesForClass(classDbId);
+  const availableQuery = useAvailableTemplatesForClass(classDbId, institutionId);
   const available = availableQuery.data ?? [];
 
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -141,6 +141,11 @@ export default function ManageActivityTemplates({
         {availableQuery.isLoading ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
             Loading activity templates…
+          </div>
+        ) : availableQuery.error && !availableQuery.data ? (
+          <div role="alert" className="py-12 text-center">
+            Could not load activity templates.
+            <Button variant="link" onClick={() => void availableQuery.mutate()}>Retry</Button>
           </div>
         ) : available.length === 0 ? (
           <div className="rounded-lg border border-dashed bg-muted/30 px-6 py-12 text-center text-sm text-muted-foreground">

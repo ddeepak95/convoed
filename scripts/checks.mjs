@@ -49,7 +49,7 @@ if (checks.has("db")) npm("test:db");
 
 // React DOM rendering and server-only modules require different export conditions.
 const server = new Set(["ai-local-logging", "ai-provider-inheritance", "elevenlabs",
-  "gemini-tts", "live-feedback", "local-setup"]);
+  "gemini-tts", "live-feedback", "local-setup", "class-navigation-server"]);
 for (const serverOnly of [false, true]) {
   const tests = testFiles.filter((_, i) => checks.has(available[i]) && server.has(available[i]) === serverOnly);
   if (tests.length) node(...(serverOnly ? ["--conditions=react-server"] : []),

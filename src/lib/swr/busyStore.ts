@@ -1,8 +1,6 @@
 /**
  * Module-level ref-counted "busy" store consumed by the global data loading
- * overlay. Incremented and decremented exclusively by the SWR middleware
- * (see ./middleware.ts) so every in-flight `useSWR` fetcher contributes to a
- * single source of truth, with no per-call-site bookkeeping.
+ * overlay. Tracks initial SWR reads and imperative requests.
  */
 
 import { useSyncExternalStore, useEffect, useState } from "react";
@@ -31,7 +29,7 @@ function subscribe(cb: () => void): () => void {
   };
 }
 
-function getSnapshot(): number {
+export function getInFlightCount(): number {
   return inFlight;
 }
 
@@ -43,7 +41,7 @@ function getServerSnapshot(): number {
  * Returns whether any tracked fetcher is currently in flight. SSR-safe.
  */
 export function useInFlightCount(): number {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(subscribe, getInFlightCount, getServerSnapshot);
 }
 
 /**

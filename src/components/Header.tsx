@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/TrackedLink";
 import { usePathname } from "next/navigation";
 import { LayoutTemplate } from "lucide-react";
 import { useTranslation } from "react-i18next";

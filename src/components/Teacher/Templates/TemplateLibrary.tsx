@@ -54,7 +54,7 @@ import {
   setTemplateDefaultListed,
   setTemplateVisibility,
 } from "@/lib/templates/actions";
-import { invalidateActivityTemplatesCache } from "@/hooks/swr";
+import { invalidateActivityTemplatesCache } from "@/hooks/swr/useActivityTemplates";
 
 /** Which library this is — drives create ownership and the refresh source. */
 export type LibraryOwner =

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
-import Link from "next/link";
+import { useMemo, useState, useTransition } from "react";
+import Link from "@/components/TrackedLink";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -169,16 +169,6 @@ export default function InstitutionDetailView({
     () => parseTab(searchParams.get("tab")),
     [searchParams]
   );
-
-  // Canonicalize the tab into the URL on mount (matches ClassDetailClient).
-  useEffect(() => {
-    const t = searchParams.get("tab");
-    if (t === "settings" || t === "classes" || t === "analytics") return;
-    const next = new URLSearchParams(searchParams.toString());
-    next.set("tab", "settings");
-    router.replace(`?${next.toString()}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
 
   const handleTabChange = (value: string) => {
     const next = new URLSearchParams(searchParams.toString());
