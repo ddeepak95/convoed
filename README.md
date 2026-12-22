@@ -16,6 +16,8 @@ npm run dev
 
 Paste the key at the hidden prompt. Alternatively set `GOOGLE_GENERATIVE_AI_API_KEY` or `GEMINI_API_KEY` in `.env.local` before setup. The first run downloads Docker images, applies the committed migrations, creates demo data, saves local configuration and imports provider keys into the encrypted platform catalog. Keep `.env.local` private.
 
+Open the [conversation calculator](http://localhost:3000/tools/conversation-calculator) to compare estimated class costs for text, recorded audio and real-time voice. It works without signing in or making AI requests.
+
 ## Try the activity
 
 1. [Sign in as a student](http://localhost:3000/student/login) with **student@example.com** and **password123**.

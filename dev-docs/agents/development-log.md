@@ -2,6 +2,10 @@
 
 Add one short entry per meaningful change in the same pull request, newest first. Group related edits. Skip routine formatting and exploratory work. Record the date, change, reason, verification and open issues. Link the plan, PR or commit when available. Keep sensitive data out of entries.
 
+## 2026-12-22 - Conversation credit calculator
+
+- Added a [conversation calculator](../plans/2026-12-22-credit-calculator.md) at `/tools/conversation-calculator` with direct public access and a `noindex` directive. Three estimates include shared preparation and additional AI interactions, with purchases in 7,000-credit packs at $10 each. Targeted tests, ESLint and TypeScript passed. Visual and interaction checks remain with the developer.
+
 ## 2026-12-22 - Quick Start videos
 
 - Made the Introduction the docs homepage, redirected the old URL and removed the duplicate header link. Verified the built homepage video, navigation and guide links after typechecking.
